@@ -180,7 +180,7 @@ export default function ColorToolsScreen() {
         appName="Color Tools"
         accent={colors.accent}
         headline={ttx("Make palettes usable")}
-        caption={ttx("Share accessible color specs, post a palette decision, or ask Echo for UI usage guidance.")}
+        caption={ttx("Share accessible color specs, post a palette decision, or ask AI for UI usage guidance.")}
         metrics={[
           { label: 'HEX', value: hex.toUpperCase() },
           { label: 'RGB', value: rgb ? `${rgb.r},${rgb.g},${rgb.b}` : '-' },

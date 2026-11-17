@@ -115,10 +115,10 @@ export default function SetGoalScreen() {
                   letterSpacing: -0.5,
                   marginBottom: 12,
                 }]}>
-                  {ttx("Point Echo at what you want next.")}
+                  {ttx("Point the assistant at what you want next.")}
                 </Text>
                 <Text style={[font.body, { color: colors.textSecondary, fontSize: 17, lineHeight: 26, marginBottom: 32, maxWidth: 560 }]}>
-                  {ttx("Pick a target and Echo tailors mini-apps, habits, notes and prompts around the outcome you want. You can change or skip this anytime.")}
+                  {ttx("Pick a target and EchoX tailors mini-apps, habits, notes and prompts around the outcome you want. You can change or skip this anytime.")}
                 </Text>
               </Animated.View>
 

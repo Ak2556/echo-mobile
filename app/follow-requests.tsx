@@ -38,7 +38,7 @@ export default function FollowRequestsScreen() {
       {
         onSuccess: (existed) => {
           if (!existed) showToast('That request is no longer there', '');
-          else showToast(accept ? `@${r.username} can now see your echoes` : `Request from @${r.username} declined`, accept ? 'Approved' : '');
+          else showToast(accept ? `@${r.username} can now see your posts` : `Request from @${r.username} declined`, accept ? 'Approved' : '');
         },
       },
     );

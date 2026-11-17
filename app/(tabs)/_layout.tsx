@@ -149,7 +149,7 @@ function DesktopSidebar({ state, descriptors, navigation }: BottomTabBarProps) {
           <Lightning color={colors.onAccent} size={18} weight="fill" />
         </View>
         <View>
-          <Text style={[font.bodyBold, { color: colors.text, fontSize: 17, lineHeight: lineHeights.body }]}>Echo</Text>
+          <Text style={[font.bodyBold, { color: colors.text, fontSize: 17, lineHeight: lineHeights.body }]}>EchoX</Text>
           <Text style={[font.bodyMedium, { color: colors.textMuted, fontSize: fontSizes.meta, lineHeight: lineHeights.caption, marginTop: 1 }]}>
             {layout.isMacDesktop ? 'Mac' : 'Desktop'}
           </Text>
@@ -159,7 +159,7 @@ function DesktopSidebar({ state, descriptors, navigation }: BottomTabBarProps) {
       <Pressable
         onPress={() => router.push('/create-post')}
         accessibilityRole="button"
-        accessibilityLabel="New Echo"
+        accessibilityLabel="New post"
         style={{
           height: 42,
           borderRadius: 12,
@@ -350,7 +350,7 @@ function FloatingTabBar(props: BottomTabBarProps) {
             },
           }] : []),
           { key: 'tools', label: 'Open Tools', icon: <SquaresFour color={colors.accent} size={18} />, onPress: () => router.push('/(tabs)/apps' as Href) },
-          { key: 'compose', label: 'New Echo', icon: <Plus color={colors.accent} size={18} />, onPress: () => router.push('/create-post') },
+          { key: 'compose', label: 'New post', icon: <Plus color={colors.accent} size={18} />, onPress: () => router.push('/create-post') },
         ];
       case 'apps':
         return [
@@ -378,7 +378,7 @@ function FloatingTabBar(props: BottomTabBarProps) {
         ];
       case 'explore':
         return [
-          { key: 'compose', label: 'New Echo',           icon: <Plus color={colors.accent} size={18} />, onPress: () => router.push('/create-post') },
+          { key: 'compose', label: 'New post',           icon: <Plus color={colors.accent} size={18} />, onPress: () => router.push('/create-post') },
           { key: 'search',  label: 'Search',             icon: <MagnifyingGlass color={colors.accent} size={18} />, onPress: () => router.push('/(tabs)/explore') },
         ];
       case 'marketplace':

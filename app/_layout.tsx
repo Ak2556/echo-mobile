@@ -88,7 +88,7 @@ if (typeof ErrorUtils !== 'undefined') {
       if (!__DEV__) {
         console.warn('Recovered from fatal crash:', error);
         import('../components/ui/Toast').then(({ showToast }) => {
-          showToast('Echo recovered from a hiccup', '🛡️');
+          showToast('EchoX recovered from a hiccup', '🛡️');
         });
       } else if (defaultHandler) {
         // Let it redbox in development

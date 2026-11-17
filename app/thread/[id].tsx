@@ -115,7 +115,7 @@ export default function ThreadDetailScreen() {
           <ActivityIndicator color={colors.textMuted} />
         ) : (
           <>
-            <Text style={{ color: colors.textSecondary }}>{ttx("Echo not found")}</Text>
+            <Text style={{ color: colors.textSecondary }}>{ttx("Post not found")}</Text>
             <Pressable onPress={() => safeBack()} style={{ marginTop: 16 }}>
               <Text style={{ color: colors.accent }}>{ttx("Go back")}</Text>
             </Pressable>
@@ -129,7 +129,7 @@ export default function ThreadDetailScreen() {
 
   const handleDelete = () => {
     void confirmAction({
-      title: 'Delete Echo',
+      title: 'Delete post',
       message: 'This cannot be undone.',
       confirmLabel: 'Delete',
       destructive: true,
@@ -157,7 +157,7 @@ export default function ThreadDetailScreen() {
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, opacity: 0.72 }]} pointerEvents="none" />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: insets.top + 6, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
         <BackButton />
-        <Text style={{ color: colors.text, fontSize: 19, ...font.displayBlack, letterSpacing: -0.4 }}>{ttx("Echo Thread")}</Text>
+        <Text style={{ color: colors.text, fontSize: 19, ...font.displayBlack, letterSpacing: -0.4 }}>{ttx("Post thread")}</Text>
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           {/* Bookmark stays only in the action row below the post body.
               The header version was duplicate weight for the same action. */}
@@ -197,13 +197,13 @@ export default function ThreadDetailScreen() {
           },
           {
             key: 'edit',
-            label: 'Edit Echo',
+            label: 'Edit post',
             icon: <NotePencil color={colors.accent} size={18} />,
             onPress: () => router.push({ pathname: '/edit-post', params: { id: item.id } }),
           },
           {
             key: 'delete',
-            label: 'Delete Echo',
+            label: 'Delete post',
             icon: <Trash color={colors.danger} size={18} />,
             destructive: true,
             onPress: handleDelete,
@@ -368,7 +368,7 @@ export default function ThreadDetailScreen() {
         {relatedEchoes.length > 0 ? (
           <View style={{ marginTop: 20 }}>
             <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '700', marginBottom: 10 }}>
-              {ttx("Related Echoes")}
+              {ttx("Related posts")}
             </Text>
             {relatedEchoes.map(related => (
               <Pressable

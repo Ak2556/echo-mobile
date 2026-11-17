@@ -51,7 +51,7 @@ export const DESTINATIONS: Record<string, string> = {
   'persona': '/persona',
   'ai memory': '/ai-memory', 'memories': '/ai-memory',
   'target': '/target-progress', 'progress': '/target-progress', 'goal': '/target-progress', 'my goal': '/target-progress',
-  'year in echo': '/year-in-echo', 'my year': '/year-in-echo', 'recap': '/year-in-echo',
+  'year in echo': '/year-in-echo', 'year in echox': '/year-in-echo', 'my year': '/year-in-echo', 'recap': '/year-in-echo',
   'stories': '/story', 'my stories': '/story',
   'share': '/share',
   'delete account': '/delete-account', 'close account': '/delete-account',

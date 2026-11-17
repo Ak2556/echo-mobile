@@ -59,7 +59,7 @@ export async function syncProactiveNudges(enabled: boolean, ctx?: ProactiveConte
     for (const slot of slots) {
       const id = await Notifications.scheduleNotificationAsync({
         content: {
-          title: 'Echo',
+          title: 'EchoX',
           body: slot.body,
           sound: true,
           data: { kind: 'echo_checkin' },

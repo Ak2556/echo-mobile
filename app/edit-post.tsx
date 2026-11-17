@@ -75,7 +75,7 @@ export default function EditPostScreen() {
   const [pollDurationHours, setPollDurationHours] = useState(24);
 
   useEffect(() => {
-    if (!echo) { Alert.alert('Not found', 'This echo no longer exists.'); router.back(); }
+    if (!echo) { Alert.alert('Not found', 'This post no longer exists.'); router.back(); }
   }, [echo, router]);
 
   const validImages = imageUrls.filter(u => u.trim().length > 0);
@@ -147,7 +147,7 @@ export default function EditPostScreen() {
     updateEcho(echo.id, updates);
     qc.invalidateQueries({ queryKey: ['feed'] });
     qc.invalidateQueries({ queryKey: ['profile'] });
-    showToast('Echo updated.', 'Saved');
+    showToast('Post updated.', 'Saved');
     setSaving(false);
     router.back();
   };
@@ -162,7 +162,7 @@ export default function EditPostScreen() {
   return (
     <ResponsiveScreen>
       <ScreenHeader
-        title={ttx("Edit Echo")}
+        title={ttx("Edit post")}
         right={
           <Button label={ttx("Save")} onPress={handleSave} size="compact" disabled={!canSave} loading={saving} leftIcon={Check} style={{ marginRight: 6 }} />
         }

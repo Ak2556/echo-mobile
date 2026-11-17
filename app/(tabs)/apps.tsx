@@ -157,7 +157,7 @@ function SmartStartCard({ primary, targetApps, targetLabel, onOpen }: {
               {primary ? `Continue ${primary.name}` : `Tools for ${targetLabel}`}
             </Text>
             <Text style={{ color: colors.textMuted, fontSize: 12.5, lineHeight: 17, marginTop: 2 }} numberOfLines={2}>
-              {primary ? 'Echo remembers where you left off.' : 'A short path based on your current target.'}
+              {primary ? 'EchoX remembers where you left off.' : 'A short path based on your current target.'}
             </Text>
           </View>
           {primary ? (

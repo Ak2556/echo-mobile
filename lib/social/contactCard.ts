@@ -43,9 +43,9 @@ export async function enableContactCard(): Promise<ContactCardResult> {
     const result = await PermissionsAndroid.request(
       PermissionsAndroid.PERMISSIONS.WRITE_CONTACTS,
       {
-        title: 'Add Echo to your contacts',
+        title: 'Add EchoX to your contacts',
         message:
-          'Echo appears in your address book so you can reach it the way you reach a person.',
+          'EchoX appears in your address book so you can reach it the way you reach a person.',
         buttonPositive: 'Allow',
         buttonNegative: 'Not now',
       },

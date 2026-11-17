@@ -46,10 +46,10 @@ describe('destinations that would otherwise 404', () => {
 
 describe('copy variants', () => {
   it('keeps the grouped wording terser than the row wording', () => {
-    // "Ana and 3 others commented" reads correctly; "…commented on your echo"
+    // "Ana and 3 others commented" reads correctly; "…commented on your post"
     // does not, because the name prefix already carries the subject.
     expect(summaryTextFor('comment')).toBe('commented');
-    expect(actionTextFor('comment')).toBe('commented on your echo');
+    expect(actionTextFor('comment')).toBe('commented on your post');
   });
 
   it('falls back to the row wording when no terser form exists', () => {

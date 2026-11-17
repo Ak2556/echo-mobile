@@ -364,7 +364,7 @@ export function createSocialSlice(
       set({ messagesByConversation: updatedMsgs, conversations });
     },
     shareEchoInDM: (conversationId, echo, intro) => {
-      const body = intro?.trim() || `Thought you'd like this Echo from @${echo.username}.`;
+      const body = intro?.trim() || `Thought you'd like this post from @${echo.username}.`;
       const msg: DirectMessage = {
         id: Date.now().toString(),
         senderId: 'me',

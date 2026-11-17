@@ -82,7 +82,7 @@ export default function DeleteAccountScreen() {
               {ttx("This is permanent")}
             </Text>
             <Text style={{ color: colors.textSecondary, fontSize: fontSizes.small, lineHeight: 19 }}>
-              {ttx("We'll delete your profile, echoes, comments, reactions, bookmarks, and chat history. None of it can be recovered.")}
+              {ttx("We'll delete your profile, posts, comments, reactions, bookmarks, and chat history. None of it can be recovered.")}
             </Text>
           </View>
         </View>
@@ -94,7 +94,7 @@ export default function DeleteAccountScreen() {
           </Text>
           {[
             'Your profile and avatar',
-            'Every echo and comment you posted',
+            'Every post and comment you posted',
             'Reactions, bookmarks, follows, mutes',
             'Direct messages you sent',
             'Your AI chat history',

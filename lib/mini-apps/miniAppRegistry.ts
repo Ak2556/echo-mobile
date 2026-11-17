@@ -29,7 +29,7 @@ export interface FloatingAppMeta {
 export const FLOATING_APPS: FloatingAppMeta[] = [
   {
     id: 'echo-ai',
-    name: 'Echo AI',
+    name: 'AI Assistant',
     Icon: Waveform,
     description: 'Ask, plan, write, decide.',
     color: '#E06030',

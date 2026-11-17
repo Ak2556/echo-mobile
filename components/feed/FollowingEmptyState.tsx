@@ -28,7 +28,7 @@ export function FollowingEmptyState({ suggestedUsers, onFollow }: any) {
           {ttx('Your feed is quiet')}
         </Text>
         <Text style={[font.bodyMedium, { color: colors.textMuted, fontSize: 16, textAlign: 'center', lineHeight: 24, maxWidth: 300 }]}>
-          {ttx("When you follow people, their latest echoes will show up here. Let's find some voices.")}
+          {ttx("When you follow people, their latest posts will show up here. Let's find some voices.")}
         </Text>
       </View>
 

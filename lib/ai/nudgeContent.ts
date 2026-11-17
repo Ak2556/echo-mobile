@@ -50,12 +50,12 @@ function pick<T>(arr: T[]): T {
 // tones — tease, hype, warm — so repeat exposure doesn't get old.
 const SURFACE_POOL: Record<string, Line[]> = {
   dm: [
-    { title: 'Echo', body: 'Got something to say? Your people are a tap away.' },
+    { title: 'EchoX', body: 'Got something to say? Your people are a tap away.' },
     { title: 'Your DMs', body: 'Anyone you’ve been meaning to message? Now’s a good time.' },
-    { title: 'Echo', body: 'Your chats are one tap away.' },
+    { title: 'EchoX', body: 'Your chats are one tap away.' },
     { title: 'Your DMs', body: 'Say hi to someone you haven’t talked to in a while.' },
-    { title: 'Echo', body: 'Pick up a conversation where you left off.' },
-    { title: 'Echo', body: 'Say something clever. Or just say “lol”. We don’t judge (much).' },
+    { title: 'EchoX', body: 'Pick up a conversation where you left off.' },
+    { title: 'EchoX', body: 'Say something clever. Or just say “lol”. We don’t judge (much).' },
   ],
   daily: [
     { title: 'Daily Question', body: 'Today’s question is spicier than usual. Two minutes, big opinions.' },
@@ -66,25 +66,25 @@ const SURFACE_POOL: Record<string, Line[]> = {
     { title: 'Daily Question', body: 'Two minutes of honesty vs. a lifetime of “what would I have said?” Choose.' },
   ],
   feed: [
-    { title: 'Echo', body: 'Fresh takes landed in your feed. A few are even genuinely good.' },
-    { title: 'Echo', body: 'Your feed did some thinking while you were gone. Come judge it.' },
-    { title: 'Echo', body: 'The feed refreshed and it has opinions. Bold ones.' },
-    { title: 'Echo', body: 'New echoes dropped. Statistically one will wreck your productivity. Worth it.' },
-    { title: 'Echo', body: 'Your feed is 60% brilliance, 40% chaos. Come sort them out.' },
+    { title: 'EchoX', body: 'Fresh takes landed in your feed. A few are even genuinely good.' },
+    { title: 'EchoX', body: 'Your feed did some thinking while you were gone. Come judge it.' },
+    { title: 'EchoX', body: 'The feed refreshed and it has opinions. Bold ones.' },
+    { title: 'EchoX', body: 'New posts dropped. Statistically one will wreck your productivity. Worth it.' },
+    { title: 'EchoX', body: 'Your feed is 60% brilliance, 40% chaos. Come sort them out.' },
   ],
   chat: [
-    { title: 'Echo', body: 'Something rattling around your head? Think it out loud with Echo.' },
-    { title: 'Echo', body: 'Stuck, curious, or just bored? Echo’s awake and weirdly helpful.' },
-    { title: 'Echo', body: 'Ask Echo the question you’d never Google in front of people.' },
-    { title: 'Echo', body: 'Echo doesn’t sleep and doesn’t judge. Two rare qualities. Say hi.' },
-    { title: 'Echo', body: 'Brain full? Dump it on Echo and let it untangle the mess.' },
+    { title: 'EchoX', body: 'Something rattling around your head? Think it out loud with the AI.' },
+    { title: 'EchoX', body: 'Stuck, curious, or just bored? The AI’s awake and weirdly helpful.' },
+    { title: 'EchoX', body: 'Ask AI the question you’d never Google in front of people.' },
+    { title: 'EchoX', body: 'The AI doesn’t sleep and doesn’t judge. Two rare qualities. Say hi.' },
+    { title: 'EchoX', body: 'Brain full? Dump it on the AI and let it untangle the mess.' },
   ],
   tools: [
-    { title: 'Echo', body: 'One tiny tool, one tiny win. Compounding is undefeated.' },
-    { title: 'Echo', body: 'A minute of “actually doing the thing” is right here. Wild concept.' },
-    { title: 'Echo', body: 'Open a tool, feel briefly on top of your life. Fleeting, but real.' },
-    { title: 'Echo', body: 'Productivity is just vibes with a checkbox. Go collect one.' },
-    { title: 'Echo', body: 'Your future self is quietly begging you to open one small tool.' },
+    { title: 'EchoX', body: 'One tiny tool, one tiny win. Compounding is undefeated.' },
+    { title: 'EchoX', body: 'A minute of “actually doing the thing” is right here. Wild concept.' },
+    { title: 'EchoX', body: 'Open a tool, feel briefly on top of your life. Fleeting, but real.' },
+    { title: 'EchoX', body: 'Productivity is just vibes with a checkbox. Go collect one.' },
+    { title: 'EchoX', body: 'Your future self is quietly begging you to open one small tool.' },
   ],
   marketplace: [
     { title: 'Marketplace', body: 'Window-shopping counts as a hobby, right? Browse the marketplace.' },
@@ -94,11 +94,11 @@ const SURFACE_POOL: Record<string, Line[]> = {
     { title: 'Marketplace', body: 'Selling something? Post it where your friends already are.' },
   ],
   profile: [
-    { title: 'Echo', body: 'See how your recent posts are doing.' },
-    { title: 'Echo', body: 'Check in on your profile.' },
-    { title: 'Echo', body: 'Your profile is your corner of Echo. Give it a look.' },
-    { title: 'Echo', body: 'Post something new and see who responds.' },
-    { title: 'Echo', body: 'Got a thought worth sharing? Your profile is waiting for it.' },
+    { title: 'EchoX', body: 'See how your recent posts are doing.' },
+    { title: 'EchoX', body: 'Check in on your profile.' },
+    { title: 'EchoX', body: 'Your profile is your corner of EchoX. Give it a look.' },
+    { title: 'EchoX', body: 'Post something new and see who responds.' },
+    { title: 'EchoX', body: 'Got a thought worth sharing? Your profile is waiting for it.' },
   ],
 };
 
@@ -219,7 +219,7 @@ function dailyLine(): Line {
 function dmLine(n: number): Line {
   if (n === 1) {
     return {
-      title: 'Echo',
+      title: 'EchoX',
       body: pick([
         'You have an unread message and someone slowly losing faith in you. Reply?',
         'One unread message. It will not read itself. Tragically.',
@@ -229,7 +229,7 @@ function dmLine(n: number): Line {
     };
   }
   return {
-    title: 'Echo',
+    title: 'EchoX',
     body: pick([
       `${n} unread messages have formed a small, patient mob. Address them?`,
       `${n} unread messages are judging your response time. Prove them wrong.`,
@@ -277,18 +277,18 @@ function bestStreakLine(name: string, streak: number): Line {
 
 function followersLine(n: number): Line {
   if (n === 1) {
-    return { title: 'Echo', body: pick([
+    return { title: 'EchoX', body: pick([
       'Someone new started following you. Excellent taste, clearly. Say hi?',
       'New follower alert. Your work is doing numbers (well, one number).',
       'A new follower appeared. Every empire starts with one loyal subject.',
       'Someone hit follow. Bold of them to trust your posting. Wave back?',
     ]) };
   }
-  return { title: 'Echo', body: pick([
+  return { title: 'EchoX', body: pick([
     `${n} people started following you. A modest fan club is forming.`,
     `${n} new followers. Whatever you did, keep doing it.`,
     `${n} people followed you. That’s a small crowd — give them a show.`,
-    `${n} new followers rolled in. Your echo is echoing.`,
+    `${n} new followers rolled in. Your post is echoing.`,
   ]) };
 }
 

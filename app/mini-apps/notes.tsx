@@ -583,7 +583,7 @@ export default function NotesApp() {
     { key: 'favorite', label: menuNote.favorite ? tt('Remove favorite') : tt('Add to favorites'), icon: <Star color={colors.text} size={18} />, onPress: () => mutateNote(menuNote.id, n => ({ ...n, favorite: !n.favorite }), menuNote.favorite ? tt('Removed favorite') : tt('Favorited')) },
     { key: 'share', label: tt('Share note'), icon: <ShareNetwork color={colors.text} size={18} />, onPress: () => shareNote(menuNote) },
     { key: 'duplicate', label: tt('Duplicate note'), icon: <Copy color={colors.text} size={18} />, onPress: () => duplicateNote(menuNote) },
-    { key: 'publish', label: tt('Publish note as an Echo'), icon: <ArrowUpRight color={colors.text} size={18} />, onPress: () => publishAsEcho(menuNote) },
+    { key: 'publish', label: tt('Publish note as a post'), icon: <ArrowUpRight color={colors.text} size={18} />, onPress: () => publishAsEcho(menuNote) },
     { key: 'archive', label: menuNote.archived ? tt('Restore note') : tt('Archive note'), icon: <Archive color={colors.text} size={18} />, onPress: () => mutateNote(menuNote.id, n => ({ ...n, archived: !n.archived, pinned: n.archived ? n.pinned : false }), menuNote.archived ? tt('Restored') : tt('Archived')) },
     { key: 'delete', label: tt('Delete note'), icon: <Trash color={colors.danger} size={18} />, destructive: true, onPress: () => deleteNote(menuNote.id) },
   ] : [];

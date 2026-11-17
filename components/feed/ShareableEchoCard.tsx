@@ -105,7 +105,7 @@ export const ShareableEchoCard = forwardRef<View, ShareableEchoCardProps>(({ ite
 
         <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
           <Text style={[font.displayBlack, { color: colors.textMuted, fontSize: 36, letterSpacing: -0.8 }]}>
-            echo
+            EchoX
           </Text>
         </View>
       </View>

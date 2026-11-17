@@ -42,7 +42,7 @@ const RULES = [
   { any: ['scroll down', 'down', 'नीचे'], intent: 'scroll', args: { direction: 'down' }, reply: 'Scrolling' },
   { any: ['scroll up', 'up', 'ऊपर'], intent: 'scroll', args: { direction: 'up' }, reply: 'Scrolling' },
   { any: ['daily question', 'daily spark', 'question of the day'], intent: 'open_daily_question', reply: 'Daily question' },
-  { any: ['new post', 'create post', 'compose', 'post karo'], intent: 'create_post', reply: 'New echo' },
+  { any: ['new post', 'create post', 'compose', 'post karo'], intent: 'create_post', reply: 'New post' },
   { any: ['read notifications', 'read my notifications'], intent: 'read_notifications', reply: 'Reading notifications' },
   { any: ['help', 'what can you do', 'मदद'], intent: 'help', reply: 'Help' },
 ];
@@ -99,7 +99,7 @@ const DESTINATIONS = {
   'persona': '/persona',
   'ai memory': '/ai-memory', 'memories': '/ai-memory',
   'target': '/target-progress', 'progress': '/target-progress', 'goal': '/target-progress', 'my goal': '/target-progress',
-  'year in echo': '/year-in-echo', 'my year': '/year-in-echo', 'recap': '/year-in-echo',
+  'year in echo': '/year-in-echo', 'year in echox': '/year-in-echo', 'my year': '/year-in-echo', 'recap': '/year-in-echo',
   'stories': '/story', 'my stories': '/story',
   'share': '/share',
   'delete account': '/delete-account', 'close account': '/delete-account',

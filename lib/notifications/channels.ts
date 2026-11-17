@@ -39,7 +39,7 @@ const CHANNELS: { id: string; name: string; description: string; importance: num
   {
     id: CHANNEL_SOCIAL,
     name: 'Likes, comments and follows',
-    description: 'When someone reacts to, comments on, or follows your echoes.',
+    description: 'When someone reacts to, comments on, or follows your posts.',
     importance: Notifications.AndroidImportance.DEFAULT,
     vibrate: false,
   },

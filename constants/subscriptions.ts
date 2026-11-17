@@ -38,7 +38,7 @@ export type PlanId = 'free' | 'plus' | 'pro' | 'founder';
 export const PLANS: Record<PlanId, PlanDefinition> = {
   free: {
     id: 'free',
-    name: 'Echo Free',
+    name: 'EchoX Free',
     price: 0,
     currency: 'USD',
     aiRequestsPerHour: 30,
@@ -46,11 +46,11 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     maxSavedChats: 20,
     personaDepth: 'personal',
     exclusive: false,
-    tagline: 'Personal Echo with thoughtful limits.',
+    tagline: 'Personal AI assistant with thoughtful limits.',
   },
   plus: {
     id: 'echo_plus_monthly',
-    name: 'Echo Plus',
+    name: 'EchoX Plus',
     price: 2.99,
     currency: 'USD',
     aiRequestsPerHour: 100,
@@ -62,7 +62,7 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
   },
   pro: {
     id: 'echo_pro_monthly',
-    name: 'Echo Pro',
+    name: 'EchoX Pro',
     price: 4.99,
     currency: 'USD',
     aiRequestsPerHour: 250,
@@ -74,7 +74,7 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
   },
   founder: {
     id: 'echo_founder',
-    name: 'Echo Founder',
+    name: 'EchoX Founder',
     price: 0,
     currency: 'USD',
     aiRequestsPerHour: 600,
@@ -82,7 +82,7 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     maxSavedChats: -1,
     personaDepth: 'replica',
     exclusive: true,
-    tagline: 'Invite-only access with the highest Echo capacity.',
+    tagline: 'Invite-only access with the highest EchoX capacity.',
   },
 } as const;
 

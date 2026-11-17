@@ -152,7 +152,7 @@ export function pickProactiveOpener(ctx: ProactiveContext): ProactiveOpener {
     return {
       id: 'continue',
       message: `Last time we were working through "${lastTitle}"${who}. Want to pick that back up, or is today about something else?`,
-      chips: ['Continue that', 'Plan my day', 'Draft an Echo'],
+      chips: ['Continue that', 'Plan my day', 'Draft a post'],
     };
   }
 
@@ -168,7 +168,7 @@ export function pickProactiveOpener(ctx: ProactiveContext): ProactiveOpener {
     return {
       id: 'morning:plan',
       message: `Morning${who}. What's the one thing that would make today count${target ? ` toward "${target}"` : ''}?`,
-      chips: ['Help me prioritise', 'Draft an Echo', 'Start a focus session'],
+      chips: ['Help me prioritise', 'Draft a post', 'Start a focus session'],
     };
   }
 
@@ -178,14 +178,14 @@ export function pickProactiveOpener(ctx: ProactiveContext): ProactiveOpener {
       message: ctx.focusToday > 0
         ? `${ctx.focusToday} focus session${ctx.focusToday === 1 ? '' : 's'} in today${who} — solid. Want to reflect on what worked, or set up tomorrow?`
         : `Evening${who}. How did today actually go? Two minutes of reflection now makes tomorrow sharper.`,
-      chips: ['Reflect on today', 'Plan tomorrow', 'Draft an Echo'],
+      chips: ['Reflect on today', 'Plan tomorrow', 'Draft a post'],
     };
   }
 
   return {
     id: 'afternoon:nudge',
     message: `Hey${who} — want a hand moving something forward${target ? ` on "${target}"` : ''}? I can plan the next step, draft something, or kick off a focus block.`,
-    chips: ['Plan the next step', 'Start a focus session', 'Draft an Echo'],
+    chips: ['Plan the next step', 'Start a focus session', 'Draft a post'],
   };
 }
 
@@ -202,7 +202,7 @@ export function expandChip(chip: string): string {
     case 'Plan the next step': return 'What is the next concrete step toward my target? Keep it small and specific.';
     case 'Reflect on today': return 'Walk me through a quick reflection on today — what worked, what to change, one win.';
     case 'Plan tomorrow': return 'Help me set up tomorrow: the top 3 things and when to do them.';
-    case 'Draft an Echo': return 'Help me turn a thought from today into a clear Echo people would want to respond to.';
+    case 'Draft a post': return 'Help me turn a thought from today into a clear post people would want to respond to.';
     case 'Continue that': return "Let's pick up where we left off last time. Remind me what we were working on and what the next step is.";
     case 'Catch you up': return "A lot's happened since we last talked. Ask me a few quick questions to catch up on where I am, then suggest what to focus on.";
     case 'New focus': return 'I want to set a new focus. Help me pick the one thing that matters most right now.';

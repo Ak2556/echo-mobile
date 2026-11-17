@@ -102,7 +102,7 @@ export default function ShareIntentScreen() {
 
   return (
     <ResponsiveScreen>
-      <ScreenHeader title="Shared to Echo" />
+      <ScreenHeader title="Shared to EchoX" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
         {!!body && (
           <View style={{ padding: 14, borderRadius: radius.card, backgroundColor: colors.surface }}>
@@ -127,14 +127,14 @@ export default function ShareIntentScreen() {
         <Action
           primary
           icon={<PaperPlaneTilt size={22} weight="fill" color={colors.bg} />}
-          label="Echo this"
-          hint="Publish it as a new echo"
+          label="Post this"
+          hint="Publish it as a new post"
           onPress={echoIt}
         />
         {!!body && (
           <Action
             icon={<ChatCircle size={22} weight="fill" color={colors.accent} />}
-            label="Ask Echo"
+            label="Ask AI"
             hint="Start a conversation about it"
             onPress={askEcho}
           />

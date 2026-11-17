@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="assets/images/icon.png" width="88" alt="Echo" />
+<img src="assets/images/icon.png" width="88" alt="EchoX" />
 
-# Echo
+# EchoX
 
-### Speak. Echo does the rest.
+### Speak. EchoX does the rest.
 
-**A voice-first social network for India.** Say what is on your mind, in the language you think in. Echo turns it into
+**A voice-first social network for India.** Say what is on your mind, in the language you think in. EchoX turns it into
 a post, a search, or an action.
 
 <p>
@@ -16,14 +16,14 @@ a post, a search, or an action.
 <a href="LICENSE"><img src="https://img.shields.io/github/license/Ak2556/echo-mobile?style=flat-square" alt="MIT licence" /></a>
 </p>
 
-**[Get Echo](https://downloadecho.com)** · [How it works](#how-it-works) · [Privacy](#your-privacy) · [FAQ](#faq) · [For developers](#for-developers-and-contributors)
+**[Get EchoX](https://downloadecho.com)** · [How it works](#how-it-works) · [Privacy](#your-privacy) · [FAQ](#faq) · [For developers](#for-developers-and-contributors)
 
 <br />
 
 <table>
 <tr>
 <td align="center"><img src="docs/screenshots/ipad-home.jpg" height="340" alt="The home feed, with the For You, Trending, Following and Latest tabs" /></td>
-<td align="center"><img src="docs/screenshots/ipad-assistant.jpg" height="340" alt="The Echo assistant, with suggested actions and a Do mode" /></td>
+<td align="center"><img src="docs/screenshots/ipad-assistant.jpg" height="340" alt="The AI assistant, with suggested actions and a Do mode" /></td>
 <td align="center"><img src="docs/screenshots/ipad-settings.jpg" height="340" alt="Settings, with the presence and read-receipt privacy toggles" /></td>
 </tr>
 <tr>
@@ -41,13 +41,13 @@ a post, a search, or an action.
 
 ---
 
-## Why Echo
+## Why EchoX
 
 Writing a full thought in Devanagari or Tamil on a phone is slow enough that most people simply don't. The thought
 gets shortened, or never posted. And apps that *do* translate usually translate the content while leaving an English
 interface around it, so the product never feels made for you.
 
-Echo starts from the other end: **you talk, it understands, and the whole app speaks your language.** It is built for
+EchoX starts from the other end: **you talk, it understands, and the whole app speaks your language.** It is built for
 people in India who would rather say it than type it, in English or Hindi first.
 
 ## How it works
@@ -55,8 +55,8 @@ people in India who would rather say it than type it, in English or Hindi first.
 | | | |
 |---|---|---|
 | **1. Speak** | Hold the mic and say it the way you would to a friend, in English or Hindi. | Hold to talk, release to send |
-| **2. Echo understands** | One request turns your words into a transcript, what you meant, and a spoken reply. Common commands such as opening a screen are handled on the phone with no network at all | Navigation never waits on a model |
-| **3. It happens** | Echo posts, searches, opens the screen or tool, or fills the box you are in. Anything significant asks you to confirm first | Dictation never sends on its own |
+| **2. EchoX understands** | One request turns your words into a transcript, what you meant, and a spoken reply. Common commands such as opening a screen are handled on the phone with no network at all | Navigation never waits on a model |
+| **3. It happens** | EchoX posts, searches, opens the screen or tool, or fills the box you are in. Anything significant asks you to confirm first | Dictation never sends on its own |
 
 ## What you can do
 
@@ -66,7 +66,7 @@ people in India who would rather say it than type it, in English or Hindi first.
 
 ### Talk instead of type
 
-Hold to talk. Echo can post what you said, search for it, open the tool you asked for, or type into the box you are
+Hold to talk. EchoX can post what you said, search for it, open the tool you asked for, or type into the box you are
 looking at.
 
 Dictation only fills a field. It **never sends on its own**, so a misheard word can't publish or reply for you.
@@ -94,7 +94,7 @@ tomorrow. No endless scroll required.
 
 <div align="center">
 
-<img src="docs/screenshots/lang-morph.gif" width="200" alt="The Echo interface morphing between English, Hindi and Arabic" />
+<img src="docs/screenshots/lang-morph.gif" width="200" alt="The EchoX interface morphing between English, Hindi and Arabic" />
 
 <sub>The whole interface follows the reader: English, हिन्दी, العربية.</sub>
 
@@ -115,11 +115,11 @@ tomorrow. No endless scroll required.
 
 | | |
 |---|---|
-| **One-to-one text messages are end-to-end encrypted** | Only you and the other person can read them. Echo's servers store scrambled text and never hold the keys |
+| **One-to-one text messages are end-to-end encrypted** | Only you and the other person can read them. EchoX's servers store scrambled text and never hold the keys |
 | **You choose what others see** | Online status and read receipts have switches that really turn them off. Private accounts need your approval to follow |
 | **Deleting your account deletes it** | Your data is removed from the database, from file storage and from sign-in, not just hidden |
 | **Analytics are opt-in** | Crash reports and usage analytics only run if you agree on the consent screen |
-| **18 and over** | Echo is for adults. Age is checked at sign-up |
+| **18 and over** | EchoX is for adults. Age is checked at sign-up |
 
 Being honest about the limits: encryption covers one-to-one **text** only, not photos, voice notes or group chats.
 When you use the assistant or voice, your words are sent to Google's Gemini model to be answered, and that processing
@@ -158,7 +158,7 @@ for what that does and does not cover.
 
 ## For developers and contributors
 
-Echo is open source (MIT). One TypeScript codebase ships to iOS, Android, web and a Mac desktop shell.
+EchoX is open source (MIT). One TypeScript codebase ships to iOS, Android, web and a Mac desktop shell.
 
 | | |
 |---|---|
@@ -169,7 +169,7 @@ Echo is open source (MIT). One TypeScript codebase ships to iOS, Android, web an
 
 ```mermaid
 flowchart LR
-    APP["<b>Echo app</b><br/>iOS · Android · Web"] -->|"user's JWT"| SB["<b>Supabase</b><br/>Postgres + row-level security<br/>Auth · Realtime · queues"]
+    APP["<b>EchoX app</b><br/>iOS · Android · Web"] -->|"user's JWT"| SB["<b>Supabase</b><br/>Postgres + row-level security<br/>Auth · Realtime · queues"]
     APP -->|"signed uploads"| WK["<b>Media worker</b><br/>Cloudflare + R2"]
     SB --> FN["<b>Edge functions</b><br/>moderation · voice · push"]
     FN --> AI["Gemini<br/>OpenRouter fallback"]
@@ -196,14 +196,14 @@ Without Supabase credentials the app starts with remote features switched off, s
 
 ## Status and roadmap
 
-Echo is feature-complete for launch and in a polish-and-submit phase. After launch, in this order: subscriptions once
+EchoX is feature-complete for launch and in a polish-and-submit phase. After launch, in this order: subscriptions once
 the free tier retains people, regional advertising, deeper OS integration (Siri and Shortcuts, widgets), and more
 languages once each is properly translated. Some built features (salons, stories, quests, badges) are switched off
 until they are ready.
 
 ## Licence
 
-MIT. See [`LICENSE`](LICENSE). Echo stands on [Expo](https://expo.dev), [React Native](https://reactnative.dev),
+MIT. See [`LICENSE`](LICENSE). EchoX stands on [Expo](https://expo.dev), [React Native](https://reactnative.dev),
 [Supabase](https://supabase.com), [Cloudflare](https://www.cloudflare.com) and many other open-source projects;
 [`NOTICE`](NOTICE) records the attributions.
 

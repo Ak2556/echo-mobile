@@ -115,7 +115,7 @@ export default function BookmarksScreen() {
         <EmptyState
           icon={<BookmarkSimple color={BRAND.indigo} size={32} />}
           title={ttx("No bookmarks yet")}
-          subtitle={ttx("Save echoes you want to revisit later by tapping the bookmark icon.")}
+          subtitle={ttx("Save posts you want to revisit later by tapping the bookmark icon.")}
           actionLabel={ttx("Explore")}
           onAction={() => router.push('/(tabs)/home')}
         />

@@ -128,7 +128,7 @@ export function CommentsPanel({ echoId, bottomInset = 0, onCountChange }: Props)
         <EmptyState
           icon={<ChatCircle color="#6366F1" size={32} />}
           title={ttx("No comments yet")}
-          subtitle={ttx("Be the first to share your thoughts on this echo.")}
+          subtitle={ttx("Be the first to share your thoughts on this post.")}
         />
       ) : (
         <FlashList

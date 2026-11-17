@@ -73,7 +73,7 @@ export function isNotSignedInError(err: unknown): boolean {
 
 /** A short, honest message to show when a write fails. */
 export const RECIPIENT_NOT_READY_MESSAGE =
-  'They need to update Echo before you can message them. Text in one-to-one chats is end-to-end encrypted, so it can only go to someone on a current version.';
+  'They need to update EchoX before you can message them. Text in one-to-one chats is end-to-end encrypted, so it can only go to someone on a current version.';
 
 export function friendlyWriteError(err: unknown): string {
   if (isRecipientNotReady(err)) return RECIPIENT_NOT_READY_MESSAGE;
@@ -82,7 +82,7 @@ export function friendlyWriteError(err: unknown): string {
   const kind = classifyError(err);
   if (kind === 'offline') return 'You’re offline — we’ll sync this when you’re back.';
   if (kind === 'timeout') return 'That took too long. Please try again.';
-  if (kind === 'server') return 'Echo is having a moment. Please try again.';
+  if (kind === 'server') return 'EchoX is having a moment. Please try again.';
 
   const e = err as MaybeErr;
   if (e?.status === 401 || e?.status === 403 || e?.code === '42501') return 'You don’t have permission to do that.';

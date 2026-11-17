@@ -3284,7 +3284,7 @@ export async function fetchRemoteNotifications(
       type: r.type as import('../types').Notification['type'],
       fromUserId: r.actor_id ?? '',
       fromUsername: actor?.username ?? 'echo',
-      fromDisplayName: actor?.display_name || actor?.username || 'Echo',
+      fromDisplayName: actor?.display_name || actor?.username || 'EchoX',
       fromAvatarColor: actor?.avatar_color || '#3B82F6',
       fromAvatarUrl: actor?.avatar_url ?? undefined,
       targetId: r.target_id ?? undefined,
@@ -3505,7 +3505,7 @@ export interface RemoteDirectMessage {
 function dmPreviewText(kind: string | null | undefined, text: string | null | undefined): string | null {
   if (kind === 'image') return text?.trim() ? `📷 ${text.trim()}` : 'Photo';
   if (kind === 'voice') return 'Voice message';
-  if (kind === 'echo') return 'Shared Echo';
+  if (kind === 'echo') return 'Shared post';
   if (kind === 'link') {
     try {
       const parsed = JSON.parse(text ?? '{}') as Record<string, unknown>;

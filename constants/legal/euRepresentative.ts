@@ -28,13 +28,13 @@ export const EU_REPRESENTATIVE_MD = `# EU availability and representative
 
 ## Availability
 
-Echo is **not currently offered in the European Union**. It is not listed in EU
+EchoX is **not currently offered in the European Union**. It is not listed in EU
 territories on the App Store or Google Play, and it is not directed at users in
 the Union.
 
-Because Echo does not offer its services in the Union, it is not required to
+Because EchoX does not offer its services in the Union, it is not required to
 designate a legal representative there under Article 13 of the Digital Services
-Act, or a representative under Article 27 of the GDPR. If Echo becomes
+Act, or a representative under Article 27 of the GDPR. If EchoX becomes
 available in the EU, representatives will be appointed and named on this page
 before that happens.
 
