@@ -85,7 +85,7 @@ export async function moderateContent(text: string): Promise<ModerationResult> {
         { role: "user", content: trimmed.slice(0, 4000) },
       ],
       signal: controller.signal,
-      title: "Echo Moderation",
+      title: "EchoX Moderation",
     });
     const verdict = parseVerdict(content);
     if (!verdict) {

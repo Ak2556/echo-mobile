@@ -31,7 +31,7 @@ Deno.serve(async (req: Request) => {
   const url = new URL(req.url);
   const id = url.searchParams.get('id') ?? '';
 
-  let title = 'Echo';
+  let title = 'EchoX';
   let description = 'A social platform where AI conversations become content.';
   let image = `${WEB_BASE}/og-default.png`;
 

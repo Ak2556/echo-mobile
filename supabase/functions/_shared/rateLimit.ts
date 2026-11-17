@@ -24,10 +24,10 @@ export interface RateLimitTier {
 }
 
 export const RATE_LIMIT_TIERS: Record<PlanId, RateLimitTier> = {
-  free: { planId: "free", label: "Echo Free", limitPerHour: 30, exclusive: false },
-  plus: { planId: "plus", label: "Echo Plus", limitPerHour: 100, exclusive: false },
-  pro: { planId: "pro", label: "Echo Pro", limitPerHour: 250, exclusive: false },
-  founder: { planId: "founder", label: "Echo Founder", limitPerHour: 600, exclusive: true },
+  free: { planId: "free", label: "EchoX Free", limitPerHour: 30, exclusive: false },
+  plus: { planId: "plus", label: "EchoX Plus", limitPerHour: 100, exclusive: false },
+  pro: { planId: "pro", label: "EchoX Pro", limitPerHour: 250, exclusive: false },
+  founder: { planId: "founder", label: "EchoX Founder", limitPerHour: 600, exclusive: true },
 };
 
 export const FREE_LIMIT = RATE_LIMIT_TIERS.free.limitPerHour;

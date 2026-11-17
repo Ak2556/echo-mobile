@@ -157,7 +157,7 @@ async function synthesize(digest: string, range: number): Promise<Fingerprint | 
   try {
     const { content } = await chatCompletion({
       model: SYNTH_MODEL,
-      title: "Echo Thinking Fingerprint",
+      title: "EchoX Thinking Fingerprint",
       temperature: 0.4,
       max_tokens: 1024,
       response_format: { type: "json_object" },

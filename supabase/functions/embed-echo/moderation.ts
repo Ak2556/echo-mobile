@@ -110,7 +110,7 @@ export async function moderateContent(text: string): Promise<ModerationResult> {
         { role: "user", content: trimmed.slice(0, 4000) },
       ],
       signal: controller.signal,
-      title: "Echo Moderation",
+      title: "EchoX Moderation",
     });
     const verdict = parseVerdict(content);
     if (!verdict) {
@@ -171,7 +171,7 @@ async function moderateImageChunk(urls: string[]): Promise<ModerationResult> {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://github.com/Ak2556/echo-mobile",
-        "X-Title": "Echo Moderation",
+        "X-Title": "EchoX Moderation",
       },
       body: JSON.stringify({
         model: VISION_MODEL,
