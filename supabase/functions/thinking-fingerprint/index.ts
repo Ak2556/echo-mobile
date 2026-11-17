@@ -160,7 +160,7 @@ async function synthesize(digest: string, range: number): Promise<Fingerprint | 
         Authorization: `Bearer ${OPENROUTER_API_KEY}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://github.com/Ak2556/echo-mobile",
-        "X-Title": "Echo Thinking Fingerprint",
+        "X-Title": "EchoX Thinking Fingerprint",
       },
       body: JSON.stringify({
         model: SYNTH_MODEL,
@@ -170,7 +170,7 @@ async function synthesize(digest: string, range: number): Promise<Fingerprint | 
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: `Here are the person's echoes:\n\n${digest}` },
+          { role: "user", content: `Here are the person's posts:\n\n${digest}` },
         ],
       }),
       signal: controller.signal,

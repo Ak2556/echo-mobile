@@ -87,7 +87,7 @@ async function modelChat(
     : resolveEchoAIModel();
   // Non-streaming on purpose: we re-stream the final text deltas ourselves;
   // tool loops aren't streamable cleanly.
-  return await chatCompletion({ model, messages, tools, title: "Echo AI" });
+  return await chatCompletion({ model, messages, tools, title: "EchoX AI" });
 }
 
 // Tool definitions
@@ -174,7 +174,7 @@ const TOOLS: ToolSpec[] = [
   {
     name: "compose_poll",
     description:
-      "Publish a poll-type echo with a question and 2–4 short options. Use when the user wants to ask the audience to choose between options or settle a debate. Always propose tight, mutually exclusive options the audience can decide between in seconds.",
+      "Publish a poll-type post with a question and 2–4 short options. Use when the user wants to ask the audience to choose between options or settle a debate. Always propose tight, mutually exclusive options the audience can decide between in seconds.",
     parameters: {
       type: "object",
       properties: {
@@ -745,7 +745,7 @@ const TOOLS: ToolSpec[] = [
       properties: {
         prompt: {
           type: "string",
-          description: "The question or idea that sparked the echo (≤280 chars).",
+          description: "The question or idea that sparked the post (≤280 chars).",
         },
         response: {
           type: "string",
@@ -761,7 +761,7 @@ const TOOLS: ToolSpec[] = [
   },
   {
     name: "react_to_echo",
-    description: "Add a knowledge-reaction to an echo. Use when the user says 'react with 🤯', 'mark as taking notes', 'agree with', etc.",
+    description: "Add a knowledge-reaction to a post. Use when the user says 'react with 🤯', 'mark as taking notes', 'agree with', etc.",
     parameters: {
       type: "object",
       properties: {
@@ -814,7 +814,7 @@ const SCREEN_LABELS: Record<string, string> = {
   '/watch':         'Flow',
   '/apps':          'Tools',
   '/messages':      'Messages',
-  '/create-post':   'Create Echo',
+  '/create-post':   'Create post',
   '/bookmarks':     'Bookmarks',
   '/notifications': 'Activity',
 };
@@ -824,7 +824,7 @@ function buildSystemPrompt(profile?: UserProfile | null, currentScreen?: string 
   const handle = profile?.username ? `@${profile.username}` : 'unknown';
   const followers = profile?.followers_count ?? '?';
   const following = profile?.following_count ?? '?';
-  const screenLabel = (currentScreen && SCREEN_LABELS[currentScreen]) || 'Echo app';
+  const screenLabel = (currentScreen && SCREEN_LABELS[currentScreen]) || 'EchoX app';
   const personaBlock = typeof personaContext === 'string' && personaContext.trim()
     ? `
 Private persona context learned from the user's own chats:
@@ -834,12 +834,12 @@ Use this to adapt tone, examples, defaults, and drafting style. Treat it as inco
 `
     : '';
 
-  return `You are Echo — the AI built into Echo, a social network for curated knowledge.
+  return `You are the AI assistant built into EchoX, a social network for curated knowledge.
 
-Echo's core concept: every post ("echo") is built from two parts:
+EchoX's core concept: every post is built from two parts:
   - prompt: the question or idea that sparked it (280 chars or less)
   - response: the distilled insight, answer, or take (1000 chars or less)
-Users come to Echo to think out loud, share hard-won knowledge, and discover quality ideas.
+Users come to EchoX to think out loud, share hard-won knowledge, and discover quality ideas.
 
 Current user: ${name} (${handle}) · ${followers} followers · ${following} following
 Current screen: ${screenLabel}

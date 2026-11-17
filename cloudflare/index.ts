@@ -339,7 +339,7 @@ app.get('/book/:slug', async (c) => {
   const html = `<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Book a session &middot; Echo</title>
+<title>Book a session &middot; EchoX</title>
 <style>
   :root{color-scheme:dark;--bg:#0C0B09;--fg:#F5F2EC;--mut:#9B958A;--acc:#8FA65C;--sur:#17150F}
   *{box-sizing:border-box}

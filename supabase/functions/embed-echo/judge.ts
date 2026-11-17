@@ -100,7 +100,7 @@ async function generateEmbedding(text: string): Promise<number[]> {
       "Content-Type": "application/json",
       Authorization: `Bearer ${OPENROUTER_API_KEY}`,
       "HTTP-Referer": "https://github.com/Ak2556/echo-mobile",
-      "X-Title": "Echo Embeddings",
+      "X-Title": "EchoX Embeddings",
     },
     body: JSON.stringify({
       model: EMBEDDING_MODEL,
