@@ -1,6 +1,6 @@
 {
-  "name": "Echo",
-  "short_name": "Echo",
+  "name": "EchoX",
+  "short_name": "EchoX",
   "description": "A voice-first place to think out loud, keep a streak, and answer the day's question.",
   "start_url": "/",
   "scope": "/",

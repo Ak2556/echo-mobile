@@ -1,11 +1,11 @@
-/* Echo service worker — hand-written, no Workbox.
+/* EchoX service worker — hand-written, no Workbox.
  *
  * Workbox would add ~20KB and a build step to express three rules. At this size
  * it costs more than it explains, so this stays readable instead.
  *
  * WHY EACH RULE:
  *
- * 1. Cross-origin requests are never touched. Echo's live data is Supabase and
+ * 1. Cross-origin requests are never touched. EchoX's live data is Supabase and
  *    its media is R2 — both other origins, both carrying auth. Caching a
  *    response that was authorised for one user risks serving it to the next,
  *    and a stale feed is worse than no feed. They pass straight through.
