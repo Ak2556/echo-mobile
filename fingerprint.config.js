@@ -10,6 +10,12 @@
 // Skipped here so an edit to either cannot strand installs. Anything that does change
 // native code (plugins, app.json native config, native dependencies, assets, eas.json,
 // google-services.json) still changes the fingerprint, as it should.
+//
+// ExpoConfigVersions (version, android.versionCode, ios.buildNumber) is skipped for the
+// same reason. Measured 2026-11-18: changing only versionCode 2 -> 18 moved the Android
+// runtime (5a04c06e26a9 -> 149e545cf764). Every APK has to raise its versionCode to install
+// over the last one, and main never carries that bump, so each new APK sat on a runtime no
+// update from main would ever target. A version number changes no native code.
 module.exports = {
-  sourceSkips: ['GitIgnore', 'PackageJsonScriptsAll'],
+  sourceSkips: ['GitIgnore', 'PackageJsonScriptsAll', 'ExpoConfigVersions'],
 };
