@@ -360,7 +360,7 @@
     --line-soft:   #1C2114;
     --ink:         #F1F3E7;
     --ink-soft:    #A9B197;
-    --ink-faint:   #6E7660;
+    --ink-faint:   #8C947E;
     --accent:      #A3C165;
     --accent-deep: #6E8B3D;
     --accent-wash: #18210E;
@@ -979,7 +979,7 @@
     --ink:         #14180E;
     --ink-soft:    #4B5340;
     --ink-faint:   var(--ink-faint);
-    --accent:      #55731F;
+    --accent:      #4A6619;
     --accent-deep: #3D5415;
     --accent-wash: #E4EAD2;
     --flag-wash:   #F4E7C9;
@@ -1006,8 +1006,8 @@
     --line-soft:   #E4E1D3;
     --ink:         #14180E;
     --ink-soft:    #4B5340;
-    --ink-faint:   #7C8470;
-    --accent:      #55731F;
+    --ink-faint:   #5F6653;
+    --accent:      #4A6619;
     --accent-deep: #3D5415;
     --accent-wash: #E4EAD2;
     --flag-wash:   #F4E7C9;
@@ -1964,7 +1964,6 @@
 .gal-when { margin: 0 0 .3rem; font-size: var(--step--2); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
 .get { display: flex; justify-content: center; gap: clamp(1rem, 4vw, 2.4rem); margin: 0 auto 1.6rem; }
 .get-phone { margin: 0; width: clamp(120px, 30vw, 190px); }
-.get-soon img { opacity: .62; filter: saturate(.7); }
 @media (prefers-reduced-motion: reduce) { .hero-phones .hp-ios, .hero-phones .hp-and { transform: none; } }
 
 /* On your terms: both phones beside what the switches do. */
@@ -2000,6 +1999,7 @@
   --sky-4: #111710; --sky-5: #1D1711; --sky-6: #22172A; --sky-7: #0D0F1E;
 }
 :root[data-theme="light"] {
+  --flag: #8A5A12; /* the amber accent had no light value: 1.7:1 on the light sky */
   --sky-0: #F7E3D1; --sky-1: #F4EBDD; --sky-2: #EDF0E3; --sky-3: #E4EDEF;
   --sky-4: #EDEEE4; --sky-5: #F5E6CF; --sky-6: #F0E1E3; --sky-7: #E6E0EC;
 }
@@ -2010,6 +2010,14 @@ body {
 #top, #how, #origin, #problem, #build, #tour, #instead, #control, #insight, #faq, #close, .bleed { background: transparent; }
 .stage.light::before, .stage.light::after, .morph.light::before, .morph.light::after,
 .bleed::before, .bleed::after { display: none; }
+/* The two relief sections (#build, #insight) carry cream tokens with dark ink because they used
+   to paint a cream ground. With the sky behind them instead, dark mode must give them the dark
+   theme's tokens, or their text is dark ink on a night sky. Light mode keeps them as they are. */
+:root:not([data-theme="light"]) .light {
+  --ground: inherit; --ground-2: inherit; --surface: inherit; --surface-2: inherit;
+  --line: inherit; --line-soft: inherit; --ink: inherit; --ink-soft: inherit; --ink-faint: inherit;
+  --accent: inherit; --accent-deep: inherit; --accent-wash: inherit; --flag-wash: inherit;
+}
 
 /* ── One device frame for every screen on the page ───────────────────────────────────────── */
 .how-shot img, .get-phone img, .control-phones img {
