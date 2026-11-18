@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DESTINATIONS } from './destinations';
-import { matchLocalIntent, normalise } from './localIntent';
+import { FILLER, RULES, matchLocalIntent, matchSearch, normalise } from './localIntent';
 
 describe('normalise', () => {
   it('strips punctuation and collapses whitespace', () => {
@@ -246,5 +246,71 @@ describe('dictation', () => {
     // "write" alone is the composer destination, and must stay that.
     expect(matchLocalIntent('write')?.intent).toBe('navigate');
     expect(matchLocalIntent('type')).toBeNull();
+  });
+});
+
+// Basic, frequently repeated commands must not cost a model call: the AI account is free-tier, and
+// when it is exhausted these are the ones people notice. Everything here resolves on the device.
+describe('matchLocalIntent — basics that never need the model', () => {
+  const cases: Array<[string, string, Record<string, unknown>]> = [
+    // English
+    ['like this post', 'post_action', { action: 'like' }],
+    ['bookmark this', 'post_action', { action: 'bookmark' }],
+    ['save this post', 'post_action', { action: 'bookmark' }],
+    ['repost', 'post_action', { action: 'repost' }],
+    ['follow', 'post_action', { action: 'follow' }],
+    ['what can I say', 'help', {}],
+    ['read my feed', 'read_feed', {}],
+    ['switch to hindi', 'set_language', { language: 'hindi' }],
+    ['switch to english', 'set_language', { language: 'english' }],
+    // Hindi, Devanagari
+    ['मेरे संदेश खोलो', 'navigate', { destination: 'संदेश' }],
+    ['होम पर जाओ', 'navigate', { destination: 'home' }],
+    ['डार्क मोड चालू करो', 'set_theme', { theme: 'dark' }],
+    ['लाइट मोड चालू करो', 'set_theme', { theme: 'light' }],
+    ['नीचे स्क्रॉल करो', 'scroll', { direction: 'down' }],
+    ['ऊपर स्क्रॉल करो', 'scroll', { direction: 'up' }],
+    ['रीफ्रेश करो', 'refresh', {}],
+    ['आज का सवाल खोलो', 'open_daily_question', {}],
+    ['हिंदी में बदलो', 'set_language', { language: 'hindi' }],
+    ['अंग्रेज़ी में बदलो', 'set_language', { language: 'english' }],
+    ['लाइक करो', 'post_action', { action: 'like' }],
+    ['फॉलो करो', 'post_action', { action: 'follow' }],
+    ['फीड पढ़ो', 'read_feed', {}],
+  ];
+  it.each(cases)('%s', (said, intent, args) => {
+    expect(matchLocalIntent(said)).toMatchObject({ intent, args });
+  });
+
+  it('searches for a short query after an explicit prefix', () => {
+    expect(matchLocalIntent('search for jazz')).toMatchObject({ intent: 'search', args: { query: 'jazz' } });
+    expect(matchLocalIntent('Look up pad thai.')).toMatchObject({ intent: 'search', args: { query: 'pad thai' } });
+    expect(matchSearch('search for')).toBeNull();
+    expect(matchSearch('searching for jazz')).toBeNull();
+  });
+
+  // The cost of a wrong match is an action nobody asked for, so each of these must still reach the model.
+  it.each([
+    'my mind feels light today',
+    'I love the light in the evening',
+    "I'd like to go home",
+    'do you like this',
+    'I like this post a lot',
+    'please follow the instructions carefully',
+    'search engines are amazing',
+    'search for the best way to learn piano',
+    'the english language is hard',
+    'hindi is my favourite',
+    'मुझे हिंदी पसंद है',
+    'मेरी पोस्ट को लाइक करो',
+    'my back hurts',
+    'i feel so down today',
+  ])('leaves the sentence "%s" to the model', said => {
+    expect(matchLocalIntent(said)).toBeNull();
+  });
+
+  it('keeps filler and rule phrases disjoint, or stripping filler would destroy the command', () => {
+    const phrases = new Set(RULES.flatMap(r => r.any));
+    expect([...FILLER].filter(w => phrases.has(w))).toEqual([]);
   });
 });
