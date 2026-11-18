@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>EchoX — one good question a day, answered by voice</title>
-<meta name="description" content="EchoX is a calm, voice-first social app. Answer one good question a day by voice, in Hindi, English or both, and see it before it posts. Free Android download.">
+<title>EchoX — one good question a day, answered out loud</title>
+<meta name="description" content="EchoX is a calm social app in Hindi and English. Everyone gets the same question each day: answer it out loud, read how everyone answered, and then the feed ends. Free on Android.">
 <link rel="canonical" href="https://downloadecho.com/">
 <meta name="theme-color" content="#0B0D07">
 <link rel="icon" type="image/png" href="/icons/icon-192.png">
@@ -12,16 +12,16 @@
 <meta name="application-name" content="EchoX">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="EchoX">
-<meta property="og:title" content="EchoX — one good question a day, answered by voice">
-<meta property="og:description" content="A calm, voice-first social app. Speak in Hindi, English or Hinglish, and see it before it posts.">
+<meta property="og:title" content="EchoX — one good question a day, answered out loud">
+<meta property="og:description" content="One question a day, the same for everyone. Answer it out loud in Hindi or English, read everyone else’s, and then it ends.">
 <meta property="og:url" content="https://downloadecho.com/">
 <meta property="og:image" content="https://downloadecho.com/download/media/og-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="EchoX: one good question a day. Answer it by voice, in Hindi, English or both.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="EchoX — one good question a day, answered by voice">
-<meta name="twitter:description" content="A calm, voice-first social app. Speak in Hindi, English or Hinglish, and see it before it posts.">
+<meta name="twitter:title" content="EchoX — one good question a day, answered out loud">
+<meta name="twitter:description" content="One question a day, the same for everyone. Answer it out loud in Hindi or English, read everyone else’s, and then it ends.">
 <meta name="twitter:image" content="https://downloadecho.com/download/media/og-card.png">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"MobileApplication","name":"EchoX","operatingSystem":"Android","applicationCategory":"SocialNetworkingApplication","description":"A calm, voice-first social app. Answer one good question a day by voice, in Hindi, English or both.","url":"https://downloadecho.com/","image":"https://downloadecho.com/download/media/og-card.png","inLanguage":["en","hi"],"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"author":{"@type":"Person","name":"Akash Thakur"}}
@@ -127,14 +127,14 @@
   var RTL = new Set(['ur', 'ar']);
 
   var S = {
-    en: { h1: ["Say it.", "Done."],
-          tag: "A voice-first social app. Speak in Hindi, English or Hinglish. See it before it posts.",
+    en: { h1: ["One good question a day.", "Answer it out loud."],
+          tag: "EchoX is a calm social app in Hindi and English. Everyone gets the same question. You answer it by voice, read how everyone else answered, and then the feed ends.",
           scope: "Hindi and English, fully. More languages in beta.",
           beta: "Help us test EchoX for 14 days.",
           label: "Hold to speak", hint: "Hold, say one sentence, let go." },
     /* HI: native review needed */
-    hi: { h1: ["बोलिए।", "हो गया।"],
-          tag: "हिंदी, English या Hinglish में बोलिए। पोस्ट होने से पहले आपको दिखेगा।",
+    hi: { h1: ["रोज़ एक अच्छा सवाल।", "बोलकर जवाब दीजिए।"],
+          tag: "EchoX हिंदी और English में एक शांत सोशल ऐप है। सबको एक ही सवाल मिलता है। आप बोलकर जवाब देते हैं, बाकी सबके जवाब पढ़ते हैं, और फिर फ़ीड ख़त्म हो जाती है।",
           scope: "हिंदी और English, पूरी तरह। और भाषाएँ बीटा में।",
           beta: "14 दिन EchoX टेस्ट करने में मदद कीजिए।",
           label: "बोलने के लिए दबाए रखें", hint: "दबाए रखें, एक वाक्य बोलें, छोड़ दें।" },
@@ -1943,6 +1943,50 @@
   .try-keys[data-layout="qwerty"] .try-row { padding-inline-start: 0 !important; }
   .try-keys[data-layout="grid"] .try-row button { min-width: 2rem; }
 }
+
+/* The same day on both phones (hero) and the two-platform download (close). */
+.hero-phones { display: flex; justify-content: center; align-items: flex-end; gap: clamp(.8rem, 3vw, 1.6rem);
+  margin: 2.4rem auto 0; max-width: 560px; }
+.hero-phones .hp { margin: 0; width: clamp(128px, 34vw, 220px); }
+.hero-phones .hp-ios { transform: rotate(-3deg) translateY(.6rem); }
+.hero-phones .hp-and { transform: rotate(3deg); }
+.hero-phones img, .get-phone img { display: block; width: 100%; height: auto; aspect-ratio: 420 / 912; object-fit: cover;
+  border-radius: 22px; border: 1px solid var(--line); box-shadow: 0 24px 60px var(--shadow); background: var(--ground-deep); }
+.hero-phones figcaption, .get-phone figcaption { margin-top: .6rem; text-align: center; font-size: var(--step--2);
+  color: var(--ink-soft); letter-spacing: .04em; }
+/* Today's question, as the hero's centrepiece rather than a footnote. */
+.hero .dq { border-left: 0; padding: 0; margin: 1.8rem auto 0; max-width: 40rem; text-align: center; }
+.hero .dq blockquote { margin: 0 auto; max-width: 30ch; font-family: Fraunces, ui-serif, Georgia, serif; font-weight: 500;
+  font-size: var(--step-2); line-height: 1.22; color: var(--ink); opacity: 1; }
+.hero .dq blockquote::before { content: "\201C"; } .hero .dq blockquote::after { content: "\201D"; }
+.hero .dq figcaption { margin-top: .7rem; font-size: var(--step--2); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.gal-when { margin: 0 0 .3rem; font-size: var(--step--2); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.get { display: flex; justify-content: center; gap: clamp(1rem, 4vw, 2.4rem); margin: 0 auto 1.6rem; }
+.get-phone { margin: 0; width: clamp(120px, 30vw, 190px); }
+.get-soon img { opacity: .62; filter: saturate(.7); }
+@media (prefers-reduced-motion: reduce) { .hero-phones .hp-ios, .hero-phones .hp-and { transform: none; } }
+
+/* On your terms: both phones beside what the switches do. */
+.control { display: grid; grid-template-columns: auto 1fr; gap: clamp(1.4rem, 4vw, 3rem); align-items: center; margin-top: 2rem; }
+.control-phones { display: flex; gap: .9rem; }
+.control-phones figure { margin: 0; width: clamp(110px, 16vw, 180px); }
+.control-phones img { display: block; width: 100%; height: auto; aspect-ratio: 420 / 912; object-fit: cover; border-radius: 20px;
+  border: 1px solid var(--line); box-shadow: 0 20px 50px var(--shadow); background: var(--ground-deep); }
+.control-phones figcaption { margin-top: .5rem; text-align: center; font-size: var(--step--2); color: var(--ink-soft); }
+.control-list { margin: 0; padding: 0; list-style: none; display: grid; gap: .9rem; }
+.control-list li { padding-left: 1.4rem; position: relative; color: var(--ink-soft); line-height: 1.5; }
+.control-list li::before { content: ""; position: absolute; left: 0; top: .6em; width: .5rem; height: .5rem; border-radius: 50%; background: var(--accent); }
+.control-list b { color: var(--ink); font-weight: 600; }
+@media (max-width: 760px) { .control { grid-template-columns: 1fr; } .control-phones { justify-content: center; } }
+/* Before you install. */
+.faq { margin-top: 1.6rem; max-width: 44rem; border-top: 1px solid var(--line); }
+.faq details { border-bottom: 1px solid var(--line); padding: 1rem 0; }
+.faq summary { cursor: pointer; list-style: none; font-family: Fraunces, ui-serif, Georgia, serif; font-size: var(--step-1); color: var(--ink);
+  display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; color: var(--accent); font-family: inherit; transition: transform .2s var(--ease); }
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq details p { margin: .6rem 0 0; color: var(--ink-soft); line-height: 1.55; max-width: 60ch; }
 </style>
 
 <div class="spine" aria-hidden="true"><i id="spine"></i></div>
@@ -1951,9 +1995,12 @@
   <a class="brand" href="#top"><img class="brand-mark" src="/download/media/65b05dc0.webp" width="256" height="256" alt="" aria-hidden="true" decoding="async">EchoX</a>
   <nav id="topnav">
     <a href="#origin">Why</a>
-    <a href="#tour">Product</a>
-    <a href="#instead">Why switch</a>
     <a href="#build">Language</a>
+    <a href="#tour">A day</a>
+    <a href="#instead">Calm</a>
+    <a href="#control">Privacy</a>
+    <a href="#faq">Questions</a>
+    <a href="#close">Get it</a>
     <a href="/">Open the app</a>
   </nav>
   <button type="button" class="theme-btn" id="themeBtn" aria-pressed="false">
@@ -1961,15 +2008,22 @@
     <svg class="t-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
     <span class="vh" id="themeLabel">Switch to dark</span>
   </button>
-  <a class="cta" href="https://echo-mobile.at3236129.workers.dev/media/echo-media/downloads/echo-latest.apk" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>Download APK</a>
+  <a class="cta" href="https://echo-mobile.at3236129.workers.dev/media/echo-media/downloads/echox-latest.apk" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>Download APK</a>
 </header>
 
 <header class="hero dark" id="top">
   <div class="hero-in">
     <img src="/download/media/65b05dc0.webp" class="mark" width="256" height="256" alt="EchoX" loading="eager" decoding="async">
-    <h1 id="heroH1">Say it.<br>Done.</h1>
+    <h1 id="heroH1">One good question a day.<br>Answer it out loud.</h1>
     <!-- HI: native review needed -->
-    <p class="tag" id="heroTag">A voice-first social app. Speak in Hindi, English or Hinglish. See it before it posts.</p>
+    <p class="tag" id="heroTag">EchoX is a calm social app in Hindi and English. Everyone gets the same question. You answer it by voice, read how everyone else answered, and then the feed ends.</p>
+
+    <!-- Today's real question, filled from the worker, then the mic that answers it: the hero is the
+         morning moment itself. No .rv on the figure: .dq[data-in] does its own reveal. -->
+    <figure class="dq" id="dq" hidden>
+      <blockquote id="dqText"></blockquote>
+      <figcaption>Today&rsquo;s question &middot; everyone on EchoX was asked this</figcaption>
+    </figure>
 
     <!-- The page performs the promise instead of describing it. Hold the
          button, speak, watch the words land in a post. Everything here runs
@@ -2007,7 +2061,7 @@
       <canvas id="wave" width="840" height="92" aria-hidden="true"></canvas>
 
       <div class="mic-out">
-        <p class="mic-idle" id="micIdle">try saying &mdash; &ldquo;my mind feels light today&rdquo;</p>
+        <p class="mic-idle" id="micIdle">answer it out loud &mdash; or try &ldquo;open my notes&rdquo;</p>
         <p class="mic-transcript" id="micText" aria-live="polite"></p>
       </div>
 
@@ -2035,12 +2089,17 @@
     </div>
 
     <div class="hero-cta">
-      <a class="dl-btn ghost" href="https://echo-mobile.at3236129.workers.dev/media/echo-media/downloads/echo-latest.apk" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>Download for Android</a>
-      <p class="chip">Private beta &middot; Android &middot; free</p>
+      <a class="dl-btn ghost" href="https://echo-mobile.at3236129.workers.dev/media/echo-media/downloads/echox-latest.apk" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>Download for Android</a>
+      <p class="chip">Private beta &middot; Android now, iPhone soon &middot; free</p>
       <!-- TODO: swap this mailto for the Google Play closed-test opt-in link once it exists.
            The only form on this page is the iOS waitlist; using it here would put beta testers on the iOS list. -->
       <!-- HI: native review needed -->
       <a class="beta-link" id="heroBeta" href="mailto:support@downloadecho.com?subject=EchoX%20beta%20tester">Help us test EchoX for 14 days.</a>
+    </div>
+    <!-- The same day on both phones. Real screens from the current build, not mock-ups. -->
+    <div class="hero-phones">
+      <figure class="hp hp-ios"><img src="/download/media/shot-daily-ios-v2.webp" width="420" height="912" alt="Today's question in EchoX on an iPhone" loading="eager" decoding="async"><figcaption>iPhone</figcaption></figure>
+      <figure class="hp hp-and"><img src="/download/media/shot-home-android-v2.webp" width="420" height="912" alt="The EchoX home screen on an Android phone" loading="eager" decoding="async"><figcaption>Android</figcaption></figure>
     </div>
   </div>
   <div class="cue" aria-hidden="true"><span>Scroll</span><i></i></div>
@@ -2114,8 +2173,8 @@
 
 <section class="stage dark" id="problem">
   <div class="wrap">
-    <h2 class="rv">How long would that have taken to type?</h2>
-    <p class="lead rv d1">You just spoke a sentence and watched it land. Here is the
+    <h2 class="rv">Now answer it with a keyboard.</h2>
+    <p class="lead rv d1">You can answer out loud at the top of this page. Here is the
     other way &mdash; <strong>the only way most people have ever been offered</strong>. Same thought,
     same phone, a keyboard in between.</p>
 
@@ -2149,36 +2208,49 @@
 </section>
 
 
-<section class="stage light" id="insight">
-  <div class="wrap">
-    <h2 class="rv">Most thoughts die at the second step.</h2>
-    <p class="lead rv d1">You know what you want to say. Then there is a
-    keyboard, a search box, a reminder to set &mdash; and you drop it. Say
-    <em class="hl">post this</em>, <em class="hl">find that thread</em>,
-    <em class="hl">remind me tomorrow</em>. <strong>Done before you look
-    up.</strong></p>
-    <!-- Verified against the app 2026-10-11: a voice post fills the composer and waits for you
-         (lib/voice/dispatch.ts create_post); a spoken reminder shows a card and only a yes sets
-         it (app/mini-apps/tasks.tsx); the chat's Do tools ask first (requiresConfirm). A task or
-         note added by voice is saved at once, which is why this says "goes public" and
-         "reminder" and not "writes". -->
-    <p class="body rv d2"><strong>Ask</strong> and it only talks.
-    <strong>Do</strong> and it acts. Anything that goes public, and every
-    reminder, stops for your confirmation first.</p>
-    <div class="taste rv d3">
-      <p class="taste-ask">Tap one. <strong>This is the card EchoX shows you first.</strong></p>
-      <div class="taste-chips" role="group" aria-label="Example commands">
-        <button type="button" data-taste="0">&ldquo;post that I&rsquo;m heading home&rdquo;</button>
-        <button type="button" data-taste="1">&ldquo;remind me to call Ma at seven tomorrow&rdquo;</button>
-        <button type="button" data-taste="2">&ldquo;open my notes&rdquo;</button>
+<section class="morph light" id="build">
+  <div class="morph-pin">
+    <div class="morph-grid">
+      <div class="phone rv">
+        <div class="ui" id="langui" lang="en" dir="ltr">
+          <div class="ui-bar"><span class="ui-time">10:11</span><span class="ui-dots">••••</span></div>
+          <p class="ui-brand">EchoX</p>
+          <p class="ui-greet" data-k="greet">Welcome back, Akash</p>
+          <div class="ui-card">
+            <p class="ui-kicker" data-k="kicker">THOUGHT FOR TODAY</p>
+            <p class="ui-quote" data-k="quote">The quietest thoughts are usually the honest ones.</p>
+          </div>
+          <div class="ui-spark"><span data-k="spark">Today's question</span><span class="ui-arrow">↗</span></div>
+          <div class="ui-tabs">
+            <span class="on" data-k="t1">For You</span><span data-k="t2">Trending</span>
+            <span data-k="t3">Following</span><span data-k="t4">Latest</span>
+          </div>
+          <div class="ui-nav">
+            <span data-k="n1">Home</span><span data-k="n2">Explore</span>
+            <span data-k="n3">Chat</span><span data-k="n4">Tools</span><span data-k="n5">You</span>
+          </div>
+        </div>
+        <div class="ui-switch" role="group" aria-label="Preview language">
+          <button type="button" class="on" data-lang="en">English</button>
+          <button type="button" data-lang="hi" lang="hi">हिन्दी</button>
+        </div>
       </div>
-      <div class="taste-out" id="tasteOut" aria-live="polite"></div>
-    </div>
-
-    <div class="steps">
-      <div class="step rv d2"><em>1 &middot; Speak</em><p>Speak in Hindi, English or Hinglish.</p></div>
-      <div class="step rv d3"><em>2 &middot; It understands</em><p>Not just the words &mdash; what you wanted done with them.</p></div>
-      <div class="step rv d4"><em>3 &middot; It&rsquo;s done</em><p>Posted, found, opened, scheduled. Answered back out loud if you want.</p></div>
+      <div>
+        <h2 class="rv d1">Hindi, English or both. The whole app, not just the posts.</h2>
+        <!-- The hero already switched this page. Repeating the pitch here read
+             as the page forgetting what the visitor had just done, so this
+             names it and moves to the half the hero cannot show: the app. -->
+        <p class="body rv d2">You changed this page at the top. That was the easy
+        half &mdash; a website is words. Here is the app doing it.</p>
+        <p class="body rv d2">Greeting, tabs, buttons, the question itself.
+        Switch it and everything moves. <strong>Not an English app that
+        translates. An app that speaks your language.</strong> More
+        languages are in beta.</p>
+        <div class="langs" id="langs">
+          <div class="lang on"><b>English</b><span>Left to right</span></div>
+          <div class="lang"><b>हिन्दी</b><span>Left to right · Devanagari</span></div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -2189,31 +2261,35 @@
     <div class="gallery">
       <div class="gal-phone">
         <div class="frame">
-          <img src="/download/media/a83fb32c.webp" class="on" width="420" height="912" alt="EchoX home feed" loading="lazy" decoding="async" data-shot>
-          <img src="/download/media/5c4eac27.webp" width="420" height="912" alt="Daily Question" loading="lazy" decoding="async" data-shot>
-          <img src="/download/media/c28f4e36.webp" width="420" height="912" alt="Assistant with Ask and Do modes" loading="lazy" decoding="async" data-shot>
-          <img src="/download/media/66393123.webp" width="420" height="912" alt="EchoX Tools" loading="lazy" decoding="async" data-shot>
+          <img src="/download/media/shot-daily-android-v2.webp" class="on" width="420" height="912" alt="Today's question in EchoX, on Android" loading="lazy" decoding="async" data-shot>
+          <img src="/download/media/shot-home-ios-v2.webp" width="420" height="912" alt="The EchoX home feed, on iPhone" loading="lazy" decoding="async" data-shot>
+          <img src="/download/media/shot-assistant-android-v2.webp" width="420" height="912" alt="The EchoX assistant with Ask and Do, on Android" loading="lazy" decoding="async" data-shot>
+          <img src="/download/media/shot-tools-ios-v2.webp" width="420" height="912" alt="EchoX Tools, on iPhone" loading="lazy" decoding="async" data-shot>
         </div>
       </div>
       <div class="gal-copy">
         <div class="panels">
           <div class="panel on" data-panel>
-            <h3>A feed you can actually finish</h3>
-            <p class="gal-scene">It is twenty to midnight. You open EchoX, read twelve things, reach the bottom, and put the phone down.</p>
-            <p>It greets you by name, in your language, and <strong>then it ends</strong>. You reach the bottom and you put the phone down. Nobody designed this to keep you here.</p>
+            <p class="gal-when">Morning</p>
+            <h3>One question, the same for everyone</h3>
+            <p class="gal-scene">The kettle is on. Today&rsquo;s question is waiting. You hold the button and answer it in Hindi, in about the time it took to read it.</p>
+            <p>Everyone on EchoX gets the same one. <strong>You answer before you can read anyone else&rsquo;s</strong>, so nobody just agrees with the room.</p>
           </div>
           <div class="panel" data-panel>
-            <h3>One question a day, the same for everyone</h3>
-            <p class="gal-scene">Your neighbour answered today’s in Punjabi. Someone in Kochi answered it in Malayalam. You read both — after you had answered your own.</p>
-            <p>Answer it and <strong>you unlock everyone else&rsquo;s</strong>. Strangers, in their own languages, on the one thing you were all asked today.</p>
+            <p class="gal-when">Evening</p>
+            <h3>See how everyone answered. Then it ends.</h3>
+            <p class="gal-scene">It is twenty to midnight. Your neighbour answered in Punjabi, someone in Kochi in English. You read both, reach the bottom, and put the phone down.</p>
+            <p>It greets you by name, in your language, and <strong>then it ends</strong>. Nobody designed this to keep you here.</p>
           </div>
           <div class="panel" data-panel>
+            <p class="gal-when">In between</p>
             <h3>The part you were going to skip</h3>
             <p class="gal-scene">You are walking back from the shop when you remember your mother’s tablets. You say it out loud. The reminder is set before you reach the gate.</p>
             <p>Writing the caption, finding the message, setting the reminder. <strong>Say it once and it is handled</strong> &#8212; and you see every action before it happens.</p>
           </div>
           <div class="panel" data-panel>
-            <h3>Reasons to open it on a quiet day</h3>
+            <p class="gal-when">A quiet day</p>
+            <h3>Reasons to open it anyway</h3>
             <p class="gal-scene">Nothing to say today. You log the ₹180 that went on vegetables, tick two habits, and close it.</p>
             <p>Tasks, habits, notes, focus timers, money. Twelve, right there in the tab, so the app still earns its place on days you have nothing to say.</p>
           </div>
@@ -2249,72 +2325,69 @@
       </div>
     </div>
 
-    <p class="body rv d3">Then the daily question. One a day, the same for
-    everyone, and <strong>you answer before you can read anyone else</strong>.
-    No network paid by attention will ever ship that.</p>
-
-    <!-- Today's real question, filled from the worker. It sits directly under
-         the claim rather than inside the scroll-driven gallery, where a panel is
-         only on screen for a narrow slice of the scroll and most visitors would
-         never see it. Hidden until the fetch returns; the paragraph above
-         already stands on its own. -->
-    <!-- No .rv here on purpose: that class starts at opacity 0 and is revealed by
-         an IntersectionObserver that has already passed this section by the time
-         the fetch unhides the figure, which would leave it invisible forever.
-         The .dq[data-in] rule does its own reveal, and respects reduced motion. -->
-    <figure class="dq" id="dq" hidden>
-      <blockquote id="dqText"></blockquote>
-      <figcaption>Today&rsquo;s question, live. Everyone on EchoX was asked this.</figcaption>
-    </figure>
+    <p class="body rv d3">And the question at the top of the page: one a day, the
+    same for everyone, and <strong>you answer before you can read anyone
+    else</strong>. No network paid by attention will ever ship that.</p>
 
     <!-- HI: native review needed: एक फ़ीड जो ख़त्म होती है। अंतहीन स्क्रॉल नहीं। -->
     <p class="punch rv d4">A feed that ends. No infinite scroll.</p>
   </div>
 </section>
 
-<section class="morph light" id="build">
-  <div class="morph-pin">
-    <div class="morph-grid">
-      <div class="phone rv">
-        <div class="ui" id="langui" lang="en" dir="ltr">
-          <div class="ui-bar"><span class="ui-time">10:11</span><span class="ui-dots">••••</span></div>
-          <p class="ui-brand">EchoX</p>
-          <p class="ui-greet" data-k="greet">Welcome back, Akash</p>
-          <div class="ui-card">
-            <p class="ui-kicker" data-k="kicker">THOUGHT FOR TODAY</p>
-            <p class="ui-quote" data-k="quote">The quietest thoughts are usually the honest ones.</p>
-          </div>
-          <div class="ui-spark"><span data-k="spark">Today's question</span><span class="ui-arrow">↗</span></div>
-          <div class="ui-tabs">
-            <span class="on" data-k="t1">For You</span><span data-k="t2">Trending</span>
-            <span data-k="t3">Following</span><span data-k="t4">Latest</span>
-          </div>
-          <div class="ui-nav">
-            <span data-k="n1">Home</span><span data-k="n2">Explore</span>
-            <span data-k="n3">Chat</span><span data-k="n4">Tools</span><span data-k="n5">You</span>
-          </div>
-        </div>
-        <div class="ui-switch" role="group" aria-label="Preview language">
-          <button type="button" class="on" data-lang="en">English</button>
-          <button type="button" data-lang="hi" lang="hi">हिन्दी</button>
-        </div>
+<section class="stage dark" id="control" aria-labelledby="controlH">
+  <div class="wrap">
+    <p class="eyebrow rv">Settings &rsaquo; Privacy</p>
+    <h2 class="rv" id="controlH">On your terms.</h2>
+    <p class="lead rv d1">Everything that tells other people something about you has a
+    switch, and the switches live on one screen. This is that screen, on both phones.</p>
+    <div class="control rv d2">
+      <div class="control-phones">
+        <figure><img src="/download/media/shot-privacy-ios-v2.webp" width="420" height="912" alt="EchoX privacy settings on an iPhone" loading="lazy" decoding="async"><figcaption>iPhone</figcaption></figure>
+        <figure><img src="/download/media/shot-privacy-android-v2.webp" width="420" height="912" alt="EchoX privacy settings on an Android phone" loading="lazy" decoding="async"><figcaption>Android</figcaption></figure>
       </div>
-      <div>
-        <h2 class="rv d1">Hindi and English, all the way down. More languages in beta.</h2>
-        <!-- The hero already switched this page. Repeating the pitch here read
-             as the page forgetting what the visitor had just done, so this
-             names it and moves to the half the hero cannot show: the app. -->
-        <p class="body rv d2">You changed this page at the top. That was the easy
-        half &mdash; a website is words. Here is the app doing it.</p>
-        <p class="body rv d2">Not just the posts &mdash; <strong>the whole
-        app</strong>. Greeting, tabs, buttons, prompts. Switch it and
-        everything moves. <strong>Not an English app that
-        translates. An app that speaks your language.</strong></p>
-        <div class="langs" id="langs">
-          <div class="lang on"><b>English</b><span>Left to right</span></div>
-          <div class="lang"><b>हिन्दी</b><span>Left to right · Devanagari</span></div>
-        </div>
+      <ul class="control-list">
+        <li><b>Last active and the online dot</b> are shown only to people you follow back, and both turn off.</li>
+        <li><b>Read receipts</b> and <b>saving your photos</b> each turn off with one switch.</li>
+        <li><b>Your fitness log stays on your phone</b> unless you choose to back it up.</li>
+        <li><b>Reminder timing</b> learns your routine only while you let it.</li>
+        <li><b>One-to-one text messages are end-to-end encrypted</b> when you both use a current
+        version. Photos, voice notes and group chats are not, yet.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="stage light" id="insight">
+  <div class="wrap">
+    <h2 class="rv">Say it once. It asks before anything goes public.</h2>
+    <p class="lead rv d1">The same voice that answers the question runs the rest.
+    You know what you want to say. Then there is a
+    keyboard, a search box, a reminder to set &mdash; and you drop it. Say
+    <em class="hl">post this</em>, <em class="hl">find that thread</em>,
+    <em class="hl">remind me tomorrow</em>. <strong>Done before you look
+    up.</strong></p>
+    <!-- Verified against the app 2026-10-11: a voice post fills the composer and waits for you
+         (lib/voice/dispatch.ts create_post); a spoken reminder shows a card and only a yes sets
+         it (app/mini-apps/tasks.tsx); the chat's Do tools ask first (requiresConfirm). A task or
+         note added by voice is saved at once, which is why this says "goes public" and
+         "reminder" and not "writes". -->
+    <p class="body rv d2"><strong>Ask</strong> and it only talks.
+    <strong>Do</strong> and it acts. Anything that goes public, and every
+    reminder, stops for your confirmation first.</p>
+    <div class="taste rv d3">
+      <p class="taste-ask">Tap one. <strong>This is the card EchoX shows you first.</strong></p>
+      <div class="taste-chips" role="group" aria-label="Example commands">
+        <button type="button" data-taste="0">&ldquo;post that I&rsquo;m heading home&rdquo;</button>
+        <button type="button" data-taste="1">&ldquo;remind me to call Ma at seven tomorrow&rdquo;</button>
+        <button type="button" data-taste="2">&ldquo;open my notes&rdquo;</button>
       </div>
+      <div class="taste-out" id="tasteOut" aria-live="polite"></div>
+    </div>
+
+    <div class="steps">
+      <div class="step rv d2"><em>1 &middot; Speak</em><p>Speak in Hindi, English or Hinglish.</p></div>
+      <div class="step rv d3"><em>2 &middot; It understands</em><p>Not just the words &mdash; what you wanted done with them.</p></div>
+      <div class="step rv d4"><em>3 &middot; It&rsquo;s done</em><p>Posted, found, opened, scheduled. Answered back out loud if you want.</p></div>
     </div>
   </div>
 </section>
@@ -2327,13 +2400,54 @@
          scrolls this far. The observer below loads and plays it on entry and
          pauses it on exit, so it costs nothing until it is on screen. -->
     <video id="navloop" width="420" height="912" muted loop playsinline
-           preload="none" poster="/download/media/echo-nav-poster.webp"
-           aria-label="Moving through EchoX: the daily question, the assistant, and the tools">
-      <source src="/download/media/echo-nav.mp4" type="video/mp4">
+           preload="none" poster="/download/media/echox-nav-poster-v2.webp"
+           aria-label="Moving through EchoX: home, today's question, and the assistant">
+      <source src="/download/media/echox-nav-v2.mp4" type="video/mp4">
     </video>
   </div>
 </section>
 
+
+<section class="stage dark" id="faq" aria-labelledby="faqH">
+  <div class="wrap">
+    <p class="eyebrow rv">Before you install</p>
+    <h2 class="rv" id="faqH">Fair questions.</h2>
+    <div class="faq rv d1">
+      <details open>
+        <summary>Do I have to talk to it?</summary>
+        <p>No. Every answer, post and message can be typed. Voice is there for the moments it is quicker, and it only listens while you hold the button.</p>
+      </details>
+      <details>
+        <summary>Is it free?</summary>
+        <p>Yes. Downloading EchoX and using it is free.</p>
+      </details>
+      <details>
+        <summary>Who sees my answer?</summary>
+        <p>It joins everyone else&rsquo;s answers to that day&rsquo;s question. People you have blocked do not see it, and you can delete it.</p>
+      </details>
+      <details>
+        <summary>Is it a safe place?</summary>
+        <p>EchoX is for people 18 and over. Comments, bios and usernames are checked against a blocklist before they go up, and anything or anyone can be reported or blocked.</p>
+      </details>
+      <details>
+        <summary>Are my messages private?</summary>
+        <p>One-to-one text messages are end-to-end encrypted when you both use a current version. Photos, voice notes and group chats are not encrypted that way yet. We say so rather than let you assume.</p>
+      </details>
+      <details>
+        <summary>What does it need from my phone?</summary>
+        <p>The microphone, the first time you hold the button. Notifications only if you say yes when it asks. Nothing while it installs.</p>
+      </details>
+      <details>
+        <summary>And if I want to leave?</summary>
+        <p>Delete your account inside the app and what you wrote goes with it. Then uninstall it like anything else.</p>
+      </details>
+      <details>
+        <summary>I am on an iPhone.</summary>
+        <p>It is coming. Leave your email just below and we will write once, when it is ready.</p>
+      </details>
+    </div>
+  </div>
+</section>
 
 <footer class="stage close dark" id="close">
   <div>
@@ -2342,8 +2456,12 @@
     out loud, in the next breath. There is a thought you did not post this week
     for the same reason hers went unsent. That one. Start there.</p>
     <div class="dl rv d2">
-      <a class="dl-btn" href="https://echo-mobile.at3236129.workers.dev/media/echo-media/downloads/echo-latest.apk" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>Download for Android</a>
-      <p class="dl-meta">EchoX.apk &middot; about 190 MB &middot; free &middot; always the current build</p>
+      <div class="get">
+        <figure class="get-phone"><img src="/download/media/shot-home-android-v2.webp" width="420" height="912" alt="EchoX on Android" loading="lazy" decoding="async"><figcaption>Android &middot; available now</figcaption></figure>
+        <figure class="get-phone get-soon"><img src="/download/media/shot-home-ios-v2.webp" width="420" height="912" alt="EchoX on iPhone" loading="lazy" decoding="async"><figcaption>iPhone &middot; coming soon</figcaption></figure>
+      </div>
+      <a class="dl-btn" href="https://echo-mobile.at3236129.workers.dev/media/echo-media/downloads/echox-latest.apk" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>Download for Android</a>
+      <p class="dl-meta">EchoX.apk &middot; about 173 MB &middot; free &middot; always the current build</p>
       <!-- Netlify detects this form at deploy time; submissions land in the site
            dashboard. No backend, and nothing new that can write to Supabase. -->
       <form class="ios" name="ios-waitlist" method="POST" data-netlify="true" netlify-honeypot="bot-field">
@@ -2358,7 +2476,6 @@
       <!-- The only place this page asks for real trust, and it used to get one
            sentence. Someone being asked to install a 190 MB file from a site
            they met four minutes ago deserves to know exactly what is coming. -->
-      <p class="dl-note">Android for now, iOS next.</p>
       <div class="dl-steps">
         <p><b>Your phone will try to stop you.</b> It will say something like
         &ldquo;Chrome is not allowed to install unknown apps&rdquo;. It says that
@@ -2384,7 +2501,7 @@
   <div class="colo-grid">
     <div class="colo-brand">
       <p class="colo-mark"><img class="brand-mark" src="/download/media/65b05dc0.webp" width="256" height="256" alt="" aria-hidden="true" decoding="async">EchoX</p>
-      <p class="colo-line">A voice-first social network. Hindi and English, with more languages in beta.</p>
+      <p class="colo-line">A calm, voice-first social app. One good question a day, in Hindi and English.</p>
       <p class="colo-addr">
         Akash Thakur · Sole proprietor<br>
         Shankar Nagar, Hoshiarpur<br>
