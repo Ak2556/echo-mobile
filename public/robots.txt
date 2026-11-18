@@ -1,0 +1,6 @@
+# EchoX — downloadecho.com
+User-agent: *
+Allow: /
+Disallow: /wk/
+
+Sitemap: https://downloadecho.com/sitemap.xml
