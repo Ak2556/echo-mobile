@@ -13,6 +13,11 @@ import { matchLocalIntent as pageMatch, normalise as pageNormalise } from './int
  */
 
 const CORPUS = [
+  // basics that resolve on the device so they never spend AI quota (2026-11-18)
+  'like this post', 'bookmark this', 'repost', 'follow', 'what can I say', 'read my feed',
+  'switch to hindi', 'switch to english', 'search for jazz', 'look up pad thai.', 'search for the best way to learn piano',
+  'मेरे संदेश खोलो', 'होम पर जाओ', 'डार्क मोड चालू करो', 'नीचे स्क्रॉल करो', 'रीफ्रेश करो',
+  'आज का सवाल खोलो', 'हिंदी में बदलो', 'लाइक करो', 'फीड पढ़ो', 'मुझे हिंदी पसंद है', 'I like this post a lot',
   // every intent family the parser knows
   'home', 'go home', 'open my notes', 'notes', 'tasks', 'habits', 'pomodoro',
   'money', 'fitness', 'explore', 'search', 'chat', 'tools', 'profile',

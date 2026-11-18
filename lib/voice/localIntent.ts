@@ -36,7 +36,7 @@ type Rule = {
  * Hindi appears in Devanagari and romanised — people type and speak both, and
  * on-device recognition returns whichever the keyboard/locale produces.
  */
-const RULES: Rule[] = [
+export const RULES: Rule[] = [
   // ── navigation ────────────────────────────────────────────────────────────
   { any: ['home', 'होम', 'ghar'], intent: 'navigate', args: { destination: 'home' }, reply: 'Home' },
   { any: ['explore', 'search', 'खोज', 'ढूंढ'], intent: 'navigate', args: { destination: 'explore' }, reply: 'Explore' },
@@ -74,7 +74,31 @@ const RULES: Rule[] = [
   { any: ['daily question', 'daily spark', 'question of the day'], intent: 'open_daily_question', reply: 'Daily question' },
   { any: ['new post', 'create post', 'compose', 'post karo'], intent: 'create_post', reply: 'New post' },
   { any: ['read notifications', 'read my notifications'], intent: 'read_notifications', reply: 'Reading notifications' },
-  { any: ['help', 'what can you do', 'मदद'], intent: 'help', reply: 'Help' },
+  { any: ['help', 'what can you do', 'what can i do', 'what can i say', 'मदद', 'मैं क्या कह सकता हूं', 'मैं क्या कह सकता हूँ', 'मैं क्या बोल सकता हूं', 'मैं क्या बोल सकता हूँ'],
+    intent: 'help', reply: 'Help' },
+  { any: ['read feed', 'read the feed', 'read my feed', 'read aloud', 'फीड पढ़ो', 'फीड सुनाओ'], intent: 'read_feed', reply: 'Reading your feed' },
+
+  // ── daily question, Hindi ─────────────────────────────────────────────────
+  { any: ['आज का सवाल', 'आज का प्रश्न', 'डेली क्वेश्चन', 'दैनिक प्रश्न'], intent: 'open_daily_question', reply: 'Daily question' },
+
+  // ── appearance and scrolling, Hindi spellings that carry a second word ────
+  { any: ['डार्क मोड'], intent: 'set_theme', args: { theme: 'dark' }, reply: 'Dark' },
+  { any: ['लाइट मोड'], intent: 'set_theme', args: { theme: 'light' }, reply: 'Light' },
+  { any: ['नीचे स्क्रॉल', 'स्क्रॉल डाउन', 'स्क्रॉल नीचे'], intent: 'scroll', args: { direction: 'down' }, reply: 'Scrolling' },
+  { any: ['ऊपर स्क्रॉल', 'स्क्रॉल अप', 'स्क्रॉल ऊपर'], intent: 'scroll', args: { direction: 'up' }, reply: 'Scrolling' },
+  { any: ['रिफ्रेश', 'ताज़ा', 'ताजा'], intent: 'refresh', reply: 'Refreshed' },
+
+  // ── language ──────────────────────────────────────────────────────────────
+  { any: ['hindi', 'हिंदी', 'हिन्दी'], intent: 'set_language', args: { language: 'hindi' }, reply: 'Hindi' },
+  { any: ['english', 'अंग्रेज़ी', 'अंग्रेजी', 'इंग्लिश'], intent: 'set_language', args: { language: 'english' }, reply: 'English' },
+
+  // ── the post in view ──────────────────────────────────────────────────────
+  // Whole-command only, like everything above: "like" alone or "like this post", never a sentence
+  // that happens to contain the word. The dispatcher reports not-handled when no post is in view.
+  { any: ['like', 'like this', 'like this post', 'like it', 'लाइक'], intent: 'post_action', args: { action: 'like' }, reply: 'Liked' },
+  { any: ['bookmark', 'bookmark this', 'bookmark this post', 'save this', 'save this post', 'बुकमार्क'], intent: 'post_action', args: { action: 'bookmark' }, reply: 'Saved' },
+  { any: ['repost', 'repost this', 'repost this post', 'रीपोस्ट'], intent: 'post_action', args: { action: 'repost' }, reply: 'Reposted' },
+  { any: ['follow', 'follow this user', 'follow them', 'फॉलो'], intent: 'post_action', args: { action: 'follow' }, reply: 'Following' },
 ];
 
 /** Strip punctuation and collapse whitespace, preserving Devanagari. */
@@ -94,7 +118,7 @@ export function normalise(input: string): string {
  * very command being matched. "up", "down", "back", "search" and "light" are
  * all rule phrases and all deliberately absent.
  */
-const FILLER = new Set([
+export const FILLER = new Set([
   'please', 'open', 'go', 'to', 'the', 'my', 'show', 'me',
   'take', 'switch', 'now', 'just', 'into', 'start', 'launch',
   // Hindi wrappers. Without these "नोट खोलो" stopped resolving the moment
@@ -102,6 +126,9 @@ const FILLER = new Set([
   // English-only in a product whose flagship language is Hindi.
   // 'karo' is deliberately absent: 'post karo' is itself a rule phrase.
   'खोलो', 'खोल', 'दिखाओ', 'दिखा', 'जाओ', 'चलो', 'मुझे',
+  // More wrappers, so "होम पर जाओ", "डार्क मोड चालू करो", "मेरे संदेश खोलो" and "हिंदी में बदलो" are
+  // the bare commands they contain. None of these is a rule phrase (checked by localIntent.test.ts).
+  'करो', 'कर', 'पर', 'में', 'मेरे', 'मेरा', 'मेरी', 'चालू', 'शुरू', 'बदलो',
 ]);
 
 /**
@@ -163,6 +190,23 @@ export function matchDictation(transcript: string): { text: string } | null {
   return null;
 }
 
+/** "search for jazz" / "look up pad thai". An explicit prefix and a short query, never a bare word. */
+const SEARCH_PREFIXES = ['search for', 'look up'];
+const MAX_QUERY_WORDS = 5;
+
+export function matchSearch(transcript: string): { query: string } | null {
+  const raw = transcript.trim();
+  const lower = raw.toLowerCase();
+  for (const prefix of SEARCH_PREFIXES) {
+    if (!lower.startsWith(prefix)) continue;
+    const rest = raw.slice(prefix.length);
+    if (rest && !/^\s/.test(rest)) continue;
+    const query = rest.replace(/[.,!?;:]+$/g, '').trim();
+    if (query && query.split(/\s+/).length <= MAX_QUERY_WORDS) return { query };
+  }
+  return null;
+}
+
 export function matchLocalIntent(transcript: string, locale = ''): VoiceResult | null {
   // Before the length gate: see matchDictation.
   const dictated = matchDictation(transcript);
@@ -175,6 +219,11 @@ export function matchLocalIntent(transcript: string, locale = ''): VoiceResult |
   const reminder = matchReminder(transcript);
   if (reminder) {
     return { transcript, locale, intent: 'open_mini_app', args: { app: 'tasks', action: 'add', value: reminder.text }, reply: 'Reminder' };
+  }
+
+  const searched = matchSearch(transcript);
+  if (searched) {
+    return { transcript, locale, intent: 'search', args: { query: searched.query }, reply: 'Searching' };
   }
 
   const text = normalise(transcript);
