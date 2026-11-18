@@ -96,7 +96,7 @@ export default function GetVerifiedScreen() {
           <SealCheck color={colors.accent} size={72} weight="fill" />
           <Text style={{ color: colors.text, fontSize: 24, ...font.displayBlack }}>{ttx("You’re verified")}</Text>
           <Text style={{ color: colors.textSecondary, fontSize: 15, lineHeight: 22, textAlign: 'center' }}>
-            {ttx("The badge now shows next to your name across Echo.")}
+            {ttx("The badge now shows next to your name across EchoX.")}
           </Text>
         </Center>
       )}

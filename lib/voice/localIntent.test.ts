@@ -168,7 +168,7 @@ describe('real commands still resolve', () => {
     ['खोज', 'Explore'],
     ['नोट खोलो', 'Notes'],
     ['ghar', 'Home'],
-    ['post karo', 'New echo'],
+    ['post karo', 'New post'],
   ])('%j still means %s', (said, reply) => {
     expect(matchLocalIntent(said)?.reply).toBe(reply);
   });

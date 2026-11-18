@@ -18,7 +18,7 @@ import { useTheme } from '../../lib/ui/theme';
 const POINTS: { title: string; body: string }[] = [
   {
     title: 'Speak, don’t type',
-    body: 'Hold the mic and Echo posts it, answers it, or does it — in 26 languages, including Hinglish.',
+    body: 'Hold the mic and EchoX posts it, answers it, or does it — in 26 languages, including Hinglish.',
   },
   {
     title: 'A feed that ends',
@@ -48,7 +48,7 @@ export function WebLandingPanel() {
           letterSpacing: -1,
         }]}
       >
-        Say it once.{'\n'}Echo does the rest.
+        Say it once.{'\n'}EchoX does the rest.
       </Text>
 
       <Text
@@ -81,7 +81,7 @@ export function WebLandingPanel() {
         {/* A real screenshot of the app, not a mockup frame. */}
         <Image
           source={{ uri: '/shots/feed.png' }}
-          accessibilityLabel="Echo's feed on a phone"
+          accessibilityLabel="EchoX's feed on a phone"
           resizeMode="contain"
           style={{
             width: 176,

@@ -148,7 +148,7 @@ function SettingsHero({
       <View style={{ padding: 18, gap: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <ProfileAvatar
-            displayName={displayName || username || 'Echo'}
+            displayName={displayName || username || 'EchoX'}
             avatarColor={avatarColor}
             avatarUrl={visibleAvatar}
             size={62}
@@ -893,8 +893,8 @@ export default function SettingsScreen() {
   const handleContactCardToggle = async (next: boolean) => {
     if (!next) {
       Alert.alert(
-        'Remove Echo from contacts',
-        'Turn off Contacts access for Echo in Android settings, and the entry stops syncing.',
+        'Remove EchoX from contacts',
+        'Turn off Contacts access for EchoX in Android settings, and the entry stops syncing.',
         [{ text: 'Cancel', style: 'cancel' }, { text: 'Open settings', onPress: () => void Linking.openSettings() }],
       );
       return;
@@ -904,11 +904,11 @@ export default function SettingsScreen() {
       setInContacts(true);
       // Honest: the sync adapter is the only thing allowed to write the row,
       // and it runs on Android's schedule. The next launch always triggers one.
-      Alert.alert('Echo is on its way', 'Echo will appear in your contacts the next time you open the app.');
+      Alert.alert('EchoX is on its way', 'EchoX will appear in your contacts the next time you open the app.');
     } else if (result === 'blocked') {
       Alert.alert(
         'Contacts access is off',
-        'Android has blocked the prompt. You can turn Contacts on for Echo in system settings.',
+        'Android has blocked the prompt. You can turn Contacts on for EchoX in system settings.',
         [{ text: 'Cancel', style: 'cancel' }, { text: 'Open settings', onPress: () => void Linking.openSettings() }],
       );
     }
@@ -991,14 +991,14 @@ export default function SettingsScreen() {
                   theme={theme}
                   icon={AddressBook}
                   iconColor={colors.accent}
-                  label={ttx("Echo in Contacts")}
-                  subtitle={inContacts ? ttx("Reach Echo like a person") : ttx("Add Echo to your address book")}
+                  label={ttx("EchoX in Contacts")}
+                  subtitle={inContacts ? ttx("Reach EchoX like a person") : ttx("Add EchoX to your address book")}
                   right={SwitchEl(inContacts, (v) => { void handleContactCardToggle(v); })}
                 />
               </>
             ) : null}
             {divider}
-            <SettingsRow theme={theme} icon={SpeakerHigh} label={ttx("Read-aloud speed")} subtitle={ttx("How fast Echo speaks content")} onPress={cycleSpeechRate} right={chevronValue(rateLabel(s.speechRate))} />
+            <SettingsRow theme={theme} icon={SpeakerHigh} label={ttx("Read-aloud speed")} subtitle={ttx("How fast EchoX speaks content")} onPress={cycleSpeechRate} right={chevronValue(rateLabel(s.speechRate))} />
             {divider}
             <SettingsRow theme={theme} icon={SpeakerHigh} label={ttx("Auto-read AI replies")} subtitle={ttx("Speak each answer aloud when it finishes")} right={SwitchEl(s.autoReadAiReplies, s.setAutoReadAiReplies)} />
             {divider}
@@ -1008,7 +1008,7 @@ export default function SettingsScreen() {
             {divider}
             <SettingsRow theme={theme} icon={Bell} label={ttx("Notification Preferences")} subtitle={ttx("Customize which notifications you receive")} onPress={() => router.push('/notification-prefs')} />
             {divider}
-            <SettingsRow theme={theme} icon={Lock} iconColor={WARM.ochre} label={ttx("Private Account")} subtitle={ttx("Only people you approve can see your echoes")} right={SwitchEl(s.privateAccount, handlePrivateAccount)} />
+            <SettingsRow theme={theme} icon={Lock} iconColor={WARM.ochre} label={ttx("Private Account")} subtitle={ttx("Only people you approve can see your posts")} right={SwitchEl(s.privateAccount, handlePrivateAccount)} />
             {(s.privateAccount || pendingRequests > 0) && divider}
             {(s.privateAccount || pendingRequests > 0) && (
               <SettingsRow theme={theme} icon={UserPlus} iconColor={WARM.ochre} label={ttx("Follow requests")} subtitle={pendingRequests > 0 ? `${pendingRequests} waiting` : ttx("Approve or decline people who ask to follow you")} onPress={() => router.push('/follow-requests' as never)} />
@@ -1041,9 +1041,9 @@ export default function SettingsScreen() {
             {divider}
             <SettingsRow theme={theme} icon={DownloadSimple} label={ttx("Allow Downloads")} subtitle={ttx("Let others save your photos and videos to their device. Turning this off hides the save option on everything you have posted.")} right={SwitchEl(s.allowDownloads, handleAllowDownloads)} />
             {divider}
-            <SettingsRow theme={theme} icon={BellRinging} iconColor={colors.accent} label={ttx("Personalized Notifications")} subtitle={ttx("Echo learns when you usually open the app, and what you use most, to time reminders. Turn off anytime.")} right={SwitchEl(s.personalizedNotifications, handlePersonalizedNotifications)} />
+            <SettingsRow theme={theme} icon={BellRinging} iconColor={colors.accent} label={ttx("Personalized Notifications")} subtitle={ttx("EchoX learns when you usually open the app, and what you use most, to time reminders. Turn off anytime.")} right={SwitchEl(s.personalizedNotifications, handlePersonalizedNotifications)} />
             {divider}
-            <SettingsRow theme={theme} icon={Heartbeat} iconColor={colors.accent} label={ttx("Back up health data")} subtitle={ttx("Store Fitness data (weight, meals, water, workouts) on Echo's servers for sync and coaching. Off keeps it on this device only.")} right={SwitchEl(healthConsentGranted, handleHealthConsent)} />
+            <SettingsRow theme={theme} icon={Heartbeat} iconColor={colors.accent} label={ttx("Back up health data")} subtitle={ttx("Store Fitness data (weight, meals, water, workouts) on EchoX's servers for sync and coaching. Off keeps it on this device only.")} right={SwitchEl(healthConsentGranted, handleHealthConsent)} />
             {divider}
             <SettingsRow theme={theme} icon={Robot} iconColor={colors.accent} label={ttx("AI features")} subtitle={ttx("Chat, voice commands, rewrites and coaching send what you give them to Google Gemini. Off means none of it leaves your device.")} right={SwitchEl(aiConsentGranted, setAiConsentGranted)} />
             {divider}
@@ -1051,7 +1051,7 @@ export default function SettingsScreen() {
             {divider}
             <SettingsRow theme={theme} icon={Users} label={`Blocked Users (${s.blockedIds.length})`} subtitle={ttx("Manage users you've blocked")} onPress={() => router.push('/blocked-users')} />
             {divider}
-            <SettingsRow theme={theme} icon={Users} label={`Muted Users (${s.mutedIds.length})`} subtitle={ttx("Hide their echoes without notifying them")} onPress={() => router.push('/muted-users')} />
+            <SettingsRow theme={theme} icon={Users} label={`Muted Users (${s.mutedIds.length})`} subtitle={ttx("Hide their posts without notifying them")} onPress={() => router.push('/muted-users')} />
           </GlassPanel>
         </Animated.View>}
 
@@ -1120,7 +1120,7 @@ export default function SettingsScreen() {
               icon={TextT}
               iconColor={colors.accent}
               label={ttx("Font Style")}
-              subtitle={ttx("Choose the typography personality across Echo")}
+              subtitle={ttx("Choose the typography personality across EchoX")}
               onPress={() => setShowFontStylePicker(true)}
               right={chevronValue(fontStyleText)}
             />
@@ -1195,7 +1195,7 @@ export default function SettingsScreen() {
             {divider}
             <SettingsRow theme={theme} icon={ChatTeardropDots} label={`Clear Chat History (${s.sessions.length})`} subtitle={ttx("Delete local and server-side AI conversations")} onPress={handleClearChats} />
             {divider}
-            <SettingsRow theme={theme} icon={BookmarkSimple} label={`Clear Bookmarks (${s.bookmarkedIds.length})`} subtitle={ttx("Remove all saved echoes")} onPress={handleClearBookmarks} />
+            <SettingsRow theme={theme} icon={BookmarkSimple} label={`Clear Bookmarks (${s.bookmarkedIds.length})`} subtitle={ttx("Remove all saved posts")} onPress={handleClearBookmarks} />
             {divider}
             <SettingsRow theme={theme} icon={BellSlash} label={ttx("Clear Notifications")} subtitle={ttx("Remove all notifications")} onPress={handleClearNotifications} />
           </GlassPanel>
@@ -1262,7 +1262,7 @@ export default function SettingsScreen() {
         </Animated.View>}
         </View>
 
-        <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption, textAlign: 'center', marginBottom: 32 }}>{`Echo v${Constants.expoConfig?.version ?? '1.0.0'}`}</Text>
+        <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption, textAlign: 'center', marginBottom: 32 }}>{`EchoX v${Constants.expoConfig?.version ?? '1.0.0'}`}</Text>
       </ScrollView>
 
       {}

@@ -4,8 +4,10 @@
  * (react-native-markdown-display) and on web.
  *
  * ─────────────────────────────────────────────────────────────────────────────
- * STATUS: v3.2 — IN FORCE FROM 2026-09-22. Reviewed against the IT Amendment
- * Rules 2026 and store policy; external counsel sign-off still recommended.
+ * STATUS: v3.3 — the service is renamed EchoX (2026-11-17); the text is otherwise v3.2
+ * (in force from 2026-09-22), reviewed against the IT Amendment Rules 2026 and store
+ * policy. External counsel sign-off is still outstanding, and section 13 (who owns the
+ * name) needs it before launch.
  * ─────────────────────────────────────────────────────────────────────────────
  *
  * This is a substantially deeper rewrite of v2.0. It adds the sections a
@@ -61,8 +63,8 @@ import {
 } from './entity';
 import { MINIMUM_AGE } from './ageGate';
 
-export const TERMS_UPDATED = 'September 22, 2026';
-export const TERMS_VERSION = '3.2';
+export const TERMS_UPDATED = 'November 17, 2026';
+export const TERMS_VERSION = '3.3';
 
 /** Language the Terms are authoritative in. See §25. */
 export const TERMS_AUTHORITATIVE_LANGUAGE = 'en';
@@ -71,7 +73,7 @@ export const TERMS_OF_SERVICE_MD = `# Terms of Service
 
 **Last updated:** ${TERMS_UPDATED} · **Version ${TERMS_VERSION}**
 
-These Terms of Service ("**Terms**") are a binding agreement between you and ${ENTITY_NAME} ("**Echo**", "**we**", "**us**"), the operator of the Echo application and website (together, the "**Service**").
+These Terms of Service ("**Terms**") are a binding agreement between you and ${ENTITY_NAME} ("**EchoX**", "**we**", "**us**"), the operator of the EchoX application and website (together, the "**Service**").
 
 **By creating an account, or by using the Service, you agree to these Terms.** If you do not agree, do not use the Service.
 
@@ -93,7 +95,7 @@ Please read §18 (Disclaimers), §19 (Limitation of liability), §20 (Indemnity)
 
 You must be at least **${MINIMUM_AGE} years old** to use the Service. We ask for your date of birth at sign-up and enforce the minimum on our servers.
 
-Echo is for adults. India's Digital Personal Data Protection Act, 2023 treats anyone under 18 as a child whose data may be processed only with verifiable parental consent; Echo does not collect that consent, so it does not admit anyone under 18.
+EchoX is for adults. India's Digital Personal Data Protection Act, 2023 treats anyone under 18 as a child whose data may be processed only with verifiable parental consent; EchoX does not collect that consent, so it does not admit anyone under 18.
 
 You confirm that you are not barred from using the Service under any applicable law, and that you are not subject to sanctions that would prohibit us from providing it to you.
 
@@ -118,7 +120,7 @@ You may delete your Account at any time from **Settings → Danger Zone → Dele
 
 **You keep every right you already have in your Content.** We claim no ownership of it.
 
-To operate the Service, you grant Echo a worldwide, non-exclusive, royalty-free, sub-licensable and transferable licence to host, store, cache, reproduce, adapt (only for formatting, resizing, transcoding and translation), publish, publicly display, publicly perform and distribute your Content.
+To operate the Service, you grant EchoX a worldwide, non-exclusive, royalty-free, sub-licensable and transferable licence to host, store, cache, reproduce, adapt (only for formatting, resizing, transcoding and translation), publish, publicly display, publicly perform and distribute your Content.
 
 This licence exists **only so that we can run the Service**, and its scope follows what you chose:
 
@@ -184,7 +186,7 @@ If you see something that breaks these Terms, use the report action on the post,
 
 ## 8. AI features
 
-Echo includes an AI assistant, voice commands, automatic translation, content-moderation classification and recommendations.
+EchoX includes an AI assistant, voice commands, automatic translation, content-moderation classification and recommendations.
 
 **How your data is used.** When you use AI Features, the relevant input — your text, and for voice commands your audio recording — is sent to a third-party model provider (currently **Google Gemini**, reached directly, with OpenRouter as a fallback route) to produce a response. We ask your permission before the first time, and you can withdraw it in **Settings → Privacy**. Details are in the Privacy Policy. **We do not sell your Content, and it is not used to train third-party foundation models.**
 
@@ -208,7 +210,7 @@ Health, fitness and body measurements you enter are for your personal tracking o
 
 ## 10. Marketplace
 
-Echo lets users post listings. **Echo is not a party to any transaction between users.**
+EchoX lets users post listings. **EchoX is not a party to any transaction between users.**
 
 - We do not process marketplace payments, hold funds, provide escrow, verify sellers, inspect goods, or guarantee any listing, buyer or seller.
 - Any contract for a listed item is directly between the buyer and the seller.
@@ -221,11 +223,11 @@ We may remove a listing at any time. Disputes between buyers and sellers must be
 
 ## 11. Subscriptions and payments
 
-Echo does not currently sell subscriptions or other in-app purchases. If it does in future, these terms apply to them.
+EchoX does not currently sell subscriptions or other in-app purchases. If it does in future, these terms apply to them.
 
 - **Billing.** Subscriptions bought inside the mobile app are processed by **Apple** or **Google** under their terms, not by us. We do not receive or store your payment card details.
 - **Auto-renewal.** Subscriptions renew automatically for the same period unless you cancel at least 24 hours before the current period ends.
-- **Managing and cancelling.** Manage or cancel in your Apple or Google account settings. Deleting the Echo app does not cancel a subscription.
+- **Managing and cancelling.** Manage or cancel in your Apple or Google account settings. Deleting the EchoX app does not cancel a subscription.
 - **Refunds.** Refunds for store-billed purchases are handled by Apple or Google under their policies. Where a non-waivable statutory right to cancel or refund applies to you, that right is unaffected by anything in these Terms.
 - **Price changes.** We will give you notice before a price change takes effect. If you do not accept it, you may cancel before the next renewal.
 - **Taxes.** Prices may exclude taxes. Where we are required to collect tax, it is added at checkout.
@@ -236,7 +238,7 @@ We may change what each tier includes. If a change materially reduces what you p
 
 ## 12. Advertising
 
-Echo may show advertising in the feed. Advertising sold by Echo is first-party: **we do not run third-party advertising networks inside the app.**
+EchoX may show advertising in the feed. Advertising sold by EchoX is first-party: **we do not run third-party advertising networks inside the app.**
 
 If you buy advertising from us, you additionally agree that:
 
@@ -247,9 +249,9 @@ If you buy advertising from us, you additionally agree that:
 
 ---
 
-## 13. Echo's intellectual property
+## 13. EchoX's intellectual property
 
-The Service — its software, design, interface, text, graphics, logos and the "Echo" name — is owned by ${ENTITY_NAME} or its licensors and is protected by intellectual-property law.
+The Service — its software, design, interface, text, graphics, logos and the "EchoX" name — is owned by ${ENTITY_NAME} or its licensors and is protected by intellectual-property law.
 
 We grant you a personal, limited, revocable, non-exclusive, non-transferable licence to use the Service for your own non-commercial use, as permitted by these Terms. **We reserve every right not expressly granted.** You may not copy, modify, distribute, sell, lease or create derivative works from the Service, except where that restriction is prohibited by law.
 
@@ -352,7 +354,7 @@ Subject to §24 and to any non-waivable right you have to bring proceedings in y
 
 ## 23. App store terms
 
-These Terms are between you and Echo, **not with Apple or Google**.
+These Terms are between you and EchoX, **not with Apple or Google**.
 
 **Apple.** Apple has no obligation to provide maintenance or support for the app. If the app fails to conform to any applicable warranty, you may notify Apple and Apple will refund the purchase price; to the maximum extent permitted by law, Apple has no other warranty obligation. Apple is not responsible for addressing any claim relating to the app, including product liability, regulatory non-compliance or consumer-protection claims, or for investigating or defending third-party intellectual-property claims. You confirm you are not located in a country subject to a US Government embargo or designated as terrorist-supporting, and are not on any US Government prohibited-parties list. **Apple and its subsidiaries are third-party beneficiaries of these Terms and may enforce them against you.**
 

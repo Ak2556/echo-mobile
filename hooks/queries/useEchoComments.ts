@@ -44,7 +44,7 @@ export function useAddRemoteComment(echoId: string | undefined) {
     // Compose screen shows its own error + preserves the draft — skip global toast.
     meta: { bespoke: true },
     mutationFn: async (input: { content: string; parentId?: string } | string) => {
-      if (!echoId) throw new Error('No echo');
+      if (!echoId) throw new Error('No post');
       const arg = typeof input === 'string' ? { content: input } : input;
       const key = commentRetryKey(echoId, arg.content, arg.parentId);
       const clientId = commentIds.claim(key);

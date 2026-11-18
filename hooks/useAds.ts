@@ -119,11 +119,11 @@ export async function createAndPayAd(adData: Partial<AdItem>, amountInINR: numbe
 
   // 3. Checkout.
   const options = {
-    description: 'Echo Ad Campaign',
+    description: 'EchoX Ad Campaign',
     currency: order.currency ?? 'INR',
     key: process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID,
     amount: order.amount,
-    name: 'Echo Ads',
+    name: 'EchoX Ads',
     order_id: order.id,
     theme: { color: '#000000' },
   };

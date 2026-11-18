@@ -122,7 +122,7 @@ Deno.serve(async (req) => {
         Authorization: `Bearer ${OPENROUTER_API_KEY}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://github.com/Ak2556/echo-mobile",
-        "X-Title": "Echo Mini-App Coach",
+        "X-Title": "EchoX Mini-App Coach",
       },
       body: JSON.stringify({
         model: ECHO_AI_MODEL,
@@ -130,7 +130,7 @@ Deno.serve(async (req) => {
           {
             role: "system",
             content:
-              "You are Echo, a warm, concise coach inside a productivity app. Ground every point in the user's real numbers. Be specific and encouraging, never generic or preachy. Reply in 2–4 short sentences, no markdown headers, no bullet lists unless truly needed.",
+              "You are a warm, concise coach inside the EchoX productivity app. Ground every point in the user's real numbers. Be specific and encouraging, never generic or preachy. Reply in 2–4 short sentences, no markdown headers, no bullet lists unless truly needed.",
           },
           { role: "user", content: `Here are my ${app} stats:\n${summary}\n\n${ask}` },
         ],

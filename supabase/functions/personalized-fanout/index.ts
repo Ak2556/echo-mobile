@@ -57,9 +57,9 @@ const SURFACE_COPY: Record<string, () => string> = {
     "Got a thought worth sharing? Post it before it escapes.",
   ]),
   chat: () => pick([
-    "Got a thought tangled up? Echo will sort it out without judging. Much.",
-    "Stuck on something? Ask Echo. It has no feelings to hurt.",
-    "Weird thought? Drop it in the chat. Echo has seen weirder, probably.",
+    "Got a thought tangled up? The AI will sort it out without judging. Much.",
+    "Stuck on something? Ask the AI. It has no feelings to hurt.",
+    "Weird thought? Drop it in the chat. The AI has seen weirder, probably.",
   ]),
   tools: () => pick([
     "One tiny thing, ticked off. That's the whole pitch.",
@@ -67,7 +67,7 @@ const SURFACE_COPY: Record<string, () => string> = {
     "Tick one small thing off today. We'll pretend it was big.",
   ]),
   marketplace: () => pick([
-    "Got stuff you'll never use again? List it on Echo.",
+    "Got stuff you'll never use again? List it on EchoX.",
     "Browse the marketplace. Window shopping is free, allegedly.",
   ]),
   profile: () => pick([

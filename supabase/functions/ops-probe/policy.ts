@@ -133,7 +133,7 @@ export function alertBody(failures: CheckResult[]): string {
  */
 export function alertEmail(failures: CheckResult[], ranAt: string): { subject: string; text: string } {
   return {
-    subject: "Echo probe failed: " + failures.map(function (f) { return f.check; }).join(", "),
+    subject: "EchoX probe failed: " + failures.map(function (f) { return f.check; }).join(", "),
     text: failures.map(function (f) { return f.check + ": " + f.detail; }).join("\n\n") +
       "\n\nRun at " + ranAt + ". History is in public.probe_runs; this repeats every " +
       REALERT_AFTER_MINUTES / 60 + " hours while the failure lasts.",

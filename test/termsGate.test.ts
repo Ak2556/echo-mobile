@@ -64,7 +64,7 @@ describe('TermsGate wiring', () => {
 describe('Hindi for the gate', () => {
   const strings = [
     'Before you continue',
-    'Echo is for people aged 18 and over. Please read and agree to our Terms of Service and Privacy Policy to keep using Echo.',
+    'EchoX is for people aged 18 and over. Please read and agree to our Terms of Service and Privacy Policy to keep using EchoX.',
     'Read the Terms of Service',
     'Read the Privacy Policy',
     'Could not save your choice. Check your connection and try again.',

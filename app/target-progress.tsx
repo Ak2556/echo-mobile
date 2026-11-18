@@ -50,7 +50,7 @@ export default function TargetProgressScreen() {
     if (!digest) return;
     setPendingPublishContext({
       initialTitle: digest.title,
-      initialAuthorNote: 'Progress update from my Echo target system.',
+      initialAuthorNote: 'Progress update from my EchoX target system.',
     });
     router.push({
       pathname: '/share',
@@ -123,7 +123,7 @@ export default function TargetProgressScreen() {
               <ActionButton
                 icon={<ShareNetwork color={colors.accent} size={18} weight="bold" />}
                 label={ttx("Share progress")}
-                caption={ttx("Create a public Echo from the current progress digest.")}
+                caption={ttx("Create a public post from the current progress digest.")}
                 onPress={shareProgress}
               />
               <ActionButton

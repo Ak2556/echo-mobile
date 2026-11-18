@@ -18,7 +18,7 @@ describe('Hindi navigation labels', () => {
     'nav.you': 'आप',
     'nav.alerts': 'अलर्ट',
     'nav.tools': 'टूल्स',
-    'nav.newEcho': 'नया Echo',
+    'nav.newEcho': 'नई पोस्ट',
   } as const;
 
   for (const [key, value] of Object.entries(expected)) {
@@ -41,7 +41,7 @@ describe('Hindi shared strings', () => {
     'settings.editProfile': 'प्रोफ़ाइल बदलें', // short enough for the narrow Settings card
     'settings.groups.display': 'डिस्प्ले',
     'explore.clear': 'साफ करें',
-    'explore.searchPlaceholder': 'लोग, Echoes, विषय, टूल खोजें',
+    'explore.searchPlaceholder': 'लोग, पोस्ट, विषय, टूल खोजें',
     'chat.recent': 'हालिया',
   } as const;
 

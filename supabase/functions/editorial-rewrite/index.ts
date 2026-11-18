@@ -62,7 +62,7 @@ async function rewrite(action: Action, text: string, prompt: string): Promise<st
 
   const instruction = ACTION_INSTRUCTIONS[action];
   const system =
-    "You are a precise text editor for a social app called Echo. " +
+    "You are a precise text editor for a social app called EchoX. " +
     "Return ONLY the rewritten text — no preface, no commentary, no quotes around it, no markdown headers. " +
     "Preserve the author's voice and meaning. Never invent facts.";
 
@@ -81,7 +81,7 @@ async function rewrite(action: Action, text: string, prompt: string): Promise<st
         Authorization: `Bearer ${OPENROUTER_API_KEY}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://github.com/Ak2556/echo-mobile",
-        "X-Title": "Echo Editorial Rewrite",
+        "X-Title": "EchoX Editorial Rewrite",
       },
       body: JSON.stringify({
         model: MODEL,

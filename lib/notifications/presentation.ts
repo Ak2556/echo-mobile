@@ -71,29 +71,29 @@ export const TYPE_COLOR: Record<string, string> = {
 
 function reactionText(preview?: string | null): string {
   const label = preview ? REACTION_LABEL[preview] : '';
-  return label ? `reacted: ${label}` : 'reacted to your echo';
+  return label ? `reacted: ${label}` : 'reacted to your post';
 }
 
 /** The sentence shown on a notification row, after the actor's name. */
 export function actionTextFor(type: string, preview?: string | null): string {
   switch (type) {
-    case 'like': return 'liked your echo';
-    case 'comment': return 'commented on your echo';
+    case 'like': return 'liked your post';
+    case 'comment': return 'commented on your post';
     case 'follow': return 'started following you';
     case 'follow_request': return 'asked to follow you';
     case 'follow_accepted': return 'approved your follow request';
-    case 'repost': return 're-echoed your post';
+    case 'repost': return 'Reposted your post';
     case 'mention': return 'mentioned you';
     case 'dm': return 'sent you a message';
     case 'reaction': return reactionText(preview);
-    case 'bookmark': return 'saved your echo';
-    case 'quote': return 'quoted your echo';
+    case 'bookmark': return 'saved your post';
+    case 'quote': return 'quoted your post';
     case 'report_resolved': return preview ?? 'Your report has been reviewed';
     case 'content_removed': return preview ?? 'Content was removed';
     case 'appeal_resolved': return preview ?? 'Your appeal has been reviewed';
     case 'report_urgent': return `Urgent report: ${preview ?? 'review within 2 hours'}`;
-    case 'rules_reminder': return "A reminder of Echo's rules, and what happens when they're broken";
-    case 'friend_post': return 'published a new echo';
+    case 'rules_reminder': return "A reminder of EchoX's rules, and what happens when they're broken";
+    case 'friend_post': return 'published a new post';
     case 'friend_answer': return "answered today's question";
     case 'daily_react': return 'reacted to your answer';
     case 'personal_nudge': return preview ?? 'has something for you';

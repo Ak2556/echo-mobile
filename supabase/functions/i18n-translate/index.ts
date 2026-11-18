@@ -41,9 +41,9 @@ function buildPrompt(languageName: string, language: string): string {
 Rules:
 - Keep placeholder tokens like {name}, {count}, {value} EXACTLY as written — do not translate or reorder their braces.
 - Keep translations short, natural and idiomatic for a phone UI — match the brevity of the English.
-- Do NOT translate the brand name "Echo".
+- Do NOT translate the brand name "EchoX".
 - Preserve trailing punctuation and ellipsis (…).
-- You MUST include EVERY key from the input and translate its value — never skip, drop, or leave a value in English (except the word "Echo" and any {placeholders}).
+- You MUST include EVERY key from the input and translate its value — never skip, drop, or leave a value in English (except the word "EchoX" and any {placeholders}).
 - Return ONLY a JSON object mapping each input key to its translated string. No commentary, no markdown.`;
 }
 
@@ -121,7 +121,7 @@ Deno.serve(async (req) => {
         Authorization: `Bearer ${OPENROUTER_API_KEY}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://github.com/Ak2556/echo-mobile",
-        "X-Title": "Echo i18n",
+        "X-Title": "EchoX i18n",
       },
       body: JSON.stringify({
         model: MODEL,

@@ -43,7 +43,7 @@ function YearInEchoScreenInner() {
 
   return (
     <ResponsiveScreen>
-      <ScreenHeader title={`Year in Echo ${year}`} />
+      <ScreenHeader title={`Year in EchoX ${year}`} />
 
       {loading ? (
         <LoadingState message={ttx("Computing your year…")} />
@@ -54,7 +54,7 @@ function YearInEchoScreenInner() {
             {ttx("Your year is just getting started")}
           </Text>
           <Text style={{ color: colors.textMuted, fontSize: fontSizes.label, marginTop: 8, textAlign: 'center', lineHeight: 20 }}>
-            {"Post a few echoes and come back. We'll roll up your stats, top topics, and most-loved echo."}
+            {"Publish a few posts and come back. We'll roll up your stats, top topics, and most-loved post."}
           </Text>
         </View>
       ) : (
@@ -69,7 +69,7 @@ function YearInEchoScreenInner() {
             >
               <Confetti color={ON_MEDIA} size={32} weight="fill" />
               <Text style={{ color: ON_MEDIA, fontSize: 38, fontWeight: '800', marginTop: 8 }}>{wrap.total_echoes}</Text>
-              <Text style={{ color: ON_MEDIA, fontSize: fontSizes.label, opacity: 0.9, marginTop: 4, fontWeight: '600' }}>{ttx("echoes posted in")} {year}</Text>
+              <Text style={{ color: ON_MEDIA, fontSize: fontSizes.label, opacity: 0.9, marginTop: 4, fontWeight: '600' }}>{ttx("posts published in")} {year}</Text>
             </LinearGradient>
           </Animated.View>
 
@@ -130,7 +130,7 @@ function YearInEchoScreenInner() {
           {wrap.top_echo_prompt && (
             <Animated.View entering={FadeInUp.delay(300).duration(220)}>
               <Text style={{ color: colors.text, fontWeight: '700', fontSize: fontSizes.body, marginBottom: 10, marginLeft: 4 }}>
-                {ttx("Most-loved echo")}
+                {ttx("Most-loved post")}
               </Text>
               <AnimatedPressable
                 onPress={() => wrap.top_echo_id && router.push(`/thread/${wrap.top_echo_id}`)}

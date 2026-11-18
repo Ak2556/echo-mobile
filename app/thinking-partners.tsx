@@ -95,7 +95,7 @@ export default function ThinkingPartnersScreen() {
         <View style={styles.center}>
           <Text style={styles.emptyTitle}>{ttx("Nothing to match yet")}</Text>
           <Text style={styles.muted}>
-            {ttx("Publish a few echoes first, then check back.")}
+            {ttx("Publish a few posts first, then check back.")}
           </Text>
         </View>
       ) : (

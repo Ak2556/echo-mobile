@@ -272,7 +272,7 @@ export default function ProfileScreen() {
             ) : null}
             
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 28, gap: 32 }}>
-              <StatButton value={profileEchoes.length} label={ttx('Echoes')} colors={colors} font={font} />
+              <StatButton value={profileEchoes.length} label={ttx('Posts')} colors={colors} font={font} />
               <StatButton value={followerCount} label={ttx('Followers')} colors={colors} font={font} onPress={() => openFollowers('followers')} />
               <StatButton value={followingCount} label={ttx('Following')} colors={colors} font={font} onPress={() => openFollowers('following')} />
             </View>
@@ -334,7 +334,7 @@ export default function ProfileScreen() {
                 style={{ flex: 1, alignItems: 'center', paddingVertical: 12 }}
                 onPress={() => router.push('/year-in-echo')}
                 accessibilityRole="button"
-                accessibilityLabel="Your year in Echo"
+                accessibilityLabel="Your year in EchoX"
               >
                 <CalendarBlank color={colors.textMuted} size={26} weight="bold" />
               </Pressable>
@@ -378,12 +378,12 @@ export default function ProfileScreen() {
                 style={[font.displayBlack, { color: colors.text, fontSize: 24, textAlign: 'center', marginBottom: 8 }]}
                 numberOfLines={2}
               >
-                {ttx('No Re-echoes yet.')}
+                {ttx('No reposts yet.')}
               </Text>
               <Text
                 style={[font.body, { color: colors.textSecondary, fontSize: 15, textAlign: 'center', lineHeight: 22 }]}
               >
-                {ttx("When you re-echo someone else's post, it will appear here.")}
+                {ttx("When you repost someone else's post, it will appear here.")}
               </Text>
             </View>
           )}
@@ -511,7 +511,7 @@ function ProfileTabBar({
             onPress={() => onChange(tab)}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
-            accessibilityLabel={tab === 'posts' ? 'Show Echoes' : 'Show About'}
+            accessibilityLabel={tab === 'posts' ? 'Show posts' : 'Show About'}
             style={[
               styles.tabButton,
               {
@@ -565,12 +565,12 @@ function ProfileEmptyPosts({
         style={[font.body, { color: colors.textSecondary, fontSize: 15, textAlign: 'center', lineHeight: 22, marginBottom: 28, paddingHorizontal: 16 }]}
         maxFontSizeMultiplier={BODY_TEXT_SCALE}
       >
-        {ttx('Publish your first Echo to start building your unique digital footprint.')}
+        {ttx('Publish your first post to start building your unique digital footprint.')}
       </Text>
       <Pressable
         onPress={onCreate}
         accessibilityRole="button"
-        accessibilityLabel="Create Echo"
+        accessibilityLabel="Create post"
       >
         <View style={{ borderRadius: 999, backgroundColor: colors.text, paddingHorizontal: 24, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <PencilSimple color={colors.bg} size={ICON_SIZE.sm} weight="bold" />
@@ -579,7 +579,7 @@ function ProfileEmptyPosts({
             numberOfLines={1}
             maxFontSizeMultiplier={COMPACT_TEXT_SCALE}
           >
-            {ttx('Create Echo')}
+            {ttx('Create post')}
           </Text>
         </View>
       </Pressable>
@@ -632,7 +632,7 @@ function AboutPanel({
       </View>
 
       <View style={styles.aboutCard}>
-        <InfoRow icon={<CalendarBlank color={colors.textMuted} size={18} />} label={`Joined Echo ${creatorProfile.joinedYear}`} colors={colors} font={font} />
+        <InfoRow icon={<CalendarBlank color={colors.textMuted} size={18} />} label={`Joined EchoX ${creatorProfile.joinedYear}`} colors={colors} font={font} />
         {creatorProfile.topics[0] ? (
           <InfoRow icon={<Waveform color={colors.textMuted} size={18} />} label={`Best known for ${creatorProfile.topics[0]}`} colors={colors} font={font} />
         ) : null}

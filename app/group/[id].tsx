@@ -98,8 +98,8 @@ export default function GroupInfoScreen() {
     setSuggesting(true);
     try {
       const suggestion = await suggestGroupName(members.map(m => m.displayName));
-      if (suggestion) { setName(suggestion); if (id && isAdmin) await updateGroupMeta(id, suggestion, color); showToast('Echo named it', 'Waveform'); void load(); }
-      else showToast('Couldn’t reach Echo. Try again', 'Error');
+      if (suggestion) { setName(suggestion); if (id && isAdmin) await updateGroupMeta(id, suggestion, color); showToast('The assistant named it', 'Waveform'); void load(); }
+      else showToast('Couldn’t reach the assistant. Try again', 'Error');
     } finally {
       setSuggesting(false);
     }
@@ -202,7 +202,7 @@ export default function GroupInfoScreen() {
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 7, borderRadius: radius.full, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.accent + '66', paddingHorizontal: 14, paddingVertical: 8, opacity: suggesting ? 0.6 : 1 }}
               >
                 {suggesting ? <ActivityIndicator size="small" color={colors.accent} /> : <Waveform color={colors.accent} size={ICON_SIZE.sm} weight="fill" />}
-                <Text style={{ color: colors.accent, fontSize: fontSizes.small, ...font.bodySemibold }}>{ttx("Ask Echo to name it")}</Text>
+                <Text style={{ color: colors.accent, fontSize: fontSizes.small, ...font.bodySemibold }}>{ttx("Ask AI to name it")}</Text>
               </AnimatedPressable>
             )}
           </View>

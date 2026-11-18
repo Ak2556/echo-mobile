@@ -292,7 +292,7 @@ export default function CalculatorScreen() {
     const lines = history.length
       ? history.slice(0, 6).map(item => `${item.expression} = ${item.result}`)
       : [`Result: ${display}`];
-    Share.share({ message: `Calculator - Echo\n${lines.join('\n')}` }).catch(() => {});
+    Share.share({ message: `Calculator - EchoX\n${lines.join('\n')}` }).catch(() => {});
   };
 
   const HeaderActions = (

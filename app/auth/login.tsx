@@ -203,8 +203,8 @@ export default function LoginScreen() {
             {/* Long press opens the reviewers' password sign-in (see ReviewerSignInSheet). */}
             <Pressable onLongPress={() => setReviewerOpen(true)} delayLongPress={1500} accessible={false}>
             <Animated.View entering={FadeInDown.duration(400).springify().mass(0.6).damping(16)} style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-              <Text style={[font.displayBlack, { color: colors.text, fontSize: showLanding ? 64 : 104, lineHeight: showLanding ? 68 : 110, letterSpacing: -2 }]}>
-                echo
+              <Text style={[font.displayBlack, { color: colors.text, fontSize: showLanding ? 56 : 88, lineHeight: showLanding ? 60 : 94, letterSpacing: -2 }]}>
+                EchoX
               </Text>
               <Animated.View style={[{ marginLeft: 2, marginBottom: 14 }, dotStyle]}>
                 <View style={{

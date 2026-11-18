@@ -92,8 +92,8 @@ function AskDoSwitch({ mode, onChange }: { mode: AiMode; onChange: (next: AiMode
             accessibilityLabel={value === 'ask' ? ttx('Ask') : ttx('Do')}
             accessibilityHint={
               value === 'ask'
-                ? ttx('Echo replies but takes no action')
-                : ttx('Echo can act, and asks before anything is written')
+                ? ttx('The assistant replies but takes no action')
+                : ttx('The assistant can act, and asks before anything is written')
             }
             hitSlop={8}
             style={{
@@ -938,7 +938,7 @@ export default function ChatScreen() {
                       {ttx('Draft ready')}
                     </Text>
                     <Text style={{ color: colors.onAccent, opacity: 0.8, fontSize: fontSizes.meta, marginTop: 2 }}>
-                      {ttx('Turn this conversation into an Echo.')}
+                      {ttx('Turn this conversation into a post.')}
                     </Text>
                   </View>
                   <ArrowUpRight color={colors.onAccent} size={18} weight="bold" />
@@ -980,7 +980,7 @@ export default function ChatScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)', padding: 3, borderRadius: radius.full }}>
                   <View style={{ paddingHorizontal: 16, paddingVertical: 6, borderRadius: radius.full, backgroundColor: colors.accent, shadowColor: colors.accent, shadowOpacity: 0.2, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } }}>
-                    <Text style={{ color: ON_MEDIA, fontSize: fontSizes.small, fontWeight: '700' }}>Echo</Text>
+                    <Text style={{ color: ON_MEDIA, fontSize: fontSizes.small, fontWeight: '700' }}>AI</Text>
                   </View>
                   <Pressable onPress={() => router.push('/messages' as Href)} accessibilityRole="button">
                     <View style={{ paddingHorizontal: 16, paddingVertical: 6, borderRadius: radius.full }}>
@@ -994,7 +994,7 @@ export default function ChatScreen() {
                   {/* Shown only when there is a conversation and the "Draft ready"
                       banner is not already offering the same thing. */}
                   {hasExchange && !showShareNudge && !isStreaming ? (
-                    <HeaderActionButton icon={ArrowUpRight} label={ttx('Share as Echo')} onPress={handleShare} />
+                    <HeaderActionButton icon={ArrowUpRight} label={ttx('Share as post')} onPress={handleShare} />
                   ) : null}
                   <HeaderActionButton icon={Lightning} tone="accent" label={`${ttx('AI model')}: ${modelLabel(aiModel)}`} onPress={() => setModelSheetOpen(true)} />
                   <HeaderAddButton onPress={handleNewChat} label={ttx('New chat')} />

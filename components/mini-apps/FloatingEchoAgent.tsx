@@ -40,9 +40,9 @@ function startersForScreen(pathname: string, targetOutcome?: string | null): str
   if (pathname.includes('messages')) return ['Draft a warm reply', 'Summarize this thread', 'Help me say this better'];
   if (pathname.includes('market')) return ['Improve this listing', 'Price this fairly', 'Draft a buyer message'];
   if (pathname.includes('explore')) return ['Find ideas for me', 'Explain this trend', 'Turn this into a post'];
-  if (pathname.includes('you') || pathname.includes('profile')) return ['Improve my profile', 'Draft my next Echo', 'Review my progress'];
+  if (pathname.includes('you') || pathname.includes('profile')) return ['Improve my profile', 'Draft my next post', 'Review my progress'];
   if (targetOutcome) return ['Move my target forward', 'What should I do next?', 'Create a progress note'];
-  return ['Plan my next best action', 'Turn this into a clear Echo', 'Help me decide fast'];
+  return ['Plan my next best action', 'Turn this into a clear post', 'Help me decide fast'];
 }
 
 function summarizeResult(name: string, result: any): string {
@@ -81,7 +81,7 @@ export default function FloatingEchoAgent() {
       setSessionId(currentSessionId);
       return;
     }
-    const id = createSession('Echo Agent');
+    const id = createSession('AI Assistant');
     setSessionId(id);
   }, [createSession, currentSessionId]);
 
@@ -98,8 +98,8 @@ export default function FloatingEchoAgent() {
   const starters = useMemo(() => startersForScreen(pathname, targetOutcome), [pathname, targetOutcome]);
 
   const personaContext = targetOutcome
-    ? `The user is currently in ${screen} (${pathname}) and trying to achieve: ${targetOutcome}. Echo is floating above the app, so be quick, contextual, and willing to use local tools for notes, habits, expenses, productivity, navigation, drafting, and memory when useful. ${assistantLanguageInstruction(appLanguage)}`
-    : `The user is currently in ${screen} (${pathname}). Echo is floating above the app, so be quick, contextual, and willing to use local tools for notes, habits, expenses, productivity, navigation, drafting, and memory when useful. ${assistantLanguageInstruction(appLanguage)}`;
+    ? `The user is currently in ${screen} (${pathname}) and trying to achieve: ${targetOutcome}. EchoX is floating above the app, so be quick, contextual, and willing to use local tools for notes, habits, expenses, productivity, navigation, drafting, and memory when useful. ${assistantLanguageInstruction(appLanguage)}`
+    : `The user is currently in ${screen} (${pathname}). EchoX is floating above the app, so be quick, contextual, and willing to use local tools for notes, habits, expenses, productivity, navigation, drafting, and memory when useful. ${assistantLanguageInstruction(appLanguage)}`;
 
   const finishSession = useCallback((id: string, fallback: string) => {
     const updated = useAppStore.getState().messagesBySession[id] ?? [];
@@ -418,7 +418,7 @@ export default function FloatingEchoAgent() {
               <Waveform color={colors.bgPure} size={21} weight="fill" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[font.display, { color: colors.text, fontSize: 22 }]}>{ttx("Echo AI")}</Text>
+              <Text style={[font.display, { color: colors.text, fontSize: 22 }]}>{ttx("AI Assistant")}</Text>
               <Text style={[font.body, { color: colors.textMuted, marginTop: 2 }]} numberOfLines={2}>
                 {screen} {ttx("ready - fast actions")}
               </Text>
@@ -426,7 +426,7 @@ export default function FloatingEchoAgent() {
             <Pressable
               onPress={openFullChat}
               accessibilityRole="button"
-              accessibilityLabel={ttx("Open full Echo chat")}
+              accessibilityLabel={ttx("Open full assistant chat")}
               style={({ pressed }) => ({
                 width: 42,
                 height: 42,
@@ -471,10 +471,10 @@ export default function FloatingEchoAgent() {
         {messages.length === 0 ? (
           <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 36 }}>
             <Text style={[font.bodySemibold, { color: colors.textSecondary, textAlign: 'center' }]}>
-              {ttx("Echo can work inside the app now.")}
+              {ttx("The assistant can work inside the app now.")}
             </Text>
             <Text style={[font.body, { color: colors.textMuted, textAlign: 'center', marginTop: 6, maxWidth: 280 }]}>
-              {ttx("Ask it to create notes, update habits, log expenses, search local progress, navigate, or draft an Echo.")}
+              {ttx("Ask it to create notes, update habits, log expenses, search local progress, navigate, or draft a post.")}
             </Text>
           </View>
         ) : (

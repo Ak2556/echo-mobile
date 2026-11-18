@@ -82,7 +82,7 @@ export function EdgeFeaturePanel({
 
   const onAskEcho = () => {
     if (!coachApp) {
-      if (prompt) showToast('Open Echo Chat and paste the coaching prompt', prompt.slice(0, 48));
+      if (prompt) showToast('Open Assistant chat and paste the coaching prompt', prompt.slice(0, 48));
       openEcho();
       return;
     }
@@ -97,7 +97,7 @@ export function EdgeFeaturePanel({
     { label: 'Note', a11y: 'Save a snapshot to Notes', Icon: NotePencil, onPress: saveSnapshot },
     { label: 'Share', a11y: 'Share progress', Icon: ShareNetwork, onPress: shareProgress },
     { label: 'Compare', a11y: 'Compare consistency', Icon: UsersThree, onPress: onCompare },
-    { label: 'Post', a11y: 'Post progress as an Echo', Icon: ArrowUpRight, onPress: publish },
+    { label: 'Post', a11y: 'Share progress as a post', Icon: ArrowUpRight, onPress: publish },
   ];
 
   return (
@@ -112,7 +112,7 @@ export function EdgeFeaturePanel({
         onPress={onAskEcho}
         haptic="medium"
         accessibilityRole="button"
-        accessibilityLabel={ttx("Ask Echo to coach you")}
+        accessibilityLabel={ttx("Ask AI to coach you")}
         disabled={loading}
       >
         <View style={{
@@ -126,7 +126,7 @@ export function EdgeFeaturePanel({
         }}>
           <ChatCircleText color={colors.bgPure} size={ICON_SIZE.sm} weight="fill" />
           <Text style={[font.bodyBold, { color: colors.bgPure, fontSize: 14.5, flex: 1 }]} numberOfLines={1}>
-            {loading ? `Reading your ${appName.toLowerCase()}…` : `Ask Echo about ${appName}`}
+            {loading ? `Reading your ${appName.toLowerCase()}…` : `Ask AI about ${appName}`}
           </Text>
           {loading ? <ActivityIndicator color={colors.bgPure} size="small" /> : <ArrowUpRight color={colors.bgPure} size={ICON_SIZE.sm} weight="bold" />}
         </View>
@@ -171,7 +171,7 @@ export function EdgeFeaturePanel({
               <View style={{ width: 34, height: 34, borderRadius: radius.md, backgroundColor: `${accent}22`, alignItems: 'center', justifyContent: 'center' }}>
                 <Waveform color={accent} size={18} weight="fill" />
               </View>
-              <Text style={[font.bodyBold, { color: colors.text, fontSize: 16, flex: 1 }]}>{ttx("Echo on your")} {appName.toLowerCase()}</Text>
+              <Text style={[font.bodyBold, { color: colors.text, fontSize: 16, flex: 1 }]}>{ttx("AI on your")} {appName.toLowerCase()}</Text>
               <Pressable onPress={() => setCoaching(null)} hitSlop={10}><X color={colors.textMuted} size={ICON_SIZE.md} weight="bold" /></Pressable>
             </View>
             <Text style={[font.body, { color: colors.textSecondary, fontSize: 15, lineHeight: 22 }]}>{coaching}</Text>

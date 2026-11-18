@@ -28,7 +28,7 @@ export function friendlyAuthError(message: string | null | undefined): string | 
     return 'That code has already been used or has expired. Request a new one.';
   }
   if (m.includes('network') || m.includes('fetch')) {
-    return 'Could not reach Echo. Check your connection and try again.';
+    return 'Could not reach EchoX. Check your connection and try again.';
   }
   if (m.includes('timed out') || m.includes('timeout')) {
     return 'That took too long. Check your connection and try again.';

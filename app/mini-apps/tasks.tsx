@@ -347,7 +347,7 @@ export default function TasksScreen() {
           appName="Tasks"
           accent={accent}
           headline={tt('Turn intent into next actions')}
-          caption={tt('Keep the next step visible, then share progress or ask Echo to break down blockers.')}
+          caption={tt('Keep the next step visible, then share progress or ask AI to break down blockers.')}
           metrics={[
             { label: tt('Open'), value: `${stats.open}` },
             { label: tt('Due today'), value: `${stats.dueToday}` },

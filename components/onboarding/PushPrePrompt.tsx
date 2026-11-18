@@ -62,7 +62,7 @@ export function PushPrePrompt({ visible, onAccept, onDecline }: PushPrePromptPro
                 maxWidth: 320,
               }}
             >
-              {ttx("Get today's question, new messages, and replies to your Echoes. Choose exactly which ones in Settings.")}
+              {ttx("Get today's question, new messages, and replies to your posts. Choose exactly which ones in Settings.")}
             </Text>
 
             {/* Wrapper View owns the accent fill; the Pressable stays bare so

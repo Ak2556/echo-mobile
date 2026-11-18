@@ -437,7 +437,7 @@ export default function CreatePostScreen() {
       if (isSupabaseRemote() && !remoteAuthorId) {
         Alert.alert(
           'Session expired',
-          'Please sign in again to publish your echo.',
+          'Please sign in again to publish your post.',
           [
             { text: 'Cancel', style: 'cancel' },
             { text: 'Sign In', onPress: () => router.replace('/auth/login') },
@@ -608,7 +608,7 @@ export default function CreatePostScreen() {
         is_quote: !!quotedId,
         is_co_echo: !!(coAuthor && coAuthorResponse.trim()),
       });
-      const previewTitle = publishedEcho.editorialTitle ?? publishedEcho.prompt ?? 'Your echo is live.';
+      const previewTitle = publishedEcho.editorialTitle ?? publishedEcho.prompt ?? 'Your post is live.';
       setPublishedEchoPreview({ title: previewTitle });
       if (ceremonyTimer.current) clearTimeout(ceremonyTimer.current);
       ceremonyTimer.current = setTimeout(async () => {
@@ -678,7 +678,7 @@ export default function CreatePostScreen() {
               <CheckCircle color={colors.success} size={38} weight="fill" />
             </View>
             <Text style={{ color: ON_STATUS, fontSize: 26, fontWeight: '800', letterSpacing: 0, marginBottom: 10, textAlign: 'center' }}>
-              {ttx("Echo sent.")}
+              {ttx("Post sent.")}
             </Text>
             <Text style={{ color: 'rgba(255,255,255,0.55)', fontSize: 15, textAlign: 'center', lineHeight: 22 }} numberOfLines={2}>
               {publishedEchoPreview?.title}

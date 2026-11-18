@@ -53,7 +53,7 @@ export const PROFILE_SECTIONS = ['echoes', 'photos', 'flows', 'reechoed'] as con
 export type ProfileSection = (typeof PROFILE_SECTIONS)[number];
 
 const SECTION_LABELS: Record<ProfileSection, string> = {
-  echoes: 'Echoes',
+  echoes: 'Posts',
   photos: 'Photos',
   flows: 'Reverb',
   reechoed: 'Reechoed',
@@ -252,9 +252,9 @@ function ProfileHeader({ user, echoeCount, following, requested, blocked, muted,
         ) : null}
 
         <View className="flex-row gap-8 mb-4">
-          <View style={{ alignItems: "center" }} accessible accessibilityLabel={countLabel(echoeCount, ttx('Echo'), ttx('Echoes'))}>
+          <View style={{ alignItems: "center" }} accessible accessibilityLabel={countLabel(echoeCount, ttx('Post'), ttx('Posts'))}>
             <Text style={{ color: colors.text, fontWeight: '700', fontSize: 18 }}>{echoeCount}</Text>
-            <Text style={{ color: colors.textMuted, fontSize: fontSizes.meta }}>{ttx("Echoes")}</Text>
+            <Text style={{ color: colors.textMuted, fontSize: fontSizes.meta }}>{ttx("Posts")}</Text>
           </View>
           <AnimatedPressable onPress={() => router.push({ pathname: '/followers', params: { userId: user.id, tab: 'followers' } })} style={{ alignItems: "center" }} scaleValue={0.92} haptic="light" accessibilityRole="button" accessibilityLabel={countLabel(user.followerCount, ttx('follower'), ttx('followers'))}>
             <Text style={{ color: colors.text, fontWeight: '700', fontSize: 18 }}>{user.followerCount}</Text>
@@ -472,14 +472,14 @@ export default function UserProfileScreen() {
                   <EmptyState
                     icon={<Lock color={colors.accent} size={ICON_SIZE.xl} weight="duotone" />}
                     title={ttx("This account is private")}
-                    subtitle={remoteRequested ? ttx("Your request is waiting for them to answer.") : ttx("Ask to follow to see their echoes.")}
+                    subtitle={remoteRequested ? ttx("Your request is waiting for them to answer.") : ttx("Ask to follow to see their posts.")}
                   />
                 </View>
               ) : listData.length === 0 ? (
                 <View style={{ paddingTop: 56 }}>
                   <EmptyState
                     icon={<Images color={colors.accent} size={ICON_SIZE.xl} weight="duotone" />}
-                    title={ttx("No echoes yet")}
+                    title={ttx("No posts yet")}
                     subtitle={ttx("When they publish, you’ll see it here.")}
                   />
                 </View>
@@ -593,7 +593,7 @@ export default function UserProfileScreen() {
               <View style={{ paddingTop: 56 }}>
                 <EmptyState
                   icon={<Images color={colors.accent} size={ICON_SIZE.xl} weight="duotone" />}
-                  title={ttx("No echoes yet")}
+                  title={ttx("No posts yet")}
                   subtitle={ttx("When they publish, you’ll see it here.")}
                 />
               </View>

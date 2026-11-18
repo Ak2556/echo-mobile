@@ -100,7 +100,7 @@ export default function RemixScreen() {
 
   useEffect(() => {
     if (snapshotQuery.isError) {
-      Alert.alert('Could not load conversation', 'This Echo cannot accept a new perspective right now.');
+      Alert.alert('Could not load conversation', 'This post cannot accept a new perspective right now.');
     }
   }, [snapshotQuery.isError]);
 
@@ -127,7 +127,7 @@ export default function RemixScreen() {
       ) : hasError ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
           <Text style={{ color: DARK.text, fontSize: 18, fontWeight: '700', textAlign: 'center' }}>
-            {ttx("Couldn't load this Echo.")}
+            {ttx("Couldn't load this post.")}
           </Text>
           <Pressable
             onPress={() => router.back()}
@@ -153,10 +153,10 @@ export default function RemixScreen() {
                   </View>
                   <Text style={styles.heroEyebrow}>{ttx("WATCH THIS THOUGHT EVOLVE")}</Text>
                   <Text style={styles.heroTitle} numberOfLines={2}>
-                    {ttx("Add perspective to @")}{parentAuthor}{ttx("'s Echo")}
+                    {ttx("Add perspective to @")}{parentAuthor}{ttx("'s post")}
                   </Text>
                   <Text style={styles.heroSub}>
-                    {ttx("Choose how you're responding, then continue the thought. Your Echo becomes part of the Evolution.")}
+                    {ttx("Choose how you're responding, then continue the thought. Your post becomes part of the Evolution.")}
                   </Text>
                   {parentRemixCount > 0 && (
                     <View style={styles.heroChip}>
@@ -270,7 +270,7 @@ export default function RemixScreen() {
             {snapshot.length === 0 && (
               <View style={styles.emptyState}>
                 <Text style={{ color: DARK.soft, lineHeight: 20 }}>
-                  {ttx("This Echo was published before conversation history was saved. You can still ask a fresh follow-up about it.")}
+                  {ttx("This post was published before conversation history was saved. You can still ask a fresh follow-up about it.")}
                 </Text>
               </View>
             )}

@@ -408,7 +408,7 @@ export default function VoiceMemoApp() {
           { label: 'Minutes', value: `${Math.round(memos.reduce((sum, memo) => sum + memo.duration, 0) / 60)}` },
           { label: 'Latest', value: memos[0] ? formatMemoTime(memos[0].duration) : '0:00' },
         ]}
-        prompt="Help me turn my latest voice memo into a clear note, next action, or Echo draft."
+        prompt="Help me turn my latest voice memo into a clear note, next action, or post draft."
         shareText={`Voice memo progress: ${memos.length} recordings saved, ${formatMemoTime(memos.reduce((sum, memo) => sum + memo.duration, 0))} captured.`}
         publishTitle="Voice memo progress"
         publishBody={`I captured ${memos.length} voice memos totaling ${formatMemoTime(memos.reduce((sum, memo) => sum + memo.duration, 0))}.`}

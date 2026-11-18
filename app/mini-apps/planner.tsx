@@ -167,7 +167,7 @@ export default function PlannerScreen() {
         appName="Planner"
         accent={accent}
         headline={ttx("Make the day easier to execute")}
-        caption={ttx("Split the day into simple blocks, then ask Echo to rebalance or summarize progress.")}
+        caption={ttx("Split the day into simple blocks, then ask AI to rebalance or summarize progress.")}
         metrics={[
           { label: 'Today', value: `${stats.total}` },
           { label: 'Open', value: `${stats.open}` },

@@ -64,7 +64,7 @@ async function generateEmbedding(text: string, model: string, dims: number | nul
       "Content-Type": "application/json",
       Authorization: `Bearer ${OPENROUTER_API_KEY}`,
       "HTTP-Referer": "https://github.com/Ak2556/echo-mobile",
-      "X-Title": "Echo Embeddings Backfill",
+      "X-Title": "EchoX Embeddings Backfill",
     },
     body: JSON.stringify(body),
   });

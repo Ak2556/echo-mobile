@@ -28,7 +28,10 @@ describe('personalized nudges are on by default', () => {
   it('the privacy policy says so and says how to turn it off', () => {
     const p = src('constants/legal/privacyPolicy.ts');
     expect(p).toMatch(/\*\*Notification timing\*\*[^\n]*on by default[^\n]*Settings → Privacy → Personalized Notifications/);
-    expect(p).toMatch(/PRIVACY_VERSION = '3\.3'/);
+    // The statement arrived in 3.3; a later bump keeps it, so assert "at least" rather than the exact number.
+    const v = /PRIVACY_VERSION = '(\d+)\.(\d+)'/.exec(p);
+    expect(v).not.toBeNull();
+    expect(Number(v![1]) * 100 + Number(v![2])).toBeGreaterThanOrEqual(303);
   });
 
   it('new sign-ups get it: the wizard sends it with the date of birth, so the minors trigger can see an adult', () => {

@@ -101,7 +101,7 @@ export function DateOfBirthGate() {
             {ttx('When were you born?')}
           </Text>
           <Text style={{ color: colors.textSecondary, fontSize: 15, lineHeight: 22, textAlign: 'center', marginTop: 12 }}>
-            {ttx(`Echo is for people aged ${MINIMUM_AGE} and over, and we have to ask everyone once. It is never shown on your profile and no other user can see it.`)}
+            {ttx(`EchoX is for people aged ${MINIMUM_AGE} and over, and we have to ask everyone once. It is never shown on your profile and no other user can see it.`)}
           </Text>
 
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 28 }}>
@@ -139,7 +139,7 @@ export function DateOfBirthGate() {
           </View>
 
           <Text style={{ color: colors.textMuted, fontSize: 12.5, lineHeight: 18, textAlign: 'center', marginTop: 18 }}>
-            {ttx('Your date of birth also lets Echo tailor your feed to what you follow and the interests you picked.')}
+            {ttx('Your date of birth also lets EchoX tailor your feed to what you follow and the interests you picked.')}
           </Text>
         </View>
       </SafeAreaView>

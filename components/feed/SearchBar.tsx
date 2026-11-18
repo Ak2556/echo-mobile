@@ -12,7 +12,7 @@ interface SearchBarProps {
   placeholder?: string;
 }
 
-export function SearchBar({ value, onChangeText, placeholder = 'Search echoes...' }: SearchBarProps) {
+export function SearchBar({ value, onChangeText, placeholder = 'Search posts...' }: SearchBarProps) {
   const { colors, reduceAnimations } = useTheme();
   const focused = useSharedValue(0);
 

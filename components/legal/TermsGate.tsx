@@ -89,7 +89,7 @@ export function TermsGate() {
             {ttx('Before you continue')}
           </Text>
           <Text style={[font.body, { color: colors.textSecondary, fontSize: 16, lineHeight: 24, marginBottom: 24 }]}>
-            {ttx('Echo is for people aged 18 and over. Please read and agree to our Terms of Service and Privacy Policy to keep using Echo.')}
+            {ttx('EchoX is for people aged 18 and over. Please read and agree to our Terms of Service and Privacy Policy to keep using EchoX.')}
           </Text>
 
           <LinkRow label={ttx('Read the Terms of Service')} url={`${PUBLIC_WEB_ORIGIN}/terms`} />

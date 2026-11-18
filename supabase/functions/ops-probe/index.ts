@@ -56,7 +56,7 @@ const PROBE_SECRET = Deno.env.get("OPS_PROBE_SECRET") ?? "";
 // Unset, the probe still pushes; it just has one channel instead of two.
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
 const ALERT_TO = alertRecipients(Deno.env.get("OPS_ALERT_EMAIL"));
-const ALERT_FROM = Deno.env.get("OPS_ALERT_FROM") || "Echo ops <alerts@downloadecho.com>";
+const ALERT_FROM = Deno.env.get("OPS_ALERT_FROM") || "EchoX ops <alerts@downloadecho.com>";
 
 const CORS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -123,7 +123,7 @@ async function alertModerators(supabase: any, failures: CheckResult[]): Promise<
   const body = alertBody(failures);
   const payload = list.map((to: string) => ({
     to,
-    title: "Echo probe failed",
+    title: "EchoX probe failed",
     body,
     sound: "default",
     priority: "high",
