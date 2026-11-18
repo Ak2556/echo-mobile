@@ -143,6 +143,21 @@ function writeHeaders() {
     '  X-Frame-Options: SAMEORIGIN',
     '  Referrer-Policy: strict-origin-when-cross-origin',
     '',
+    // The landing page only. The rest of the domain is the web app, whose Google sign-in popup
+    // needs window.opener, so the opener policy and the tighter permissions stay off it.
+    // The page carries its own Content-Security-Policy in a <meta> tag.
+    '/',
+    '  Permissions-Policy: camera=(), geolocation=(), payment=(), usb=(), microphone=(self)',
+    '  Cross-Origin-Opener-Policy: same-origin',
+    '',
+    '/download/*',
+    '  Permissions-Policy: camera=(), geolocation=(), payment=(), usb=(), microphone=(self)',
+    '  Cross-Origin-Opener-Policy: same-origin',
+    '',
+    // Screenshots and the film are versioned by name (-v3, -v2), so they can be cached hard.
+    '/download/media/*',
+    '  Cache-Control: public, max-age=2592000',
+    '',
   ].join('\n');
   writeFileSync(join(repoRoot, 'public', '_headers'), body);
   console.log('prepare-web-assets: wrote _headers');

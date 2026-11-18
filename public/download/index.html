@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://echo-mobile.at3236129.workers.dev; worker-src 'self' blob:; form-action 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; upgrade-insecure-requests">
 <title>EchoX — one good question a day, answered out loud</title>
 <meta name="description" content="EchoX is a calm social app in Hindi and English. Everyone gets the same question each day: answer it out loud, read how everyone answered, and then the feed ends. Free on Android.">
 <link rel="canonical" href="https://downloadecho.com/">
@@ -128,13 +129,13 @@
 
   var S = {
     en: { h1: ["One good question a day.", "Answer it out loud."],
-          tag: "EchoX is a calm social app in Hindi and English. Everyone gets the same question. You answer it by voice, read how everyone else answered, and then the feed ends.",
+          tag: "Everyone gets the same one. Answer it out loud in Hindi or English, read how everyone else answered, and then the feed ends.",
           scope: "Hindi and English, fully. More languages in beta.",
           beta: "Help us test EchoX for 14 days.",
           label: "Hold to speak", hint: "Hold, say one sentence, let go." },
     /* HI: native review needed */
     hi: { h1: ["रोज़ एक अच्छा सवाल।", "बोलकर जवाब दीजिए।"],
-          tag: "EchoX हिंदी और English में एक शांत सोशल ऐप है। सबको एक ही सवाल मिलता है। आप बोलकर जवाब देते हैं, बाकी सबके जवाब पढ़ते हैं, और फिर फ़ीड ख़त्म हो जाती है।",
+          tag: "सबको एक ही सवाल मिलता है। हिंदी या English में बोलकर जवाब दीजिए, बाकी सबके जवाब पढ़िए, और फिर फ़ीड ख़त्म।",
           scope: "हिंदी और English, पूरी तरह। और भाषाएँ बीटा में।",
           beta: "14 दिन EchoX टेस्ट करने में मदद कीजिए।",
           label: "बोलने के लिए दबाए रखें", hint: "दबाए रखें, एक वाक्य बोलें, छोड़ दें।" },
@@ -1987,17 +1988,87 @@
 .faq summary::after { content: "+"; color: var(--accent); font-family: inherit; transition: transform .2s var(--ease); }
 .faq details[open] summary::after { transform: rotate(45deg); }
 .faq details p { margin: .6rem 0 0; color: var(--ink-soft); line-height: 1.55; max-width: 60ch; }
+
+/* ── A day, painted ──────────────────────────────────────────────────────────────────────────
+   The page tells one day: the question at dawn, answers through the afternoon, the download at
+   night. So the ground is that day's sky, one gradient over the whole document. Sections stop
+   painting their own ground (and the seams that faked joins between them), so it reads as one
+   continuous sky. Only hue moves; lightness stays in a narrow band per theme, so text contrast is
+   the same everywhere. Static: no scroll handler, nothing repaints while scrolling. */
+:root {
+  --sky-0: #2A1F2C; --sky-1: #1D1B2B; --sky-2: #121C27; --sky-3: #0E1A1C;
+  --sky-4: #111710; --sky-5: #1D1711; --sky-6: #22172A; --sky-7: #0D0F1E;
+}
+:root[data-theme="light"] {
+  --sky-0: #F7E3D1; --sky-1: #F4EBDD; --sky-2: #EDF0E3; --sky-3: #E4EDEF;
+  --sky-4: #EDEEE4; --sky-5: #F5E6CF; --sky-6: #F0E1E3; --sky-7: #E6E0EC;
+}
+body {
+  background: linear-gradient(180deg, var(--sky-0) 0%, var(--sky-1) 9%, var(--sky-2) 22%, var(--sky-3) 44%,
+    var(--sky-4) 63%, var(--sky-5) 75%, var(--sky-6) 87%, var(--sky-7) 100%);
+}
+#top, #how, #origin, #problem, #build, #tour, #instead, #control, #insight, #faq, #close, .bleed { background: transparent; }
+.stage.light::before, .stage.light::after, .morph.light::before, .morph.light::after,
+.bleed::before, .bleed::after { display: none; }
+
+/* ── One device frame for every screen on the page ───────────────────────────────────────── */
+.how-shot img, .get-phone img, .control-phones img {
+  border: 6px solid #0B0C10; border-radius: 30px; background: #0B0C10;
+  box-shadow: 0 0 0 1px rgba(150,150,160,.28), 0 26px 60px -18px var(--shadow);
+}
+.gal-phone .frame { background: #0B0C10; padding: 6px; border-radius: 34px; border: 0;
+  box-shadow: 0 0 0 1px rgba(150,150,160,.28), 0 30px 80px -20px var(--shadow); }
+.gal-phone img { border-radius: 28px; }
+
+/* ── How a day works ─────────────────────────────────────────────────────────────────────── */
+#how h2 { max-width: 22ch; }
+.how { list-style: none; margin: 2.4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: clamp(1.4rem, 3vw, 2.6rem); counter-reset: step; }
+.how li { counter-increment: step; }
+.how-shot { margin: 0 0 1.2rem; }
+.how-shot img { display: block; width: 100%; max-width: 230px; height: auto; aspect-ratio: 420 / 912; object-fit: cover; margin: 0 auto; }
+.how h3 { display: flex; align-items: center; gap: .6rem; }
+.how h3::before { content: counter(step); flex: none; display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem;
+  border-radius: 50%; border: 1px solid var(--accent); color: var(--accent); font: 600 .8rem/1 Inter, system-ui, sans-serif; }
+.how p { margin-top: .45rem; color: var(--ink-soft); max-width: 34ch; }
+@media (max-width: 760px) {
+  .how { grid-template-columns: 1fr; }
+  .how li { display: grid; grid-template-columns: 112px 1fr; grid-template-rows: auto 1fr; gap: .2rem 1rem; align-items: start; }
+  .how-shot { grid-row: span 2; margin: 0; }
+  .how-shot img { border-width: 4px; border-radius: 20px; }
+}
+
+/* ── Today's question keeps its space while it loads ─────────────────────────────────────── */
+.hero .dq[data-pending] { visibility: hidden; }
+.hero .dq blockquote { min-height: calc(3 * 1.22em); }
+
+/* ── Landmarks and contrast ──────────────────────────────────────────────────────────────── */
+.skip { position: absolute; left: 1rem; top: -3rem; z-index: 100; padding: .6rem 1rem; border-radius: 10px;
+  background: var(--accent); color: var(--on-accent, #fff); text-decoration: none; font-weight: 600; }
+.skip:focus { top: 1rem; }
+.cue span { color: var(--ink-soft); }
+.hero .tag { color: var(--ink-soft); }
+/* The end of the feed: the app's own words, shown as words, not dressed up as a screenshot. */
+.how-end { display: grid; justify-items: center; }
+.how-end-card { width: 100%; max-width: 230px; aspect-ratio: 420 / 912; box-sizing: border-box; display: grid; align-content: center;
+  justify-items: center; gap: .7rem; padding: 1.6rem 1.2rem; border-radius: 30px; border: 1px dashed var(--line);
+  background: color-mix(in srgb, var(--surface) 55%, transparent); text-align: center; }
+.how-end-rule { width: 2.2rem; height: 3px; border-radius: 3px; background: var(--accent); }
+.how-end-h { font-family: Fraunces, ui-serif, Georgia, serif; font-size: var(--step-1); color: var(--ink); }
+.how-end-p { color: var(--ink-soft); font-size: var(--step--1); line-height: 1.5; }
+.how-end figcaption { margin-top: .6rem; font-size: var(--step--2); color: var(--ink-soft); text-align: center; max-width: 230px; }
+@media (max-width: 760px) { .how-end-card { max-width: 112px; padding: .8rem .5rem; border-radius: 20px; } .how-end-h { font-size: .9rem; } .how-end-p, .how-end figcaption { display: none; } }
 </style>
 
+<a class="skip" href="#main">Skip to content</a>
 <div class="spine" aria-hidden="true"><i id="spine"></i></div>
 
 <header class="topbar">
   <a class="brand" href="#top"><img class="brand-mark" src="/download/media/65b05dc0.webp" width="256" height="256" alt="" aria-hidden="true" decoding="async">EchoX</a>
   <nav id="topnav">
+    <a href="#how">How it works</a>
     <a href="#origin">Why</a>
-    <a href="#build">Language</a>
     <a href="#tour">A day</a>
-    <a href="#instead">Calm</a>
     <a href="#control">Privacy</a>
     <a href="#faq">Questions</a>
     <a href="#close">Get it</a>
@@ -2011,16 +2082,17 @@
   <a class="cta" href="https://echo-mobile.at3236129.workers.dev/media/echo-media/downloads/echox-latest.apk" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>Download APK</a>
 </header>
 
+<main id="main">
 <header class="hero dark" id="top">
   <div class="hero-in">
     <img src="/download/media/65b05dc0.webp" class="mark" width="256" height="256" alt="EchoX" loading="eager" decoding="async">
     <h1 id="heroH1">One good question a day.<br>Answer it out loud.</h1>
     <!-- HI: native review needed -->
-    <p class="tag" id="heroTag">EchoX is a calm social app in Hindi and English. Everyone gets the same question. You answer it by voice, read how everyone else answered, and then the feed ends.</p>
+    <p class="tag" id="heroTag">Everyone gets the same one. Answer it out loud in Hindi or English, read how everyone else answered, and then the feed ends.</p>
 
     <!-- Today's real question, filled from the worker, then the mic that answers it: the hero is the
          morning moment itself. No .rv on the figure: .dq[data-in] does its own reveal. -->
-    <figure class="dq" id="dq" hidden>
+    <figure class="dq" id="dq" data-pending>
       <blockquote id="dqText"></blockquote>
       <figcaption>Today&rsquo;s question &middot; everyone on EchoX was asked this</figcaption>
     </figure>
@@ -2096,15 +2168,40 @@
       <!-- HI: native review needed -->
       <a class="beta-link" id="heroBeta" href="mailto:support@downloadecho.com?subject=EchoX%20beta%20tester">Help us test EchoX for 14 days.</a>
     </div>
-    <!-- The same day on both phones. Real screens from the current build, not mock-ups. -->
-    <div class="hero-phones">
-      <figure class="hp hp-ios"><img src="/download/media/shot-daily-ios-v2.webp" width="420" height="912" alt="Today's question in EchoX on an iPhone" loading="eager" decoding="async"><figcaption>iPhone</figcaption></figure>
-      <figure class="hp hp-and"><img src="/download/media/shot-home-android-v2.webp" width="420" height="912" alt="The EchoX home screen on an Android phone" loading="eager" decoding="async"><figcaption>Android</figcaption></figure>
-    </div>
   </div>
   <div class="cue" aria-hidden="true"><span>Scroll</span><i></i></div>
 </header>
 
+
+<section class="stage" id="how" aria-labelledby="howH">
+  <div class="wrap">
+    <h2 id="howH">How a day on EchoX works</h2>
+    <ol class="how">
+      <li>
+        <figure class="how-shot"><img src="/download/media/shot-home-android-v3.webp" width="420" height="912" alt="EchoX home on Android, with today's Daily Spark at the top" loading="lazy" decoding="async"></figure>
+        <h3>One question in the morning</h3>
+        <p>It waits at the top of your home screen. Everyone on EchoX gets the same one.</p>
+      </li>
+      <li>
+        <figure class="how-shot"><img src="/download/media/shot-daily-ios-v3.webp" width="420" height="912" alt="Today's question and the answer box with its voice button, on an iPhone" loading="lazy" decoding="async"></figure>
+        <h3>Answer it out loud</h3>
+        <p>Hold the button and talk, in Hindi, English or both. Typing works too.</p>
+      </li>
+      <li>
+        <figure class="how-shot how-end">
+          <div class="how-end-card">
+            <span class="how-end-rule" aria-hidden="true"></span>
+            <p class="how-end-h">You&rsquo;re all caught up</p>
+            <p class="how-end-p">That is everything for now. There is nothing hiding below.</p>
+          </div>
+          <figcaption>The end of the feed, word for word as the app shows it.</figcaption>
+        </figure>
+        <h3>Read everyone else&rsquo;s, then stop</h3>
+        <p>Answering opens how everyone else answered. Then the feed ends, and you put the phone down.</p>
+      </li>
+    </ol>
+  </div>
+</section>
 
 <section class="stage dark origin unsent" id="origin" aria-labelledby="unsentH">
   <div class="wrap">
@@ -2261,10 +2358,10 @@
     <div class="gallery">
       <div class="gal-phone">
         <div class="frame">
-          <img src="/download/media/shot-daily-android-v2.webp" class="on" width="420" height="912" alt="Today's question in EchoX, on Android" loading="lazy" decoding="async" data-shot>
-          <img src="/download/media/shot-home-ios-v2.webp" width="420" height="912" alt="The EchoX home feed, on iPhone" loading="lazy" decoding="async" data-shot>
-          <img src="/download/media/shot-assistant-android-v2.webp" width="420" height="912" alt="The EchoX assistant with Ask and Do, on Android" loading="lazy" decoding="async" data-shot>
-          <img src="/download/media/shot-tools-ios-v2.webp" width="420" height="912" alt="EchoX Tools, on iPhone" loading="lazy" decoding="async" data-shot>
+          <img src="/download/media/shot-daily-android-v3.webp" class="on" width="420" height="912" alt="Today's question in EchoX, on Android" loading="lazy" decoding="async" data-shot>
+          <img src="/download/media/shot-home-ios-v3.webp" width="420" height="912" alt="The EchoX home feed, on iPhone" loading="lazy" decoding="async" data-shot>
+          <img src="/download/media/shot-assistant-android-v3.webp" width="420" height="912" alt="The EchoX assistant with Ask and Do, on Android" loading="lazy" decoding="async" data-shot>
+          <img src="/download/media/shot-tools-ios-v3.webp" width="420" height="912" alt="EchoX Tools, on iPhone" loading="lazy" decoding="async" data-shot>
         </div>
       </div>
       <div class="gal-copy">
@@ -2342,8 +2439,8 @@
     switch, and the switches live on one screen. This is that screen, on both phones.</p>
     <div class="control rv d2">
       <div class="control-phones">
-        <figure><img src="/download/media/shot-privacy-ios-v2.webp" width="420" height="912" alt="EchoX privacy settings on an iPhone" loading="lazy" decoding="async"><figcaption>iPhone</figcaption></figure>
-        <figure><img src="/download/media/shot-privacy-android-v2.webp" width="420" height="912" alt="EchoX privacy settings on an Android phone" loading="lazy" decoding="async"><figcaption>Android</figcaption></figure>
+        <figure><img src="/download/media/shot-privacy-ios-v3.webp" width="420" height="912" alt="EchoX privacy settings on an iPhone" loading="lazy" decoding="async"><figcaption>iPhone</figcaption></figure>
+        <figure><img src="/download/media/shot-privacy-android-v3.webp" width="420" height="912" alt="EchoX privacy settings on an Android phone" loading="lazy" decoding="async"><figcaption>Android</figcaption></figure>
       </div>
       <ul class="control-list">
         <li><b>Last active and the online dot</b> are shown only to people you follow back, and both turn off.</li>
@@ -2457,8 +2554,8 @@
     for the same reason hers went unsent. That one. Start there.</p>
     <div class="dl rv d2">
       <div class="get">
-        <figure class="get-phone"><img src="/download/media/shot-home-android-v2.webp" width="420" height="912" alt="EchoX on Android" loading="lazy" decoding="async"><figcaption>Android &middot; available now</figcaption></figure>
-        <figure class="get-phone get-soon"><img src="/download/media/shot-home-ios-v2.webp" width="420" height="912" alt="EchoX on iPhone" loading="lazy" decoding="async"><figcaption>iPhone &middot; coming soon</figcaption></figure>
+        <figure class="get-phone"><img src="/download/media/shot-home-android-v3.webp" width="420" height="912" alt="EchoX on Android" loading="lazy" decoding="async"><figcaption>Android &middot; available now</figcaption></figure>
+        <figure class="get-phone get-soon"><img src="/download/media/shot-home-ios-v3.webp" width="420" height="912" alt="EchoX on iPhone" loading="lazy" decoding="async"><figcaption>iPhone &middot; coming soon</figcaption></figure>
       </div>
       <a class="dl-btn" href="https://echo-mobile.at3236129.workers.dev/media/echo-media/downloads/echox-latest.apk" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>Download for Android</a>
       <p class="dl-meta">EchoX.apk &middot; about 173 MB &middot; free &middot; always the current build</p>
@@ -2496,6 +2593,8 @@
     </div>
   </div>
 </footer>
+
+</main>
 
 <div class="stage colophon dark">
   <div class="colo-grid">
@@ -2879,12 +2978,12 @@
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (j) {
       var q = j && typeof j.question === 'string' ? j.question.trim() : '';
-      if (!q) return;
+      if (!q) { fig.hidden = true; return; }
       out.textContent = q;          // textContent, never innerHTML: this string
-      fig.hidden = false;            // comes from the database.
+      fig.removeAttribute('data-pending');   // comes from the database.
       fig.setAttribute('data-in', '');
     })
-    .catch(function () { /* copy already says it */ });
+    .catch(function () { fig.hidden = true; /* the headline already says it */ });
 })();
 
 /* The hero microphone.
