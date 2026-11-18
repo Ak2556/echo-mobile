@@ -41,6 +41,8 @@ import { StreakXPBadge } from '../../components/feed/StreakXPBadge';
 import { RankCard } from '../../components/ranks/RankCard';
 import { useResponsiveLayout } from '../../lib/ui/responsive';
 import { isSupabaseRemote } from '../../lib/core/remoteConfig';
+import { profileLoadState } from '../../lib/social/profileLoadState';
+import { ErrorState, classifyError } from '../../components/common/ErrorState';
 import { getSessionUserId } from '../../lib/supabaseEchoApi';
 
 const COMPACT_TEXT_SCALE = 1.15;
@@ -127,7 +129,15 @@ export default function ProfileScreen() {
   const displayLabel = displayName || username || 'User';
   const handle = username || 'user';
   const resolvedProfileUserId = profileUserId || userId;
-  const { data: remoteBundle, refetch: refetchRemoteProfile } = useRemoteProfileBundle(resolvedProfileUserId);
+  const {
+    data: remoteBundle,
+    refetch: refetchRemoteProfile,
+    isError: profileFailed,
+    error: profileError,
+  } = useRemoteProfileBundle(resolvedProfileUserId);
+  // Zeros only once the server has said zero: see lib/social/profileLoadState.
+  const loadState = profileLoadState(isSupabaseRemote(), remoteBundle, profileFailed);
+  const statsReady = loadState === 'ready';
 
   // Voice can move this list a page at a time; see lib/voice/useVoiceScrollTarget.
   const voiceList = useVoiceScrollTarget();
@@ -272,9 +282,9 @@ export default function ProfileScreen() {
             ) : null}
             
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 28, gap: 32 }}>
-              <StatButton value={profileEchoes.length} label={ttx('Posts')} colors={colors} font={font} />
-              <StatButton value={followerCount} label={ttx('Followers')} colors={colors} font={font} onPress={() => openFollowers('followers')} />
-              <StatButton value={followingCount} label={ttx('Following')} colors={colors} font={font} onPress={() => openFollowers('following')} />
+              <StatButton value={statsReady ? profileEchoes.length : null} label={ttx('Posts')} colors={colors} font={font} />
+              <StatButton value={statsReady ? followerCount : null} label={ttx('Followers')} colors={colors} font={font} onPress={() => openFollowers('followers')} />
+              <StatButton value={statsReady ? followingCount : null} label={ttx('Following')} colors={colors} font={font} onPress={() => openFollowers('following')} />
             </View>
             
             {/*
@@ -343,7 +353,13 @@ export default function ProfileScreen() {
 
         <View style={{ paddingBottom: layout.bottomChromePadding }}>
           {activeTab === 'posts' ? (
-            profileEchoes.length === 0 ? (
+            loadState === 'loading' ? (
+              <View style={{ paddingVertical: 60, alignItems: 'center' }}>
+                <ActivityIndicator color={colors.textMuted} />
+              </View>
+            ) : loadState === 'failed' ? (
+              <ErrorState kind={classifyError(profileError)} onRetry={() => { void refetchRemoteProfile(); }} />
+            ) : profileEchoes.length === 0 ? (
               <ProfileEmptyPosts
                 colors={colors}
                 radius={radius}
@@ -453,18 +469,20 @@ function StatButton({
   font,
   onPress,
 }: {
-  value: number;
+  /** null while the number is not known yet: shown as a dash, never as a made-up 0. */
+  value: number | null;
   label: string;
   colors: ProfileColors;
   font: ProfileFont;
   onPress?: () => void;
 }) {
+  const shown = value === null ? '\u2013' : formatCount(value);
   return (
     <Pressable
       disabled={!onPress}
       onPress={onPress}
       accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={`${label}: ${formatCount(value)}`}
+      accessibilityLabel={value === null ? `${label}: loading` : `${label}: ${shown}`}
       style={styles.statButton}
     >
       <Text
@@ -473,7 +491,7 @@ function StatButton({
         adjustsFontSizeToFit
         maxFontSizeMultiplier={COMPACT_TEXT_SCALE}
       >
-        {formatCount(value)}
+        {shown}
       </Text>
       <Text
         style={[font.bodySemibold, styles.statLabel, { color: colors.textMuted }]}
