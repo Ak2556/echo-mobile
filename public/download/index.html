@@ -2066,6 +2066,40 @@ body {
 .how-end-p { color: var(--ink-soft); font-size: var(--step--1); line-height: 1.5; }
 .how-end figcaption { margin-top: .6rem; font-size: var(--step--2); color: var(--ink-soft); text-align: center; max-width: 230px; }
 @media (max-width: 760px) { .how-end-card { max-width: 112px; padding: .8rem .5rem; border-radius: 20px; } .how-end-h { font-size: .9rem; } .how-end-p, .how-end figcaption { display: none; } }
+
+/* ── Sharp screens: real aspect ratio, no cropping ───────────────────────────────────────── */
+.how-shot img, .get-phone img, .control-phones img, .tour-screen img { aspect-ratio: auto; height: auto; object-fit: fill; }
+
+/* ── Every screen, explained ─────────────────────────────────────────────────────────────── */
+.tour { display: grid; gap: clamp(3rem, 7vw, 5.5rem); margin-top: 3rem; }
+.tour-row { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+.tour-row:nth-child(even) { grid-template-columns: minmax(0, 1fr) 300px; }
+.tour-row:nth-child(even) .tour-shot { order: 2; }
+.tour-shot { margin: 0; justify-self: center; width: 100%; max-width: 300px; }
+.tour-screen { position: relative; }
+.tour-screen img { display: block; width: 100%;
+  border: 6px solid #0B0C10; border-radius: 34px; background: #0B0C10;
+  box-shadow: 0 0 0 1px rgba(150,150,160,.28), 0 30px 70px -22px var(--shadow); }
+.tour-shot figcaption { margin-top: .7rem; text-align: center; font-size: var(--step--2); color: var(--ink-soft); }
+.callout { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%);
+  width: 1.65rem; height: 1.65rem; display: grid; place-items: center; border-radius: 50%;
+  background: #C9E27E; color: #11140B; font: 700 .78rem/1 Inter, system-ui, sans-serif;
+  box-shadow: 0 0 0 2px #0B0C10, 0 0 0 3.5px rgba(255,255,255,.85), 0 6px 14px rgba(0,0,0,.45); }
+.tour-copy h3 { font-size: var(--step-2); line-height: 1.1; }
+.tour-lead { margin-top: .6rem; color: var(--ink-soft); max-width: 42ch; }
+.tour-notes { list-style: none; counter-reset: note; margin: 1.4rem 0 0; padding: 0; display: grid; gap: .95rem; max-width: 46ch; }
+.tour-notes li { counter-increment: note; position: relative; padding-left: 2.4rem; color: var(--ink-soft); line-height: 1.5; }
+.tour-notes li::before { content: counter(note); position: absolute; left: 0; top: -.05rem; width: 1.65rem; height: 1.65rem;
+  display: grid; place-items: center; border-radius: 50%; background: #C9E27E; color: #11140B; font: 700 .78rem/1 Inter, system-ui, sans-serif;
+  box-shadow: inset 0 0 0 1px rgba(17,20,11,.35); }
+.tour-notes b { color: var(--ink); font-weight: 600; }
+@media (max-width: 899px) {
+  .tour-row, .tour-row:nth-child(even) { grid-template-columns: 1fr; gap: 1.6rem; }
+  .tour-row:nth-child(even) .tour-shot { order: 0; }
+  .tour-shot { max-width: 230px; }
+  .tour-screen img { border-width: 5px; border-radius: 28px; }
+  .callout { width: 1.45rem; height: 1.45rem; font-size: .7rem; }
+}
 </style>
 
 <a class="skip" href="#main">Skip to content</a>
@@ -2076,7 +2110,7 @@ body {
   <nav id="topnav">
     <a href="#how">How it works</a>
     <a href="#origin">Why</a>
-    <a href="#tour">A day</a>
+    <a href="#tour">Tour</a>
     <a href="#control">Privacy</a>
     <a href="#faq">Questions</a>
     <a href="#close">Get it</a>
@@ -2186,14 +2220,14 @@ body {
     <h2 id="howH">How a day on EchoX works</h2>
     <ol class="how">
       <li>
-        <figure class="how-shot"><img src="/download/media/shot-home-android-v3.webp" width="420" height="912" alt="EchoX home on Android, with today's Daily Spark at the top" loading="lazy" decoding="async"></figure>
+        <figure class="how-shot"><img src="/download/media/s4-home-android-640.webp" srcset="/download/media/s4-home-android-640.webp 640w, /download/media/s4-home-android-1080.webp 1080w" sizes="(min-width: 761px) 230px, 112px" width="1080" height="2363" alt="EchoX home on Android, with today's Daily Spark at the top" loading="lazy" decoding="async"></figure>
         <h3>One question in the morning</h3>
         <p>It waits at the top of your home screen. Everyone on EchoX gets the same one.</p>
       </li>
       <li>
-        <figure class="how-shot"><img src="/download/media/shot-daily-ios-v3.webp" width="420" height="912" alt="Today's question and the answer box with its voice button, on an iPhone" loading="lazy" decoding="async"></figure>
-        <h3>Answer it out loud</h3>
-        <p>Hold the button and talk, in Hindi, English or both. Typing works too.</p>
+        <figure class="how-shot"><img src="/download/media/s4-daily-ios-640.webp" srcset="/download/media/s4-daily-ios-640.webp 640w, /download/media/s4-daily-ios-1080.webp 1080w" sizes="(min-width: 761px) 230px, 112px" width="1080" height="2348" alt="Today's question and the answer box, on an iPhone" loading="lazy" decoding="async"></figure>
+        <h3>Answer in a sentence or two</h3>
+        <p>Hindi, English or both, up to 600 characters. Your keyboard&rsquo;s mic can write it for you.</p>
       </li>
       <li>
         <figure class="how-shot how-end">
@@ -2361,46 +2395,100 @@ body {
 </section>
 
 
-<section class="pin dark" id="tour" style="height:300vh">
-  <div class="pin-in">
-    <div class="gallery">
-      <div class="gal-phone">
-        <div class="frame">
-          <img src="/download/media/shot-daily-android-v3.webp" class="on" width="420" height="912" alt="Today's question in EchoX, on Android" loading="lazy" decoding="async" data-shot>
-          <img src="/download/media/shot-home-ios-v3.webp" width="420" height="912" alt="The EchoX home feed, on iPhone" loading="lazy" decoding="async" data-shot>
-          <img src="/download/media/shot-assistant-android-v3.webp" width="420" height="912" alt="The EchoX assistant with Ask and Do, on Android" loading="lazy" decoding="async" data-shot>
-          <img src="/download/media/shot-tools-ios-v3.webp" width="420" height="912" alt="EchoX Tools, on iPhone" loading="lazy" decoding="async" data-shot>
+<section class="stage" id="tour" aria-labelledby="tourH">
+  <div class="wrap">
+    <h2 id="tourH">Every screen, explained.</h2>
+    <p class="lead">Real screens from the current build, on an iPhone and an Android phone, signed in to
+    the founder&rsquo;s own account. The numbers on each screen match the notes beside it.</p>
+    <div class="tour">
+      <article class="tour-row">
+        <figure class="tour-shot">
+          <div class="tour-screen"><img src="/download/media/s4-home-ios-640.webp" srcset="/download/media/s4-home-ios-640.webp 640w, /download/media/s4-home-ios-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2348" alt="The EchoX home screen on an iPhone" loading="lazy" decoding="async"><span class="callout" style="--x:88%;--y:27.5%" aria-hidden="true">1</span><span class="callout" style="--x:60%;--y:36.5%" aria-hidden="true">2</span><span class="callout" style="--x:90%;--y:43.8%" aria-hidden="true">3</span><span class="callout" style="--x:75%;--y:80.5%" aria-hidden="true">4</span></div>
+          <figcaption>iPhone</figcaption>
+        </figure>
+        <div class="tour-copy">
+          <h3>Home</h3>
+          <p class="tour-lead">Where the day starts. Today&rsquo;s question sits above the feed, not inside it.</p>
+          <ol class="tour-notes"><li><b>Thought for today.</b> One line to start on. Close it with the &times; if you would rather not.</li><li><b>Daily Spark.</b> Today&rsquo;s question. Tap it to answer.</li><li><b>Four feeds.</b> For You, Trending, Following and Latest. You choose what you are reading.</li><li><b>The floating button.</b> Tap it for your tools. Hold it to talk to EchoX.</li></ol>
         </div>
-      </div>
-      <div class="gal-copy">
-        <div class="panels">
-          <div class="panel on" data-panel>
-            <p class="gal-when">Morning</p>
-            <h3>One question, the same for everyone</h3>
-            <p class="gal-scene">The kettle is on. Today&rsquo;s question is waiting. You hold the button and answer it in Hindi, in about the time it took to read it.</p>
-            <p>Everyone on EchoX gets the same one. <strong>You answer before you can read anyone else&rsquo;s</strong>, so nobody just agrees with the room.</p>
-          </div>
-          <div class="panel" data-panel>
-            <p class="gal-when">Evening</p>
-            <h3>See how everyone answered. Then it ends.</h3>
-            <p class="gal-scene">It is twenty to midnight. Your neighbour answered in Punjabi, someone in Kochi in English. You read both, reach the bottom, and put the phone down.</p>
-            <p>It greets you by name, in your language, and <strong>then it ends</strong>. Nobody designed this to keep you here.</p>
-          </div>
-          <div class="panel" data-panel>
-            <p class="gal-when">In between</p>
-            <h3>The part you were going to skip</h3>
-            <p class="gal-scene">You are walking back from the shop when you remember your mother’s tablets. You say it out loud. The reminder is set before you reach the gate.</p>
-            <p>Writing the caption, finding the message, setting the reminder. <strong>Say it once and it is handled</strong> &#8212; and you see every action before it happens.</p>
-          </div>
-          <div class="panel" data-panel>
-            <p class="gal-when">A quiet day</p>
-            <h3>Reasons to open it anyway</h3>
-            <p class="gal-scene">Nothing to say today. You log the ₹180 that went on vegetables, tick two habits, and close it.</p>
-            <p>Tasks, habits, notes, focus timers, money. Twelve, right there in the tab, so the app still earns its place on days you have nothing to say.</p>
-          </div>
+      </article>
+      <article class="tour-row">
+        <figure class="tour-shot">
+          <div class="tour-screen"><img src="/download/media/s4-daily-android-640.webp" srcset="/download/media/s4-daily-android-640.webp 640w, /download/media/s4-daily-android-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2363" alt="Today's question and the answer box on an Android phone" loading="lazy" decoding="async"><span class="callout" style="--x:62%;--y:17.1%" aria-hidden="true">1</span><span class="callout" style="--x:45%;--y:35.4%" aria-hidden="true">2</span><span class="callout" style="--x:64%;--y:55.2%" aria-hidden="true">3</span></div>
+          <figcaption>Android</figcaption>
+        </figure>
+        <div class="tour-copy">
+          <h3>Today&rsquo;s question</h3>
+          <p class="tour-lead">Everyone on EchoX gets the same question, every day.</p>
+          <ol class="tour-notes"><li><b>The question.</b> Dated, and the same for everyone. The speaker reads it out.</li><li><b>Your answer.</b> A sentence or two, up to 600 characters, then Submit.</li><li><b>Locked until you answer.</b> Everyone else&rsquo;s answers open only after you post yours, so nobody just agrees with the room.</li></ol>
         </div>
-        <div class="dots" data-dots aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
-      </div>
+      </article>
+      <article class="tour-row">
+        <figure class="tour-shot">
+          <div class="tour-screen"><img src="/download/media/s4-hindi-android-640.webp" srcset="/download/media/s4-hindi-android-640.webp 640w, /download/media/s4-hindi-android-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2363" alt="The EchoX home screen in Hindi on an Android phone" loading="lazy" decoding="async"><span class="callout" style="--x:88%;--y:15.8%" aria-hidden="true">1</span><span class="callout" style="--x:88%;--y:33.2%" aria-hidden="true">2</span><span class="callout" style="--x:62%;--y:41.2%" aria-hidden="true">3</span><span class="callout" style="--x:80%;--y:48.6%" aria-hidden="true">4</span></div>
+          <figcaption>Android, in Hindi</figcaption>
+        </figure>
+        <div class="tour-copy">
+          <h3>The whole app in Hindi</h3>
+          <p class="tour-lead">Settings &rsaquo; App Language switches the app itself, not just a few labels.</p>
+          <ol class="tour-notes"><li><b>Headings and greetings</b> change language. Your name stays as you wrote it.</li><li><b>What people write stays as they wrote it.</b> This line was written in English, so it reads in English.</li><li><b>Buttons and cards</b> change too: Daily Spark becomes दैनिक प्रेरणा.</li><li><b>Feed names and the tab bar</b> change too. Reverb keeps its name.</li></ol>
+        </div>
+      </article>
+      <article class="tour-row">
+        <figure class="tour-shot">
+          <div class="tour-screen"><img src="/download/media/s4-assistant-android-640.webp" srcset="/download/media/s4-assistant-android-640.webp 640w, /download/media/s4-assistant-android-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2363" alt="The EchoX assistant on an Android phone" loading="lazy" decoding="async"><span class="callout" style="--x:9%;--y:16.6%" aria-hidden="true">1</span><span class="callout" style="--x:80%;--y:30.6%" aria-hidden="true">2</span><span class="callout" style="--x:62%;--y:40.8%" aria-hidden="true">3</span><span class="callout" style="--x:67.5%;--y:81.4%" aria-hidden="true">4</span></div>
+          <figcaption>Android</figcaption>
+        </figure>
+        <div class="tour-copy">
+          <h3>The assistant</h3>
+          <p class="tour-lead">It starts from your day, not from a blank box.</p>
+          <ol class="tour-notes"><li><b>It knows where you are.</b> Here: one habit lined up, and an offer to plan the first block.</li><li><b>Starters.</b> One tap to plan the day or start a focus session.</li><li><b>Shortcuts</b> into your target, a draft post or your tools.</li><li><b>Ask or Do.</b> Ask only talks. Do can act for you, and still stops for your OK before it posts or changes anything.</li></ol>
+        </div>
+      </article>
+      <article class="tour-row">
+        <figure class="tour-shot">
+          <div class="tour-screen"><img src="/download/media/s4-tools-ios-640.webp" srcset="/download/media/s4-tools-ios-640.webp 640w, /download/media/s4-tools-ios-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2348" alt="EchoX Tools on an iPhone" loading="lazy" decoding="async"><span class="callout" style="--x:88%;--y:20.2%" aria-hidden="true">1</span><span class="callout" style="--x:60%;--y:28.3%" aria-hidden="true">2</span><span class="callout" style="--x:37%;--y:49.7%" aria-hidden="true">3</span></div>
+          <figcaption>iPhone</figcaption>
+        </figure>
+        <div class="tour-copy">
+          <h3>Tools</h3>
+          <p class="tour-lead">Reasons to open the app on a day you have nothing to say.</p>
+          <ol class="tour-notes"><li><b>Search</b> across tools, notes and habits.</li><li><b>Smart start.</b> A short path picked from the target you set, here deep focus.</li><li><b>Twelve tools.</b> Tasks, habits, fitness, notes, a focus timer, money and more.</li></ol>
+        </div>
+      </article>
+      <article class="tour-row">
+        <figure class="tour-shot">
+          <div class="tour-screen"><img src="/download/media/s4-float-ios-640.webp" srcset="/download/media/s4-float-ios-640.webp 640w, /download/media/s4-float-ios-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2348" alt="The floating tools panel open over the EchoX home screen on an iPhone" loading="lazy" decoding="async"><span class="callout" style="--x:45%;--y:32.4%" aria-hidden="true">1</span><span class="callout" style="--x:64%;--y:41.2%" aria-hidden="true">2</span><span class="callout" style="--x:34.5%;--y:50%" aria-hidden="true">3</span></div>
+          <figcaption>iPhone</figcaption>
+        </figure>
+        <div class="tour-copy">
+          <h3>Tools on top of anything</h3>
+          <p class="tour-lead">Tap the floating button and a panel opens over the screen you are on.</p>
+          <ol class="tour-notes"><li><b>Opens over the screen you are on.</b> Here, over Home. Close it and you are back where you were.</li><li><b>The assistant</b> is one tap away.</li><li><b>Float a tool:</b> a calculator, notes, a converter, bill split and more.</li></ol>
+        </div>
+      </article>
+      <article class="tour-row">
+        <figure class="tour-shot">
+          <div class="tour-screen"><img src="/download/media/s4-you-ios-640.webp" srcset="/download/media/s4-you-ios-640.webp 640w, /download/media/s4-you-ios-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2348" alt="A profile on EchoX, on an iPhone" loading="lazy" decoding="async"><span class="callout" style="--x:28%;--y:43.6%" aria-hidden="true">1</span><span class="callout" style="--x:59%;--y:55.7%" aria-hidden="true">2</span><span class="callout" style="--x:86.5%;--y:73.6%" aria-hidden="true">3</span></div>
+          <figcaption>iPhone</figcaption>
+        </figure>
+        <div class="tour-copy">
+          <h3>Your profile</h3>
+          <p class="tour-lead">Your posts, your numbers and your level, on one page.</p>
+          <ol class="tour-notes"><li><b>Posts, followers and following.</b></li><li><b>Points and a level</b> for taking part, with how to earn them one tap away.</li><li><b>Edit Profile and Settings</b> sit right on the page.</li></ol>
+        </div>
+      </article>
+      <article class="tour-row">
+        <figure class="tour-shot">
+          <div class="tour-screen"><img src="/download/media/s4-consent-android-640.webp" srcset="/download/media/s4-consent-android-640.webp 640w, /download/media/s4-consent-android-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2363" alt="The sheet EchoX shows before any AI feature runs, on an Android phone" loading="lazy" decoding="async"><span class="callout" style="--x:62%;--y:59.4%" aria-hidden="true">1</span><span class="callout" style="--x:80%;--y:81.6%" aria-hidden="true">2</span><span class="callout" style="--x:66%;--y:95.6%" aria-hidden="true">3</span></div>
+          <figcaption>Android</figcaption>
+        </figure>
+        <div class="tour-copy">
+          <h3>Before anything goes to AI</h3>
+          <p class="tour-lead">The first time you use voice or the assistant, EchoX says where it goes.</p>
+          <ol class="tour-notes"><li><b>Named plainly.</b> Voice commands and the assistant use Google&rsquo;s Gemini service.</li><li><b>Nothing is sent until you use one of these features.</b> Change it any time in Settings &rsaquo; Privacy.</li><li><b>Not now</b> leaves the AI features off. Everything else works the same.</li></ol>
+        </div>
+      </article>
     </div>
   </div>
 </section>
@@ -2447,8 +2535,8 @@ body {
     switch, and the switches live on one screen. This is that screen, on both phones.</p>
     <div class="control rv d2">
       <div class="control-phones">
-        <figure><img src="/download/media/shot-privacy-ios-v3.webp" width="420" height="912" alt="EchoX privacy settings on an iPhone" loading="lazy" decoding="async"><figcaption>iPhone</figcaption></figure>
-        <figure><img src="/download/media/shot-privacy-android-v3.webp" width="420" height="912" alt="EchoX privacy settings on an Android phone" loading="lazy" decoding="async"><figcaption>Android</figcaption></figure>
+        <figure><img src="/download/media/s4-privacy-ios-640.webp" srcset="/download/media/s4-privacy-ios-640.webp 640w, /download/media/s4-privacy-ios-1080.webp 1080w" sizes="180px" width="1080" height="2348" alt="EchoX privacy settings on an iPhone" loading="lazy" decoding="async"><figcaption>iPhone</figcaption></figure>
+        <figure><img src="/download/media/s4-privacy-android-640.webp" srcset="/download/media/s4-privacy-android-640.webp 640w, /download/media/s4-privacy-android-1080.webp 1080w" sizes="180px" width="1080" height="2363" alt="EchoX privacy settings on an Android phone" loading="lazy" decoding="async"><figcaption>Android</figcaption></figure>
       </div>
       <ul class="control-list">
         <li><b>Last active and the online dot</b> are shown only to people you follow back, and both turn off.</li>
@@ -2562,8 +2650,8 @@ body {
     for the same reason hers went unsent. That one. Start there.</p>
     <div class="dl rv d2">
       <div class="get">
-        <figure class="get-phone"><img src="/download/media/shot-home-android-v3.webp" width="420" height="912" alt="EchoX on Android" loading="lazy" decoding="async"><figcaption>Android &middot; available now</figcaption></figure>
-        <figure class="get-phone get-soon"><img src="/download/media/shot-home-ios-v3.webp" width="420" height="912" alt="EchoX on iPhone" loading="lazy" decoding="async"><figcaption>iPhone &middot; coming soon</figcaption></figure>
+        <figure class="get-phone"><img src="/download/media/s4-home-android-640.webp" srcset="/download/media/s4-home-android-640.webp 640w, /download/media/s4-home-android-1080.webp 1080w" sizes="190px" width="1080" height="2363" alt="EchoX on Android" loading="lazy" decoding="async"><figcaption>Android &middot; available now</figcaption></figure>
+        <figure class="get-phone get-soon"><img src="/download/media/s4-home-ios-640.webp" srcset="/download/media/s4-home-ios-640.webp 640w, /download/media/s4-home-ios-1080.webp 1080w" sizes="190px" width="1080" height="2348" alt="EchoX on iPhone" loading="lazy" decoding="async"><figcaption>iPhone &middot; coming soon</figcaption></figure>
       </div>
       <a class="dl-btn" href="https://echo-mobile.at3236129.workers.dev/media/echo-media/downloads/echox-latest.apk" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>Download for Android</a>
       <p class="dl-meta">EchoX.apk &middot; about 173 MB &middot; free &middot; always the current build</p>
