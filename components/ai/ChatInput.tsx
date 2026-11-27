@@ -114,7 +114,7 @@ export function ChatInput({ onSend, isLoading, onStop, draft, onDraftChange }: C
           }, inputShellStyle]}
         >
           <TextInput
-            placeholder={isLoading ? ttx('Responding...') : ttx('Message the assistant...')}
+            placeholder={isLoading ? ttx('Responding…') : ttx('Message the assistant…')}
             value={text}
             onChangeText={updateText}
             onFocus={() => { focus.value = withSpring(1, MOTION.snap); }}
