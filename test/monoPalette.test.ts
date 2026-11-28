@@ -82,7 +82,8 @@ describe('navigation', () => {
   it('draws the open tab filled and the rest as outlines (phone tab bar and side rail)', () => {
     const layout = read('app/(tabs)/_layout.tsx');
     expect(layout).not.toMatch(/<IconComp color=\{color\} size=\{(18|iconSize)\} weight="regular" \/>/);
-    expect(layout.match(/weight=\{isFocused \? 'fill' : 'regular'\}/g)?.length).toBe(5);
+    // Side rail: three sites; floating pill: one shared icon element.
+    expect(layout.match(/weight=\{isFocused \? 'fill' : 'regular'\}/g)?.length).toBe(3);
   });
 });
 
@@ -94,5 +95,18 @@ describe('switches', () => {
         expect(m[0], f).toMatch(/thumbColor=\{[^}]*\? (colors\.onAccent|readableOn\(accent\))/);
       }
     }
+  });
+});
+
+describe('floating tab pill', () => {
+  const layout = read('app/(tabs)/_layout.tsx');
+  it('floats as a rounded pill with a solid fill and no live blur', () => {
+    expect(layout).toMatch(/borderRadius: pillHeight \/ 2/);
+    expect(layout).not.toMatch(/<EdgeGlass/);
+    expect(layout).not.toMatch(/BlurView/);
+  });
+  it('marks the open tab with a bubble, and keeps every tab named for screen readers', () => {
+    expect(layout).toMatch(/backgroundColor: isFocused \? \(onVideoTab \? 'rgba\(255,255,255,0\.16\)' : colors\.surfaceHover\) : 'transparent'/);
+    expect(layout).toMatch(/accessibilityLabel=\{descriptors\[route\.key\]\?\.options\.title \?\? routeLabel\(route\.name, t\)\}/);
   });
 });

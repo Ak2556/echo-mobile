@@ -4,7 +4,6 @@ import { Tabs, useRouter, type Href } from 'expo-router';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { House, MagnifyingGlass, ChatTeardropDots, Bell, User, SquaresFour, Envelope, PencilSimple, Plus, Checks, MagicWand, Bell as BellIcon, BellSlash, EyeSlash, Lightning, Storefront, PlayCircle } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { EdgeGlass } from '../../components/ui/EdgeGlass';
 import { useTheme } from '../../lib/ui/theme';
 import { useAppStore } from '../../store/useAppStore';
 import { useCommandPalette } from '../../lib/ui/commandPalette';
@@ -14,7 +13,7 @@ import { ReflectiveNavIcon } from '../../components/ui/ReflectiveNavIcon';
 import { showToast } from '../../components/ui/Toast';
 import { tap } from '../../lib/ui/haptics';
 import { clearPushToken, registerForPush } from '../../lib/notifications/push';
-import { useResponsiveLayout } from '../../lib/ui/responsive';
+import { tabPillMetrics, useResponsiveLayout } from '../../lib/ui/responsive';
 import { isCheckinPending } from '../../lib/ai/proactiveCheckin';
 import { getRecentTools, recordToolOpen } from '../../lib/mini-apps/miniAppRecents';
 import { miniAppById } from '../../lib/mini-apps/miniAppCatalog';
@@ -23,7 +22,7 @@ import { useI18n, type TranslationKey } from '../../lib/i18n/i18n';
 import { remountOnLanguageChange } from '../../lib/i18n/languageScope';
 import { PushPromptGate } from '../../components/onboarding/PushPromptGate';
 import { DateOfBirthGate } from '../../components/onboarding/DateOfBirthGate';
-import { ON_MEDIA, ON_STATUS } from '../../lib/ui/fixedColors';
+import { ON_MEDIA, ON_STATUS, SHADOW } from '../../lib/ui/fixedColors';
 
 // Six tabs: Reverb (the short-video feed) is a core feature and has its own tab. Alerts is reached
 // from the bell. The desktop sidebar lists every destination (DESKTOP_ROUTES).
@@ -266,9 +265,16 @@ function DesktopSidebar({ state, descriptors, navigation }: BottomTabBarProps) {
   );
 }
 
+/** `hex` at `alpha`; for the pill's near-opaque fill. */
+function withAlpha(hex: string, alpha: number): string {
+  const n = parseInt(hex.replace('#', '').slice(0, 6), 16);
+  if (Number.isNaN(n)) return hex;
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
+
 function FloatingTabBar(props: BottomTabBarProps) {
   const { state, descriptors, navigation } = props;
-  const { colors, font, lineHeights } = useTheme();
+  const { colors } = useTheme();
   const { t } = useI18n();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -316,9 +322,11 @@ function FloatingTabBar(props: BottomTabBarProps) {
 
   const visibleRoutes = state.routes.filter(r => !HIDDEN_ROUTES.has(r.name));
   const isTabletTabs = layout.navigationKind === 'tablet-tabs';
-  const tabHeight = isTabletTabs ? 64 : 56;
-  const iconSize = isTabletTabs ? 24 : visibleRoutes.length > 5 ? 21 : 22;
-  const labelSize = isTabletTabs ? 11 : visibleRoutes.length > 5 ? 9.5 : 10;
+  // Floating pill (2026-11-29, owner's reference: Instagram's bar). Icons only,
+  // the open tab in a grey bubble. Solid fill, no live blur: blur over scrolling
+  // content costs frame time on Android (owner rule, 2026-10-01).
+  const { pillHeight, pillBottom } = tabPillMetrics(insets.bottom);
+  const iconSize = isTabletTabs ? 26 : 25;
   const recentToolActions = recentToolIds
     .map(id => miniAppById(id))
     .filter((app): app is NonNullable<ReturnType<typeof miniAppById>> => Boolean(app))
@@ -408,14 +416,31 @@ function FloatingTabBar(props: BottomTabBarProps) {
 
   return (
     <>
-    <EdgeGlass
-      edge="bottom"
-      height={tabHeight + insets.bottom}
-      style={{ zIndex: 100 }}
-      contentStyle={{ paddingBottom: insets.bottom }}
-      tone={onVideoTab ? 'dark' : 'auto'}
-    >
-        <View style={{ flexDirection: 'row', flex: 1, alignItems: 'center', paddingHorizontal: 5, width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: pillBottom, zIndex: 100, alignItems: 'center' }}>
+      <View
+        style={{
+          width: '100%',
+          maxWidth: isTabletTabs ? 520 : layout.contentMaxWidth,
+          paddingHorizontal: 16,
+        }}
+      >
+        <View
+          style={{
+            height: pillHeight,
+            borderRadius: pillHeight / 2,
+            backgroundColor: onVideoTab ? 'rgba(18,18,20,0.88)' : withAlpha(colors.surface, colors.isDark ? 0.96 : 0.97),
+            borderWidth: StyleSheet.hairlineWidth,
+            borderColor: onVideoTab ? 'rgba(255,255,255,0.14)' : colors.border,
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingHorizontal: 6,
+            shadowColor: SHADOW,
+            shadowOpacity: colors.isDark ? 0.45 : 0.12,
+            shadowRadius: 18,
+            shadowOffset: { width: 0, height: 6 },
+            elevation: 10,
+          }}
+        >
           {visibleRoutes.map(route => {
             const isFocused = state.routes[state.index].name === route.name;
             const IconComp = TAB_ICONS[route.name];
@@ -423,6 +448,7 @@ function FloatingTabBar(props: BottomTabBarProps) {
 
             const color = isFocused ? activeTint : idleTint;
             const badgeCount = badges[route.name] ?? 0;
+            const icon = <IconComp color={color} size={iconSize} weight={isFocused ? 'fill' : 'regular'} />;
 
             return (
               <Pressable
@@ -454,46 +480,32 @@ function FloatingTabBar(props: BottomTabBarProps) {
                 accessibilityRole="button"
                 accessibilityLabel={descriptors[route.key]?.options.title ?? routeLabel(route.name, t)}
                 accessibilityState={{ selected: isFocused }}
-                style={{
-                  flex: 1,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  height: '100%',
-                  gap: 3,
-                  minWidth: 0,
-                }}
+                style={{ flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center', minWidth: 0 }}
               >
-                <ReflectiveNavIcon active={isFocused} size={isTabletTabs ? 34 : 30} radius={12}>
-                  {badgeCount > 0 ? (
-                    <BadgeIcon count={badgeCount}>
-                      <IconComp color={color} size={iconSize} weight={isFocused ? 'fill' : 'regular'} />
-                    </BadgeIcon>
-                  ) : route.name === 'chat' && checkinPending && !isFocused ? (
-                    <DotIcon>
-                      <IconComp color={color} size={iconSize} weight={isFocused ? 'fill' : 'regular'} />
-                    </DotIcon>
-                  ) : (
-                    <IconComp color={color} size={iconSize} weight={isFocused ? 'fill' : 'regular'} />
-                  )}
-                </ReflectiveNavIcon>
-                <Text
+                {/* Layout on an inner View: a style function on a Pressable drops its padding in Release. */}
+                <View
                   style={{
-                    ...font.bodySemibold,
-                    color: isFocused ? activeTint : idleTint,
-                    fontSize: labelSize,
-                    lineHeight: lineHeights.caption,
-                    marginTop: 1,
-                    letterSpacing: 0,
+                    height: pillHeight - 12,
+                    alignSelf: 'stretch',
+                    marginHorizontal: 2,
+                    borderRadius: (pillHeight - 12) / 2,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: isFocused ? (onVideoTab ? 'rgba(255,255,255,0.16)' : colors.surfaceHover) : 'transparent',
                   }}
-                  numberOfLines={1}
                 >
-                  {descriptors[route.key]?.options.title ?? routeLabel(route.name, t)}
-                </Text>
+                  {badgeCount > 0 ? (
+                    <BadgeIcon count={badgeCount}>{icon}</BadgeIcon>
+                  ) : route.name === 'chat' && checkinPending && !isFocused ? (
+                    <DotIcon>{icon}</DotIcon>
+                  ) : icon}
+                </View>
               </Pressable>
             );
           })}
         </View>
-    </EdgeGlass>
+      </View>
+    </View>
 
       <ActionSheet
         visible={!!longPressActionList}
