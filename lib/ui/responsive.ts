@@ -50,10 +50,10 @@ export function useResponsiveLayout() {
     const chromeRadius = isDesktop ? 16 : isTablet ? 18 : 20;
     const topChromePadding = isDesktop ? 20 : 0;
     const bottomChromePadding = isDesktop ? 32 : 110 + (insets.bottom || 0);
-    // For a control fixed above the floating tab bar (the chat composer): the
-    // bar's own height (app/(tabs)/_layout.tsx tabHeight) plus most of the
-    // 36pt glass fade EdgeGlass draws above it, so the control is not blurred.
-    const bottomBarClearance = isDesktop ? 12 : (isTablet ? 64 : 56) + (insets.bottom || 0) + 30;
+    // For a control fixed above the floating tab pill (the chat composer): the
+    // pill's height and its offset from the bottom, plus a 12pt gap.
+    const pill = tabPillMetrics(insets.bottom || 0);
+    const bottomBarClearance = isDesktop ? 12 : pill.pillBottom + pill.pillHeight + 12;
     const navigationKind: NavigationKind = isDesktop
       ? 'desktop-sidebar'
       : isTablet
@@ -105,4 +105,13 @@ export function useResponsiveLayout() {
       formStyle,
     };
   }, [height, width, insets.bottom]);
+}
+
+/**
+ * The floating tab pill (app/(tabs)/_layout.tsx): its height and how far it
+ * sits above the screen bottom. It overlaps the home-indicator inset a little,
+ * as iOS's own floating bars do, but never closer than 10pt to the edge.
+ */
+export function tabPillMetrics(insetBottom: number): { pillHeight: number; pillBottom: number } {
+  return { pillHeight: 62, pillBottom: Math.max(10, insetBottom - 8) };
 }
