@@ -1,8 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ICON_SIZE } from '../../lib/ui/icons';
-import { View, Text, Alert, Pressable } from 'react-native';
+import { View, Text, Alert, Pressable, StyleSheet } from 'react-native';
 import Animated, { FadeInUp } from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Check, Flame, Microphone, Stop } from 'phosphor-react-native';
 import { useDictation } from '../../hooks/useDictation';
 import { joinDictation } from '../../lib/voice/dictation';
@@ -107,32 +106,29 @@ export function DailyQuestionComposer({
         entering={FadeInUp.delay(50).duration(220)}
         style={{ borderRadius: 22, overflow: 'hidden', marginBottom: 16 }}
       >
-        <LinearGradient
-          colors={['#E8834E', '#C94F1D']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={{ padding: 20 }}
-        >
+        {/* Mono (2026-11-29): a plain card like Home's Daily Question card, the
+            question itself the loudest thing on screen. Was an orange gradient. */}
+        <View style={{ padding: 20, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, borderRadius: 22 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-            <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: fontSizes.caption, fontWeight: '700', letterSpacing: 1.2, ...font.bodySemibold }}>
+            <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption, fontWeight: '700', letterSpacing: 1.2, ...font.bodySemibold }}>
               {t('daily.today')} · {new Date(question.active_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <SpeakButton text={tt(question.question)} id={`dq:${question.id}`} color="rgba(255,255,255,0.92)" size={18} />
+              <SpeakButton text={tt(question.question)} id={`dq:${question.id}`} color={colors.textSecondary} size={18} />
               {streak > 0 && (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.18)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 99 }}>
-                  <Flame color="#fff" size={ICON_SIZE.xs} weight="fill" />
-                  <Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.surfaceHover, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 99 }}>
+                  <Flame color={colors.text} size={ICON_SIZE.xs} weight="fill" />
+                  <Text style={{ color: colors.text, fontSize: 12, fontWeight: '800' }}>
                     {t(streak === 1 ? 'daily.dayOne' : 'daily.dayMany', { count: streak })}
                   </Text>
                 </View>
               )}
             </View>
           </View>
-          <Text style={{ color: '#fff', fontSize: 24, lineHeight: 32, ...font.display, letterSpacing: -0.3 }}>
+          <Text style={{ color: colors.text, fontSize: 24, lineHeight: 32, ...font.display, letterSpacing: -0.3 }}>
             {tt(question.question)}
           </Text>
-        </LinearGradient>
+        </View>
       </Animated.View>
 
       {/* Compose card */}
