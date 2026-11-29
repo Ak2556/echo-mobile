@@ -6,7 +6,7 @@
 <title>EchoX — one good question a day, answered out loud</title>
 <meta name="description" content="EchoX is a calm social app in Hindi and English. Everyone gets the same question each day: answer it out loud, read how everyone answered, and then the feed ends. Free on Android.">
 <link rel="canonical" href="https://downloadecho.com/">
-<meta name="theme-color" content="#0B0D07">
+<meta name="theme-color" content="#000000">
 <link rel="icon" type="image/png" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <meta name="apple-mobile-web-app-title" content="EchoX">
@@ -51,9 +51,6 @@
     var theme = stored === 'dark' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', theme);
   })();
-</script>
-<script type="importmap">
-{ "imports": { "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.185.1/three.module.min.js" } }
 </script>
 <script type="module">
 /* The theme control.
@@ -239,144 +236,45 @@
   });
   document.documentElement.dataset.tier = tier;
 
-  /** GSAP is UMD on cdnjs, so it is injected as a classic script rather than
-   *  imported. Gated with the scene: the poster tier's reveals are already
-   *  handled by the page's own IntersectionObserver, so a device that cannot
-   *  run the scene downloads nothing extra at all. */
-  function loadUmd(src) {
-    return new Promise((res, rej) => {
-      const el = document.createElement('script');
-      el.src = src; el.onload = res; el.onerror = rej;
-      document.head.appendChild(el);
-    });
-  }
-
-  if (tier !== 'poster') {
-    const { createScene } = await import('/download/scene.js');
-    const canvas = document.getElementById('stage');
-    const api = createScene(canvas, tier);
-    addEventListener('resize', () => api.resize(), { passive: true });
-    // The theme control changes the CSS variables this scene sampled when it
-    // built. Without this the 3D layer keeps the old palette until a reload.
-    document.addEventListener('echo:theme', () => api.retint?.());
-
-    const drive = () => {
-      const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-      api.setProgress(Math.min(1, Math.max(0, window.scrollY / max)));
-    };
-    // A passive scroll listener drives the scene immediately; GSAP takes over
-    // once it arrives. The scene is never frozen waiting on a CDN, and if the
-    // CDN is blocked entirely the page still works.
-    addEventListener('scroll', drive, { passive: true });
-    drive();
-
-    const useGsap = () => {
-      if (!window.gsap || !window.ScrollTrigger) return false;
-      window.gsap.registerPlugin(window.ScrollTrigger);
-      window.ScrollTrigger.create({
-        trigger: document.body, start: 'top top', end: 'bottom bottom', scrub: 0.6,
-        onUpdate: self => api.setProgress(self.progress),
-        invalidateOnRefresh: true,
-      });
-      return true;
-    };
-    Promise.all([
-      loadUmd('https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.0/gsap.min.js'),
-      loadUmd('https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.0/ScrollTrigger.min.js'),
-    ]).then(() => {
-      if (useGsap()) removeEventListener('scroll', drive);
-      return initSmoothScroll();
-    }).catch(() => { /* keep the plain listener */ });
-
-    /* Inertial scrolling.
-     *
-     * This is the single largest contributor to how expensive a site feels,
-     * and the reason is unglamorous: native scroll snaps to the wheel, while
-     * an eased one carries momentum, so every section arrives instead of
-     * appearing. 4.8KB gzipped.
-     *
-     * It is also the most user-hostile thing on this page if handled badly.
-     * Taking over scrolling breaks the one interaction everybody already
-     * knows, so it is off for anyone who asked for reduced motion, off on the
-     * poster tier, and it never touches keyboard or anchor navigation —
-     * Lenis keeps those native. If the CDN fails the page scrolls normally
-     * and nothing announces the loss.
-     *
-     * Second CDN on this page, noted deliberately: Lenis is not published to
-     * cdnjs, so this is jsdelivr, pinned exactly like everything else.
-     */
-    async function initSmoothScroll() {
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      if (!window.gsap || !window.ScrollTrigger) return;
-      try {
-        await loadUmd('https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.min.js');
-      } catch { return; }
-      const Lenis = window.Lenis;
-      if (!Lenis) return;
-
-      const lenis = new Lenis({
-        duration: 0.9,          // long enough to glide, short enough to obey
-        smoothWheel: true,
-        smoothTouch: false,     // touch already has native momentum; doubling it feels broken
-      });
-
-      // One clock. Letting Lenis run its own rAF alongside GSAP's ticker makes
-      // the two disagree by a frame and the scene judder.
-      lenis.on('scroll', window.ScrollTrigger.update);
-      window.gsap.ticker.add(t => lenis.raf(t * 1000));
-      window.gsap.ticker.lagSmoothing(0);
-
-      // In-page anchors still work; without this they jump while the smooth
-      // scroller is mid-flight and fight each other.
-      for (const a of document.querySelectorAll('a[href^="#"]')) {
-        a.addEventListener('click', e => {
-          const id = a.getAttribute('href');
-          if (!id || id === '#') return;
-          const el = document.querySelector(id);
-          if (!el) return;
-          e.preventDefault();
-          lenis.scrollTo(el, { offset: -70 });
-        });
-      }
-    }
-  }
+  // 2026-11-29: the 3D particle scene is gone (owner's call), and with it
+  // three.js, GSAP and the Lenis smooth scroller that only existed to drive it.
+  // The page scrolls natively; reveals use the page's own IntersectionObserver.
 </script>
 </head>
 <body>
-<canvas id="stage" aria-hidden="true"></canvas>
 <style>
   /* EchoX wears one visual world on purpose: this is the product's own palette,
      and the page is the product's first impression. Every colour is painted
      explicitly so the page never borrows the host's ground. */
   :root {
-    --ground:      #0B0D07;
+    --ground:      #000000;
     /* Not overridden by .light: a pale section still needs to name the dark
        it borders in order to fade into it. */
-    --ground-dark: #0B0D07;
-    --ground-2:    #0F1209;
-    --surface:     #12150D;
-    --surface-2:   #191E12;
-    --line:        #262C1A;
-    --line-soft:   #1C2114;
-    --ink:         #F1F3E7;
-    --ink-soft:    #A9B197;
-    --ink-faint:   #8C947E;
-    --accent:      #A3C165;
-    --accent-deep: #6E8B3D;
-    --accent-wash: #18210E;
-    --terracotta:  #C67A55;
-    --flag:        #DDAF60;
-    --flag-wash:   #2A2011;
+    --ground-dark: #000000;
+    --ground-2:    #09090B;
+    --surface:     #111113;
+    --surface-2:   #18181B;
+    --line:        #27272A;
+    --line-soft:   #1C1C1F;
+    --ink:         #FAFAFA;
+    --ink-soft:    #A1A1AA;
+    --ink-faint:   #8B8B94;
+    --accent:      #FAFAFA;
+    --accent-deep: #D4D4D8;
+    --accent-wash: #18181B;
+    --terracotta:  #E06030;
+    --flag:        #E8743F;
+    --flag-wash:   #1F140E;
     /* Hardcoded before: these are the values that made the page dark no matter
        what the tokens said. Named so a theme can move them. */
-    --ground-deep: #050603;
-    --on-accent:   #10160B;
-    --accent-lift: #B6D178;
-    --accent-glow: rgba(163,193,101,.28);
-    --bar-bg:      rgba(9, 11, 6, .72);
-    --bar-line:    rgba(241,243,231,.09);
+    --ground-deep: #000000;
+    --on-accent:   #09090B;
+    --accent-lift: #FFFFFF;
+    --accent-glow: rgba(255,255,255,.16);
+    --bar-bg:      rgba(10,10,12,.72);
+    --bar-line:    rgba(255,255,255,.09);
     --shadow:      rgba(0,0,0,.6);
-    --colophon-top: #14180E;
+    --colophon-top: #0C0C0E;
 
     --step--2: .72rem;
     --step--1: .845rem;
@@ -970,19 +868,19 @@
      scroll. Light chapters override the tokens rather than restating colours,
      so every component inside keeps working untouched. */
   .light {
-    --ground:      #F2F1E7;
-    --ground-2:    #EAE8DB;
-    --surface:     #FBFAF4;
-    --surface-2:   #F1EFE4;
-    --line:        #D8D5C3;
-    --line-soft:   #E4E1D3;
-    --ink:         #14180E;
-    --ink-soft:    #4B5340;
+    --ground:      #FFFFFF;
+    --ground-2:    #F7F7F8;
+    --surface:     #FFFFFF;
+    --surface-2:   #F4F4F5;
+    --line:        #E4E4E7;
+    --line-soft:   #EDEDEF;
+    --ink:         #09090B;
+    --ink-soft:    #52525B;
     --ink-faint:   var(--ink-faint);
-    --accent:      #4A6619;
-    --accent-deep: #3D5415;
-    --accent-wash: #E4EAD2;
-    --flag-wash:   #F4E7C9;
+    --accent:      #09090B;
+    --accent-deep: #27272A;
+    --accent-wash: #F4F4F5;
+    --flag-wash:   #FBEDE5;
     background: var(--ground);
     color: var(--ink);
   }
@@ -998,35 +896,35 @@
    * so the 3D scene follows without knowing a theme exists.
    */
   :root[data-theme="light"] {
-    --ground:      #F2F1E7;
-    --ground-2:    #EAE8DB;
-    --surface:     #FBFAF4;
-    --surface-2:   #F1EFE4;
-    --line:        #D8D5C3;
-    --line-soft:   #E4E1D3;
-    --ink:         #14180E;
-    --ink-soft:    #4B5340;
-    --ink-faint:   #5F6653;
-    --accent:      #4A6619;
-    --accent-deep: #3D5415;
-    --accent-wash: #E4EAD2;
-    --flag-wash:   #F4E7C9;
-    --ground-deep: #E6E4D6;
-    --on-accent:   #FBFAF4;
-    --accent-lift: #3D5415;
-    --accent-glow: rgba(85,115,31,.22);
-    --bar-bg:      rgba(242,241,231,.78);
-    --bar-line:    rgba(20,24,14,.10);
-    --shadow:      rgba(20,24,14,.18);
+    --ground:      #FFFFFF;
+    --ground-2:    #F7F7F8;
+    --surface:     #FFFFFF;
+    --surface-2:   #F4F4F5;
+    --line:        #E4E4E7;
+    --line-soft:   #EDEDEF;
+    --ink:         #09090B;
+    --ink-soft:    #52525B;
+    --ink-faint:   #66666E;
+    --accent:      #09090B;
+    --accent-deep: #27272A;
+    --accent-wash: #F4F4F5;
+    --flag-wash:   #FBEDE5;
+    --ground-deep: #F4F4F5;
+    --on-accent:   #FFFFFF;
+    --accent-lift: #27272A;
+    --accent-glow: rgba(9,9,11,.12);
+    --bar-bg:      rgba(255,255,255,.78);
+    --bar-line:    rgba(9,9,11,.10);
+    --shadow:      rgba(9,9,11,.14);
     /* The seam gradients fade a section into the ones bordering it. That colour
        is the NEIGHBOUR's ground, so in light mode it is cream — left at the
        dark value it painted a black smudge across the top and bottom edge of
        every pale section. Deliberately overridden here at the theme root, not
        on .light, which is the distinction the token's own comment draws. */
-    --ground-dark: #F2F1E7;
+    --ground-dark: #FFFFFF;
     /* The base plate darkens slightly under the document. Left at the dark
        value it painted a near-black band across the top of the footer. */
-    --colophon-top: #E4E2D4;
+    --colophon-top: #F4F4F5;
   }
 
   /* The page alternates heavy and relief sections. In light mode the relief has
@@ -1145,15 +1043,21 @@
   :root[data-tier="poster"] .glass::after { display: none; }
 
   /* ---------- sticky product bar ---------- */
+  /* A floating glass pill, the app's tab bar turned the right way up
+     (2026-11-29): inset from the edges, fully rounded, frosted. */
   .topbar {
-    position: fixed; top: 0; left: 0; right: 0; z-index: 70;
+    position: fixed; z-index: 70;
+    top: max(10px, env(safe-area-inset-top, 0px));
+    left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
+    margin: 0 auto; max-width: 1120px;
     display: flex; align-items: center; gap: 1.4rem;
-    padding: .85rem clamp(1rem, 4vw, 2.4rem);
+    padding: .5rem .5rem .5rem 1.1rem;
+    border-radius: 999px;
     background: var(--glass-tint);
     backdrop-filter: var(--glass-blur);
     -webkit-backdrop-filter: var(--glass-blur);
-    border-bottom: 1px solid var(--glass-edge);
-    box-shadow: inset 0 1px 0 var(--glass-lit);
+    border: 1px solid var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--glass-lit), 0 10px 30px -12px var(--shadow);
   }
   .topbar .brand {
     font-family: Fraunces, ui-serif, Georgia, serif;
@@ -1720,7 +1624,7 @@
    Real DOM instead: the strings swap, and for Arabic the whole layout mirrors
    because dir="rtl" actually flips it. That is the claim, demonstrated. */
 .ui {
-  background: var(--ground); border: 1px solid #262C1A; border-radius: 22px;
+  background: var(--ground); border: 1px solid var(--line); border-radius: 22px;
   padding: 1rem .9rem 0; width: 300px; max-width: 100%;
   font-size: 13px; color: var(--ink); overflow: hidden;
 }
@@ -1731,12 +1635,12 @@
 .ui-kicker { font-family: "IBM Plex Mono", monospace; font-size: 8.5px; letter-spacing: .14em; color: var(--accent); margin: 0 0 .3rem; }
 .ui-quote { font-family: Fraunces, Georgia, serif; font-size: 13px; line-height: 1.4; margin: 0; }
 .ui-spark {
-  background: linear-gradient(90deg, #E2703A, #D9542B); border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
   padding: .55rem .7rem; margin-bottom: .6rem; font-size: 12px;
   display: flex; justify-content: space-between; align-items: center;
 }
 .ui-tabs { display: flex; gap: .3rem; margin-bottom: .7rem; flex-wrap: wrap; }
-.ui-tabs span { font-size: 10.5px; padding: .25rem .55rem; border-radius: 99px; background: var(--surface); color: #A9B197; }
+.ui-tabs span { font-size: 10.5px; padding: .25rem .55rem; border-radius: 99px; background: var(--surface); color: var(--ink-soft); }
 .ui-tabs span.on { background: var(--accent); color: var(--ground); }
 .ui-nav {
   display: flex; justify-content: space-between; border-top: 1px solid #1C2114;
@@ -1995,13 +1899,14 @@
    continuous sky. Only hue moves; lightness stays in a narrow band per theme, so text contrast is
    the same everywhere. Static: no scroll handler, nothing repaints while scrolling. */
 :root {
-  --sky-0: #2A1F2C; --sky-1: #1D1B2B; --sky-2: #121C27; --sky-3: #0E1A1C;
-  --sky-4: #111710; --sky-5: #1D1711; --sky-6: #22172A; --sky-7: #0D0F1E;
+  /* Mono (2026-11-29): near-black with a breath of tone, matching the app. */
+  --sky-0: #0B0B0D; --sky-1: #0A0A0C; --sky-2: #09090B; --sky-3: #08080A;
+  --sky-4: #09090B; --sky-5: #0B0B0D; --sky-6: #0A0A0C; --sky-7: #050506;
 }
 :root[data-theme="light"] {
-  --flag: #8A5A12; /* the amber accent had no light value: 1.7:1 on the light sky */
-  --sky-0: #F7E3D1; --sky-1: #F4EBDD; --sky-2: #EDF0E3; --sky-3: #E4EDEF;
-  --sky-4: #EDEEE4; --sky-5: #F5E6CF; --sky-6: #F0E1E3; --sky-7: #E6E0EC;
+  --flag: #C24E1A; /* ember, 4.6:1 on white */
+  --sky-0: #FFFFFF; --sky-1: #FCFCFC; --sky-2: #FAFAFA; --sky-3: #F7F7F8;
+  --sky-4: #FAFAFA; --sky-5: #FCFCFC; --sky-6: #F7F7F8; --sky-7: #F4F4F5;
 }
 body {
   background: linear-gradient(180deg, var(--sky-0) 0%, var(--sky-1) 9%, var(--sky-2) 22%, var(--sky-3) 44%,
@@ -2083,15 +1988,15 @@ body {
 .tour-shot figcaption { margin-top: .7rem; text-align: center; font-size: var(--step--2); color: var(--ink-soft); }
 .callout { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%);
   width: 1.65rem; height: 1.65rem; display: grid; place-items: center; border-radius: 50%;
-  background: #C9E27E; color: #11140B; font: 700 .78rem/1 Inter, system-ui, sans-serif;
+  background: #FAFAFA; color: #09090B; font: 700 .78rem/1 Inter, system-ui, sans-serif;
   box-shadow: 0 0 0 2px #0B0C10, 0 0 0 3.5px rgba(255,255,255,.85), 0 6px 14px rgba(0,0,0,.45); }
 .tour-copy h3 { font-size: var(--step-2); line-height: 1.1; }
 .tour-lead { margin-top: .6rem; color: var(--ink-soft); max-width: 42ch; }
 .tour-notes { list-style: none; counter-reset: note; margin: 1.4rem 0 0; padding: 0; display: grid; gap: .95rem; max-width: 46ch; }
 .tour-notes li { counter-increment: note; position: relative; padding-left: 2.4rem; color: var(--ink-soft); line-height: 1.5; }
 .tour-notes li::before { content: counter(note); position: absolute; left: 0; top: -.05rem; width: 1.65rem; height: 1.65rem;
-  display: grid; place-items: center; border-radius: 50%; background: #C9E27E; color: #11140B; font: 700 .78rem/1 Inter, system-ui, sans-serif;
-  box-shadow: inset 0 0 0 1px rgba(17,20,11,.35); }
+  display: grid; place-items: center; border-radius: 50%; background: #FAFAFA; color: #09090B; font: 700 .78rem/1 Inter, system-ui, sans-serif;
+  box-shadow: inset 0 0 0 1px rgba(9,9,11,.35); }
 .tour-notes b { color: var(--ink); font-weight: 600; }
 @media (max-width: 899px) {
   .tour-row, .tour-row:nth-child(even) { grid-template-columns: 1fr; gap: 1.6rem; }
@@ -2220,12 +2125,12 @@ body {
     <h2 id="howH">How a day on EchoX works</h2>
     <ol class="how">
       <li>
-        <figure class="how-shot"><img src="/download/media/s4-home-ios-640.webp" srcset="/download/media/s4-home-ios-640.webp 640w, /download/media/s4-home-ios-1080.webp 1080w" sizes="(min-width: 761px) 230px, 112px" width="1080" height="2348" alt="EchoX home on an iPhone, with today's Daily Spark at the top" loading="lazy" decoding="async"></figure>
+        <figure class="how-shot"><img src="/download/media/s6-home-ios-640.webp" srcset="/download/media/s6-home-ios-640.webp 640w, /download/media/s6-home-ios-1080.webp 1080w" sizes="(min-width: 761px) 230px, 112px" width="1080" height="2348" alt="EchoX home on an iPhone, with today's Daily Question at the top" loading="lazy" decoding="async"></figure>
         <h3>One question in the morning</h3>
         <p>It waits at the top of your home screen. Everyone on EchoX gets the same one.</p>
       </li>
       <li>
-        <figure class="how-shot"><img src="/download/media/s5-daily-android-640.webp" srcset="/download/media/s5-daily-android-640.webp 640w, /download/media/s5-daily-android-1080.webp 1080w" sizes="(min-width: 761px) 230px, 112px" width="1080" height="2363" alt="Today's question and the answer box with its mic button, on an Android phone" loading="lazy" decoding="async"></figure>
+        <figure class="how-shot"><img src="/download/media/s6-daily-ios-640.webp" srcset="/download/media/s6-daily-ios-640.webp 640w, /download/media/s6-daily-ios-1080.webp 1080w" sizes="(min-width: 761px) 230px, 112px" width="1080" height="2363" alt="Today's question and the answer box, on an iPhone" loading="lazy" decoding="async"></figure>
         <h3>Answer it out loud</h3>
         <p>Tap the mic and talk, in Hindi, English or both. Your words appear as you say them. Typing works too.</p>
       </li>
@@ -2403,40 +2308,40 @@ body {
     <div class="tour">
       <article class="tour-row">
         <figure class="tour-shot">
-          <div class="tour-screen"><img src="/download/media/s4-home-ios-640.webp" srcset="/download/media/s4-home-ios-640.webp 640w, /download/media/s4-home-ios-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2348" alt="The EchoX home screen on an iPhone" loading="lazy" decoding="async"><span class="callout" style="--x:88%;--y:27.5%" aria-hidden="true">1</span><span class="callout" style="--x:60%;--y:36.5%" aria-hidden="true">2</span><span class="callout" style="--x:90%;--y:43.8%" aria-hidden="true">3</span><span class="callout" style="--x:75%;--y:80.5%" aria-hidden="true">4</span></div>
+          <div class="tour-screen"><img src="/download/media/s6-home-ios-640.webp" srcset="/download/media/s6-home-ios-640.webp 640w, /download/media/s6-home-ios-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2348" alt="The EchoX home screen on an iPhone" loading="lazy" decoding="async"><span class="callout" style="--x:60%;--y:27.3%" aria-hidden="true">1</span><span class="callout" style="--x:60%;--y:43%" aria-hidden="true">2</span><span class="callout" style="--x:90%;--y:49.5%" aria-hidden="true">3</span><span class="callout" style="--x:78%;--y:82%" aria-hidden="true">4</span></div>
           <figcaption>iPhone</figcaption>
         </figure>
         <div class="tour-copy">
           <h3>Home</h3>
           <p class="tour-lead">Where the day starts. Today&rsquo;s question sits above the feed, not inside it.</p>
-          <ol class="tour-notes"><li><b>Thought for today.</b> One line to start on. Close it with the &times; if you would rather not.</li><li><b>Daily Spark.</b> Today&rsquo;s question. Tap it to answer.</li><li><b>Four feeds.</b> For You, Trending, Following and Latest. You choose what you are reading.</li><li><b>The floating button.</b> Tap it for your tools. Hold it to talk to EchoX.</li></ol>
+          <ol class="tour-notes"><li><b>Thought for today.</b> One line to start on. Close it with the &times; if you would rather not.</li><li><b>Daily Question.</b> Today&rsquo;s question. Tap it to answer.</li><li><b>Four feeds.</b> For You, Trending, Following and Latest. You choose what you are reading.</li><li><b>The floating button.</b> Tap it for your tools. Hold it to talk to EchoX.</li></ol>
         </div>
       </article>
       <article class="tour-row">
         <figure class="tour-shot">
-          <div class="tour-screen"><img src="/download/media/s5-daily-android-640.webp" srcset="/download/media/s5-daily-android-640.webp 640w, /download/media/s5-daily-android-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2363" alt="Today's question and the answer box with its mic button, on an Android phone" loading="lazy" decoding="async"><span class="callout" style="--x:62%;--y:17.1%" aria-hidden="true">1</span><span class="callout" style="--x:45%;--y:35.4%" aria-hidden="true">2</span><span class="callout" style="--x:53%;--y:46.3%" aria-hidden="true">3</span><span class="callout" style="--x:64%;--y:55.2%" aria-hidden="true">4</span></div>
-          <figcaption>Android</figcaption>
+          <div class="tour-screen"><img src="/download/media/s6-daily-ios-640.webp" srcset="/download/media/s6-daily-ios-640.webp 640w, /download/media/s6-daily-ios-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2363" alt="Today's question and the answer box, on an iPhone" loading="lazy" decoding="async"><span class="callout" style="--x:62%;--y:25%" aria-hidden="true">1</span><span class="callout" style="--x:45%;--y:44%" aria-hidden="true">2</span><span class="callout" style="--x:53%;--y:65%" aria-hidden="true">3</span></div>
+          <figcaption>iPhone</figcaption>
         </figure>
         <div class="tour-copy">
           <h3>Today&rsquo;s question</h3>
           <p class="tour-lead">Everyone on EchoX gets the same question, every day.</p>
-          <ol class="tour-notes"><li><b>The question.</b> Dated, and the same for everyone. The speaker reads it out.</li><li><b>Your answer.</b> A sentence or two, up to 600 characters, then Submit.</li><li><b>The mic.</b> Tap it and say your answer in Hindi, English or both. The words appear as you speak and add to anything you typed. Tap again to stop.</li><li><b>Locked until you answer.</b> Everyone else&rsquo;s answers open only after you post yours, so nobody just agrees with the room.</li></ol>
+          <ol class="tour-notes"><li><b>The question.</b> Dated, and the same for everyone. The speaker reads it out.</li><li><b>Your answer.</b> A sentence or two, up to 600 characters, then Submit.</li><li><b>Locked until you answer.</b> Everyone else&rsquo;s answers open only after you post yours, so nobody just agrees with the room.</li></ol>
         </div>
       </article>
       <article class="tour-row">
         <figure class="tour-shot">
-          <div class="tour-screen"><img src="/download/media/s4-hindi-android-640.webp" srcset="/download/media/s4-hindi-android-640.webp 640w, /download/media/s4-hindi-android-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2363" alt="The EchoX home screen in Hindi on an Android phone" loading="lazy" decoding="async"><span class="callout" style="--x:88%;--y:15.8%" aria-hidden="true">1</span><span class="callout" style="--x:88%;--y:33.2%" aria-hidden="true">2</span><span class="callout" style="--x:62%;--y:41.2%" aria-hidden="true">3</span><span class="callout" style="--x:80%;--y:48.6%" aria-hidden="true">4</span></div>
+          <div class="tour-screen"><img src="/download/media/s6-hindi-android-640.webp" srcset="/download/media/s6-hindi-android-640.webp 640w, /download/media/s6-hindi-android-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2363" alt="The EchoX home screen in Hindi on an Android phone" loading="lazy" decoding="async"><span class="callout" style="--x:90%;--y:15%" aria-hidden="true">1</span><span class="callout" style="--x:55%;--y:28.5%" aria-hidden="true">2</span><span class="callout" style="--x:62%;--y:44%" aria-hidden="true">3</span><span class="callout" style="--x:82%;--y:50.6%" aria-hidden="true">4</span></div>
           <figcaption>Android, in Hindi</figcaption>
         </figure>
         <div class="tour-copy">
           <h3>The whole app in Hindi</h3>
           <p class="tour-lead">Settings &rsaquo; App Language switches the app itself, not just a few labels.</p>
-          <ol class="tour-notes"><li><b>Headings and greetings</b> change language. Your name stays as you wrote it.</li><li><b>What people write stays as they wrote it.</b> This line was written in English, so it reads in English.</li><li><b>Buttons and cards</b> change too: Daily Spark becomes दैनिक प्रेरणा.</li><li><b>Feed names and the tab bar</b> change too. Reverb keeps its name.</li></ol>
+          <ol class="tour-notes"><li><b>Headings and greetings</b> change language. Your name stays as you wrote it.</li><li><b>What people write stays as they wrote it.</b> This line was written in English, so it reads in English.</li><li><b>Buttons and cards</b> change too: Daily Question becomes आज का सवाल.</li><li><b>Feed names</b> change too.</li></ol>
         </div>
       </article>
       <article class="tour-row">
         <figure class="tour-shot">
-          <div class="tour-screen"><img src="/download/media/s4-assistant-android-640.webp" srcset="/download/media/s4-assistant-android-640.webp 640w, /download/media/s4-assistant-android-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2363" alt="The EchoX assistant on an Android phone" loading="lazy" decoding="async"><span class="callout" style="--x:9%;--y:16.6%" aria-hidden="true">1</span><span class="callout" style="--x:80%;--y:30.6%" aria-hidden="true">2</span><span class="callout" style="--x:62%;--y:40.8%" aria-hidden="true">3</span><span class="callout" style="--x:67.5%;--y:81.4%" aria-hidden="true">4</span></div>
+          <div class="tour-screen"><img src="/download/media/s6-assistant-android-640.webp" srcset="/download/media/s6-assistant-android-640.webp 640w, /download/media/s6-assistant-android-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2363" alt="The EchoX assistant on an Android phone" loading="lazy" decoding="async"><span class="callout" style="--x:9%;--y:16%" aria-hidden="true">1</span><span class="callout" style="--x:78%;--y:29.5%" aria-hidden="true">2</span><span class="callout" style="--x:62%;--y:40%" aria-hidden="true">3</span><span class="callout" style="--x:67.5%;--y:82.8%" aria-hidden="true">4</span></div>
           <figcaption>Android</figcaption>
         </figure>
         <div class="tour-copy">
@@ -2447,18 +2352,18 @@ body {
       </article>
       <article class="tour-row">
         <figure class="tour-shot">
-          <div class="tour-screen"><img src="/download/media/s4-tools-ios-640.webp" srcset="/download/media/s4-tools-ios-640.webp 640w, /download/media/s4-tools-ios-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2348" alt="EchoX Tools on an iPhone" loading="lazy" decoding="async"><span class="callout" style="--x:88%;--y:20.2%" aria-hidden="true">1</span><span class="callout" style="--x:60%;--y:28.3%" aria-hidden="true">2</span><span class="callout" style="--x:37%;--y:49.7%" aria-hidden="true">3</span></div>
+          <div class="tour-screen"><img src="/download/media/s6-tools-ios-640.webp" srcset="/download/media/s6-tools-ios-640.webp 640w, /download/media/s6-tools-ios-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2348" alt="EchoX Tools on an iPhone" loading="lazy" decoding="async"><span class="callout" style="--x:88%;--y:16%" aria-hidden="true">1</span><span class="callout" style="--x:35%;--y:21%" aria-hidden="true">2</span><span class="callout" style="--x:37%;--y:49.7%" aria-hidden="true">3</span></div>
           <figcaption>iPhone</figcaption>
         </figure>
         <div class="tour-copy">
           <h3>Tools</h3>
           <p class="tour-lead">Reasons to open the app on a day you have nothing to say.</p>
-          <ol class="tour-notes"><li><b>Search</b> across tools, notes and habits.</li><li><b>Smart start.</b> A short path picked from the target you set, here deep focus.</li><li><b>Twelve tools.</b> Tasks, habits, fitness, notes, a focus timer, money and more.</li></ol>
+          <ol class="tour-notes"><li><b>Search</b> across tools, notes and habits.</li><li><b>Recent.</b> The tools you opened last, one tap away.</li><li><b>Twelve tools.</b> Tasks, habits, fitness, notes, a focus timer, money and more.</li></ol>
         </div>
       </article>
       <article class="tour-row">
         <figure class="tour-shot">
-          <div class="tour-screen"><img src="/download/media/s4-float-ios-640.webp" srcset="/download/media/s4-float-ios-640.webp 640w, /download/media/s4-float-ios-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2348" alt="The floating tools panel open over the EchoX home screen on an iPhone" loading="lazy" decoding="async"><span class="callout" style="--x:45%;--y:32.4%" aria-hidden="true">1</span><span class="callout" style="--x:64%;--y:41.2%" aria-hidden="true">2</span><span class="callout" style="--x:34.5%;--y:50%" aria-hidden="true">3</span></div>
+          <div class="tour-screen"><img src="/download/media/s6-float-ios-640.webp" srcset="/download/media/s6-float-ios-640.webp 640w, /download/media/s6-float-ios-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2348" alt="The floating tools panel open over the EchoX home screen on an iPhone" loading="lazy" decoding="async"><span class="callout" style="--x:45%;--y:30%" aria-hidden="true">1</span><span class="callout" style="--x:66%;--y:41%" aria-hidden="true">2</span><span class="callout" style="--x:34.5%;--y:50%" aria-hidden="true">3</span></div>
           <figcaption>iPhone</figcaption>
         </figure>
         <div class="tour-copy">
@@ -2469,7 +2374,7 @@ body {
       </article>
       <article class="tour-row">
         <figure class="tour-shot">
-          <div class="tour-screen"><img src="/download/media/s4-you-ios-640.webp" srcset="/download/media/s4-you-ios-640.webp 640w, /download/media/s4-you-ios-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2348" alt="A profile on EchoX, on an iPhone" loading="lazy" decoding="async"><span class="callout" style="--x:28%;--y:43.6%" aria-hidden="true">1</span><span class="callout" style="--x:59%;--y:55.7%" aria-hidden="true">2</span><span class="callout" style="--x:86.5%;--y:73.6%" aria-hidden="true">3</span></div>
+          <div class="tour-screen"><img src="/download/media/s6-you-ios-640.webp" srcset="/download/media/s6-you-ios-640.webp 640w, /download/media/s6-you-ios-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2348" alt="A profile on EchoX, on an iPhone" loading="lazy" decoding="async"><span class="callout" style="--x:28%;--y:42.5%" aria-hidden="true">1</span><span class="callout" style="--x:59%;--y:53%" aria-hidden="true">2</span><span class="callout" style="--x:86.5%;--y:70%" aria-hidden="true">3</span></div>
           <figcaption>iPhone</figcaption>
         </figure>
         <div class="tour-copy">
@@ -2480,7 +2385,7 @@ body {
       </article>
       <article class="tour-row">
         <figure class="tour-shot">
-          <div class="tour-screen"><img src="/download/media/s4-consent-android-640.webp" srcset="/download/media/s4-consent-android-640.webp 640w, /download/media/s4-consent-android-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2363" alt="The sheet EchoX shows before any AI feature runs, on an Android phone" loading="lazy" decoding="async"><span class="callout" style="--x:62%;--y:59.4%" aria-hidden="true">1</span><span class="callout" style="--x:80%;--y:81.6%" aria-hidden="true">2</span><span class="callout" style="--x:66%;--y:95.6%" aria-hidden="true">3</span></div>
+          <div class="tour-screen"><img src="/download/media/s6-consent-android-640.webp" srcset="/download/media/s6-consent-android-640.webp 640w, /download/media/s6-consent-android-1080.webp 1080w" sizes="(min-width: 900px) 300px, 220px" width="1080" height="2363" alt="The sheet EchoX shows before any AI feature runs, on an Android phone" loading="lazy" decoding="async"><span class="callout" style="--x:62%;--y:58.5%" aria-hidden="true">1</span><span class="callout" style="--x:80%;--y:79.4%" aria-hidden="true">2</span><span class="callout" style="--x:66%;--y:95%" aria-hidden="true">3</span></div>
           <figcaption>Android</figcaption>
         </figure>
         <div class="tour-copy">
@@ -2535,8 +2440,8 @@ body {
     switch, and the switches live on one screen. This is that screen, on both phones.</p>
     <div class="control rv d2">
       <div class="control-phones">
-        <figure><img src="/download/media/s4-privacy-ios-640.webp" srcset="/download/media/s4-privacy-ios-640.webp 640w, /download/media/s4-privacy-ios-1080.webp 1080w" sizes="180px" width="1080" height="2348" alt="EchoX privacy settings on an iPhone" loading="lazy" decoding="async"><figcaption>iPhone</figcaption></figure>
-        <figure><img src="/download/media/s4-privacy-android-640.webp" srcset="/download/media/s4-privacy-android-640.webp 640w, /download/media/s4-privacy-android-1080.webp 1080w" sizes="180px" width="1080" height="2363" alt="EchoX privacy settings on an Android phone" loading="lazy" decoding="async"><figcaption>Android</figcaption></figure>
+        <figure><img src="/download/media/s6-privacy-ios-640.webp" srcset="/download/media/s6-privacy-ios-640.webp 640w, /download/media/s6-privacy-ios-1080.webp 1080w" sizes="180px" width="1080" height="2348" alt="EchoX privacy settings on an iPhone" loading="lazy" decoding="async"><figcaption>iPhone</figcaption></figure>
+        <figure><img src="/download/media/s6-privacy-android-640.webp" srcset="/download/media/s6-privacy-android-640.webp 640w, /download/media/s6-privacy-android-1080.webp 1080w" sizes="180px" width="1080" height="2363" alt="EchoX privacy settings on an Android phone" loading="lazy" decoding="async"><figcaption>Android</figcaption></figure>
       </div>
       <ul class="control-list">
         <li><b>Last active and the online dot</b> are shown only to people you follow back, and both turn off.</li>
@@ -2650,8 +2555,8 @@ body {
     for the same reason hers went unsent. That one. Start there.</p>
     <div class="dl rv d2">
       <div class="get">
-        <figure class="get-phone"><img src="/download/media/s4-home-android-640.webp" srcset="/download/media/s4-home-android-640.webp 640w, /download/media/s4-home-android-1080.webp 1080w" sizes="190px" width="1080" height="2363" alt="EchoX on Android" loading="lazy" decoding="async"><figcaption>Android &middot; available now</figcaption></figure>
-        <figure class="get-phone get-soon"><img src="/download/media/s4-home-ios-640.webp" srcset="/download/media/s4-home-ios-640.webp 640w, /download/media/s4-home-ios-1080.webp 1080w" sizes="190px" width="1080" height="2348" alt="EchoX on iPhone" loading="lazy" decoding="async"><figcaption>iPhone &middot; coming soon</figcaption></figure>
+        <figure class="get-phone"><img src="/download/media/s6-home-android-640.webp" srcset="/download/media/s6-home-android-640.webp 640w, /download/media/s6-home-android-1080.webp 1080w" sizes="190px" width="1080" height="2363" alt="EchoX on Android" loading="lazy" decoding="async"><figcaption>Android &middot; available now</figcaption></figure>
+        <figure class="get-phone get-soon"><img src="/download/media/s6-home-ios-640.webp" srcset="/download/media/s6-home-ios-640.webp 640w, /download/media/s6-home-ios-1080.webp 1080w" sizes="190px" width="1080" height="2348" alt="EchoX on iPhone" loading="lazy" decoding="async"><figcaption>iPhone &middot; coming soon</figcaption></figure>
       </div>
       <a class="dl-btn" href="https://echo-mobile.at3236129.workers.dev/media/echo-media/downloads/echox-latest.apk" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>Download for Android</a>
       <p class="dl-meta">EchoX.apk &middot; about 173 MB &middot; free &middot; always the current build</p>
@@ -3194,7 +3099,7 @@ body {
         // is the only thing on screen carrying the claim before you press.
         h = Math.max(2, env * (a * 0.62 + b * 0.38) * H * 0.62);
       }
-      ctx2d.fillStyle = analyser ? '#A3C165' : (i % 7 === 0 ? '#A3C165' : '#3C4A28');
+      ctx2d.fillStyle = analyser ? '#FAFAFA' : (i % 7 === 0 ? '#FAFAFA' : '#3F3F46');
       ctx2d.fillRect(i * gap, (H - h) / 2, Math.max(1.5, gap * 0.34), h);
     }
     if (!reduce || analyser) raf = requestAnimationFrame(draw);
