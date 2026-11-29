@@ -125,3 +125,14 @@ describe('glass tab bar setting', () => {
     expect(read('app/(tabs)/_layout.tsx')).toMatch(/backgroundColor: BRAND\.ember \}\} \/>/);
   });
 });
+
+describe('floating tools panel', () => {
+  const panel = read('components/mini-apps/FloatingMiniApp.tsx');
+  it('the assistant card is neutral, Start in the accent, no ember glow', () => {
+    expect(panel).toMatch(/const agentColor = colors\.text;/);
+    expect(panel).toMatch(/backgroundColor: colors\.accent,\s*\}\}\s*>\s*<Text style=\{\[font\.bodySemibold, \{ color: colors\.onAccent/);
+  });
+  it('names tools as the Tools tab does (Money, not Expenses)', () => {
+    expect(panel).toMatch(/return ttx\(CATALOG_BY_ID\.get\(app\.id\)\?\.name \?\? app\.name\);/);
+  });
+});
