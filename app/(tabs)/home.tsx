@@ -519,6 +519,19 @@ export default function DiscoverScreen() {
 
   const feedScope = useAppStore(s => s.feedScope);
   const setFeedScope = useAppStore(s => s.setFeedScope);
+
+  // A new feed unpins the rail. Swapping the list's data moved it WITHOUT a
+  // scroll event, so the pinned copy of the rail stayed on screen over the
+  // greeting (iOS sim, 2026-11-29). The scroll request is best effort: on iOS
+  // the list settles with the in-list rail just under the header, not at 0.
+  const firstScopeRef = useRef(true);
+  useEffect(() => {
+    if (firstScopeRef.current) { firstScopeRef.current = false; return; }
+    try { listRef.current?.scrollToOffset?.({ offset: 0, animated: false }); } catch { /* list not mounted */ }
+    scrollY.value = 0;
+    railPinnedRef.current = false;
+    setRailPinned(false);
+  }, [feedScope, scrollY]);
   const sensitiveContentFilter = useAppStore(s => s.sensitiveContentFilter);
   const unreadNotifs = useAppStore(s => s.notifications.filter(n => !n.isRead).length);
 
