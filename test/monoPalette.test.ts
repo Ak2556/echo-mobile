@@ -103,7 +103,7 @@ describe('floating tab pill', () => {
   it('floats as a rounded pill; frosted glass on iOS only, solid on Android and under Reduce Transparency', () => {
     expect(layout).toMatch(/borderRadius: pillHeight \/ 2/);
     expect(layout).not.toMatch(/<EdgeGlass/);
-    expect(layout).toMatch(/const frosted = Platform\.OS === 'ios' && perf\.useBlur && glassTabBar;/);
+    expect(layout).toMatch(/const frosted = Platform\.OS === 'ios' && glassTabBar && !reduceTransparency && !dataSaver;/);
     // iOS 26: interactive Liquid Glass for the pill and a clear pane for the open tab.
     expect(layout).toMatch(/glassEffectStyle: 'regular', isInteractive: true/);
     expect(layout).toMatch(/glassEffectStyle: 'clear', isInteractive: true/);
