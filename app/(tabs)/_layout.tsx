@@ -3,7 +3,7 @@ import { View, Text, Pressable, StyleSheet, AppState, Platform } from 'react-nat
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { NativeGlassView, isNativeGlassAvailable } from '../../components/ui/nativeGlass';
-import { usePerformanceProfile } from '../../lib/ui/performance';
+import { useA11ySignals } from '../../lib/ui/a11ySignals';
 import { Tabs, useRouter, type Href } from 'expo-router';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { House, MagnifyingGlass, ChatTeardropDots, Bell, User, SquaresFour, Envelope, PencilSimple, Plus, Checks, MagicWand, Bell as BellIcon, BellSlash, EyeSlash, Lightning, Storefront, PlayCircle } from 'phosphor-react-native';
@@ -323,7 +323,11 @@ function FloatingTabBar(props: BottomTabBarProps) {
     return () => sub.remove();
   }, [proactiveAiEnabled, setCheckinPending]);
 
-  const perf = usePerformanceProfile('default');
+  // Not usePerformanceProfile: that follows the app-wide Glass theme (off by
+  // default). The pill has its own switch, and still yields to Reduce
+  // Transparency and Data saver.
+  const { reduceTransparency } = useA11ySignals();
+  const dataSaver = useAppStore(s => s.dataSaver);
 
   if (layout.navigationKind === 'desktop-sidebar') {
     return <DesktopSidebar {...props} />;
@@ -345,7 +349,7 @@ function FloatingTabBar(props: BottomTabBarProps) {
   //              of GPU on Home, measured 2026-10-01).
   // Reduce Transparency drops the profile to 'solid', which keeps the opaque pill.
   const { pillHeight, pillBottom } = tabPillMetrics(insets.bottom);
-  const frosted = Platform.OS === 'ios' && perf.useBlur && glassTabBar;
+  const frosted = Platform.OS === 'ios' && glassTabBar && !reduceTransparency && !dataSaver;
   const liquid = frosted && isNativeGlassAvailable() && NativeGlassView ? NativeGlassView : null;
   const bubbleHeight = pillHeight - 12;
   const iconSize = isTabletTabs ? 26 : 25;
