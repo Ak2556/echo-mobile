@@ -192,9 +192,14 @@ const CERT_SHA256_PATTERN = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;
  * declaration is a hole, and a missing one merely means links open the browser.
  */
 function writeAssetLinks(pkg) {
-  const fingerprint = (process.env.ANDROID_CERT_SHA256 || '').trim().toUpperCase();
+  // A comma-separated list: the upload key that signs the website APK AND the
+  // keys Google Play signs with (Play App Signing re-signs every Play install,
+  // so its certificate differs). Play Console lists them under Deep links;
+  // with only the upload key here, Play installs failed the domain check.
+  const raw = (process.env.ANDROID_CERT_SHA256 || '').trim();
+  const fingerprints = raw ? raw.split(',').map(f => f.trim().toUpperCase()).filter(Boolean) : [];
 
-  if (!fingerprint) {
+  if (fingerprints.length === 0) {
     if (existsSync(assetlinksPath)) {
       rmSync(assetlinksPath);
       console.log('prepare-web-assets: ANDROID_CERT_SHA256 unset — removed stale assetlinks.json');
@@ -204,19 +209,22 @@ function writeAssetLinks(pkg) {
     return;
   }
 
-  if (!CERT_SHA256_PATTERN.test(fingerprint)) {
-    console.error(`prepare-web-assets: ANDROID_CERT_SHA256 is not a colon-separated SHA-256 fingerprint`);
+  const bad = fingerprints.filter(f => !CERT_SHA256_PATTERN.test(f));
+  if (bad.length) {
+    console.error(`prepare-web-assets: ANDROID_CERT_SHA256 has ${bad.length} entr${bad.length === 1 ? 'y' : 'ies'} that are not colon-separated SHA-256 fingerprints`);
     process.exit(1);
   }
 
   mkdirSync(wellKnown, { recursive: true });
   writeFileSync(assetlinksPath, `${JSON.stringify([
     {
-      relation: ['delegate_permission/common.handle_all_urls'],
-      target: { namespace: 'android_app', package_name: pkg, sha256_cert_fingerprints: [fingerprint] },
+      // get_login_creds lets a password manager offer the same saved login on
+      // the site and in the app (Play Console's "credential sharing").
+      relation: ['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds'],
+      target: { namespace: 'android_app', package_name: pkg, sha256_cert_fingerprints: [...new Set(fingerprints)] },
     },
   ], null, 2)}\n`);
-  console.log(`prepare-web-assets: wrote assetlinks.json for ${pkg}`);
+  console.log(`prepare-web-assets: wrote assetlinks.json for ${pkg} (${fingerprints.length} key${fingerprints.length === 1 ? '' : 's'})`);
 }
 
 /**
