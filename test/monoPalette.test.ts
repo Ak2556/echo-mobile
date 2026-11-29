@@ -100,13 +100,27 @@ describe('switches', () => {
 
 describe('floating tab pill', () => {
   const layout = read('app/(tabs)/_layout.tsx');
-  it('floats as a rounded pill with a solid fill and no live blur', () => {
+  it('floats as a rounded pill; frosted glass on iOS only, solid on Android and under Reduce Transparency', () => {
     expect(layout).toMatch(/borderRadius: pillHeight \/ 2/);
     expect(layout).not.toMatch(/<EdgeGlass/);
-    expect(layout).not.toMatch(/BlurView/);
+    expect(layout).toMatch(/const frosted = Platform\.OS === 'ios' && perf\.useBlur && glassTabBar;/);
+    // iOS 26: interactive Liquid Glass for the pill and a clear pane for the open tab.
+    expect(layout).toMatch(/glassEffectStyle: 'regular', isInteractive: true/);
+    expect(layout).toMatch(/glassEffectStyle: 'clear', isInteractive: true/);
+    expect(layout).toMatch(/\{frosted && !onVideoTab \? \(/);
   });
   it('marks the open tab with a bubble, and keeps every tab named for screen readers', () => {
-    expect(layout).toMatch(/backgroundColor: isFocused \? \(onVideoTab \? 'rgba\(255,255,255,0\.16\)' : colors\.surfaceHover\) : 'transparent'/);
+    expect(layout).toMatch(/: onVideoTab \? 'rgba\(255,255,255,0\.16\)' : frosted \? withAlpha\(colors\.text, colors\.isDark \? 0\.14 : 0\.09\) : colors\.surfaceHover,/);
     expect(layout).toMatch(/accessibilityLabel=\{descriptors\[route\.key\]\?\.options\.title \?\? routeLabel\(route\.name, t\)\}/);
+  });
+});
+
+describe('glass tab bar setting', () => {
+  it('is on by default, persisted, and offered in Settings on iOS only', () => {
+    expect(read('store/slices/settingsSlice.ts')).toMatch(/glassTabBar: b\('glassTabBar', true\), setGlassTabBar: s\(set, 'glassTabBar'\)/);
+    expect(read('app/settings.tsx')).toMatch(/Platform\.OS === 'ios' && \([\s\S]{0,120}ttx\("Glass tab bar"\)/);
+  });
+  it('the open tab carries the ember dot of the logo', () => {
+    expect(read('app/(tabs)/_layout.tsx')).toMatch(/backgroundColor: BRAND\.ember \}\} \/>/);
   });
 });
