@@ -1,0 +1,23 @@
+# EchoX
+
+> EchoX is a calm, voice-first social app from India. Everyone gets the same question each day; you answer it out loud in Hindi, English or both, then read how everyone else answered, and the feed ends.
+
+- Platforms: Android (Google Play closed testing, and a direct download from this site). iPhone: coming soon.
+- Languages: the whole interface in English and Hindi.
+- Price: free. No ads.
+- Publisher: Akash Thakur (sole proprietor), Hoshiarpur, Punjab, India. Support: support@downloadecho.com. Grievance officer: grievance@downloadecho.com.
+- Age: 18 and over.
+
+## Key facts
+- One daily question, the same for everyone. Other people's answers stay locked until you answer.
+- Answer by voice or by typing. Voice uses the phone's own speech recognition.
+- The feed has an end ("You're all caught up").
+- AI features (assistant, voice commands) use Google's Gemini service and ask for consent first; they can stay off.
+- One-to-one text messages are end-to-end encrypted. Photos, voice notes and group chats are not, yet.
+- Twelve built-in tools: tasks, habits, notes, money, focus timer, fitness, planner, shopping, learn, studio, editor, marketplace.
+
+## Pages
+- [Download and overview](https://downloadecho.com/download/)
+- [Privacy policy](https://downloadecho.com/privacy)
+- [Terms](https://downloadecho.com/terms)
+- [Child safety](https://downloadecho.com/legal/child-safety)

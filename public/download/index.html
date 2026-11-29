@@ -25,6 +25,9 @@
 <meta name="twitter:description" content="One question a day, the same for everyone. Answer it out loud in Hindi or English, read everyone else’s, and then it ends.">
 <meta name="twitter:image" content="https://downloadecho.com/download/media/og-card-mono.png">
 <script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Do I have to talk to it?", "acceptedAnswer": {"@type": "Answer", "text": "No. Every answer, post and message can be typed. Voice is there for the moments it is quicker: tap the mic in the answer box, or hold the floating button to tell EchoX what to do. It only listens until you stop. Speaking an answer uses your phone’s own speech recognition, the same as your keyboard’s mic."}}, {"@type": "Question", "name": "Is it free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Downloading EchoX and using it is free."}}, {"@type": "Question", "name": "Who sees my answer?", "acceptedAnswer": {"@type": "Answer", "text": "It joins everyone else’s answers to that day’s question. People you have blocked do not see it, and you can delete it."}}, {"@type": "Question", "name": "Is it a safe place?", "acceptedAnswer": {"@type": "Answer", "text": "EchoX is for people 18 and over. Comments, bios and usernames are checked against a blocklist before they go up, and anything or anyone can be reported or blocked."}}, {"@type": "Question", "name": "Are my messages private?", "acceptedAnswer": {"@type": "Answer", "text": "One-to-one text messages are end-to-end encrypted when you both use a current version. Photos, voice notes and group chats are not encrypted that way yet. We say so rather than let you assume."}}, {"@type": "Question", "name": "What does it need from my phone?", "acceptedAnswer": {"@type": "Answer", "text": "The microphone, the first time you use voice. Notifications only if you say yes when it asks. Nothing while it installs."}}, {"@type": "Question", "name": "And if I want to leave?", "acceptedAnswer": {"@type": "Answer", "text": "Delete your account inside the app and what you wrote goes with it. Then uninstall it like anything else."}}, {"@type": "Question", "name": "I am on an iPhone.", "acceptedAnswer": {"@type": "Answer", "text": "It is coming. Leave your email just below and we will write once, when it is ready."}}]}
+</script>
+<script type="application/ld+json">
 {"@context":"https://schema.org","@type":"MobileApplication","name":"EchoX","operatingSystem":"Android","applicationCategory":"SocialNetworkingApplication","description":"A calm, voice-first social app. Answer one good question a day by voice, in Hindi, English or both.","url":"https://downloadecho.com/","image":"https://downloadecho.com/download/media/og-card-mono.png","inLanguage":["en","hi"],"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"author":{"@type":"Person","name":"Akash Thakur"}}
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1239,6 +1242,8 @@
   .mic-try button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .ios { margin: 1.5rem auto 0; max-width: 34rem; text-align: left; }
+  .open-app { display: block; margin-top: .7rem; color: var(--ink-soft); font-size: var(--step--1); text-underline-offset: 3px; }
+  .open-app[hidden] { display: none; }
   /* ---- answer, then the reveal ---- */
   .ans-type { margin: 1.1rem auto 0; max-width: 34rem; text-align: left; }
   .ans-type-label { display: block; font-size: var(--step--1); color: var(--ink-faint); margin: 0 0 .45rem .2rem; }
@@ -1969,6 +1974,8 @@ body {
 /* ── Today's question keeps its space while it loads ─────────────────────────────────────── */
 .hero .dq[data-pending] { visibility: hidden; }
 .hero .dq blockquote { min-height: calc(3 * 1.22em); }
+/* On a phone most questions run to four lines; three left a 36px jump when the question arrived. */
+@media (max-width: 560px) { .hero .dq blockquote { min-height: calc(4 * 1.22em); } }
 
 /* ── Landmarks and contrast ──────────────────────────────────────────────────────────────── */
 .skip { position: absolute; left: 1rem; top: -3rem; z-index: 100; padding: .6rem 1rem; border-radius: 10px;
@@ -2118,6 +2125,9 @@ body {
       <!-- TODO: swap this mailto for the Google Play closed-test opt-in link once it exists.
            The only form on this page is the iOS waitlist; using it here would put beta testers on the iOS list. -->
       <!-- HI: native review needed -->
+      <!-- Android only (shown by the device script): an intent: URL opens EchoX
+           when installed and otherwise falls back to this page, so nothing breaks. -->
+      <a class="open-app" id="openApp" hidden href="intent://#Intent;scheme=echox;package=com.downloadecho.echo;S.browser_fallback_url=https%3A%2F%2Fdownloadecho.com%2Fdownload%2F;end">Already have EchoX? Open it</a>
       <a class="beta-link" id="heroBeta" href="mailto:support@downloadecho.com?subject=EchoX%20beta%20tester">Help us test EchoX for 14 days.</a>
     </div>
   </div>
@@ -3203,6 +3213,8 @@ body {
   var ios = /iPhone|iPad|iPod/.test(ua) || (!/Android/.test(ua) && /Macintosh/.test(ua) && navigator.maxTouchPoints > 1 && 'ontouchend' in document);
   var desktop = !/Android|iPhone|iPad|iPod|Mobile/.test(ua) && !ios && matchMedia('(hover: hover) and (pointer: fine)').matches;
   if (ios) document.getElementById('close').classList.add('on-ios');
+  var oa = document.getElementById('openApp');
+  if (oa && /Android/.test(ua)) oa.hidden = false;
   if (desktop) { var q = document.getElementById('getQr'); if (q) q.hidden = false; }
 })();
 </script>
