@@ -435,7 +435,8 @@ function FloatingTabBar(props: BottomTabBarProps) {
   // it sits on, instead of a pale slab across the bottom of the picture.
   const onVideoTab = state.routes[state.index].name === 'watch';
   const activeTint = onVideoTab ? ON_MEDIA : colors.accent;
-  const idleTint = onVideoTab ? 'rgba(255,255,255,0.62)' : colors.textMuted;
+  // Over glass the idle icons sit on whatever scrolls behind, so one step stronger.
+  const idleTint = onVideoTab ? 'rgba(255,255,255,0.62)' : frosted ? colors.textSecondary : colors.textMuted;
 
   const longPressMenuRoute = visibleRoutes.find(r => r.name === longPressKey)?.name;
   const longPressActionList = longPressMenuRoute ? longPressActions(longPressMenuRoute) : null;
@@ -472,7 +473,8 @@ function FloatingTabBar(props: BottomTabBarProps) {
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: pillHeight / 2, overflow: 'hidden' }]}>
             {frosted && !onVideoTab ? (
               liquid ? (
-                React.createElement(liquid, { glassEffectStyle: 'regular', isInteractive: true, colorScheme: colors.isDark ? 'dark' : 'light', style: StyleSheet.absoluteFill })
+                // Tinted with the theme surface so icons keep contrast over a bright photo.
+                React.createElement(liquid, { glassEffectStyle: 'regular', isInteractive: true, colorScheme: colors.isDark ? 'dark' : 'light', tintColor: withAlpha(colors.surface, colors.isDark ? 0.55 : 0.5), style: StyleSheet.absoluteFill })
               ) : (
                 <>
                   <BlurView intensity={colors.isDark ? 60 : 75} tint={colors.isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
