@@ -319,12 +319,31 @@ describe('/daily-question', () => {
     expect(fetchCalls.some(u => u.includes('/rpc/'))).toBe(false);
   });
 
-  it('expires at UTC midnight so nobody is served yesterday', async () => {
-    const res = await call('/daily-question');
-    const maxAge = Number(/max-age=(\d+)/.exec(res.headers.get('Cache-Control') ?? '')?.[1]);
-    const untilMidnight = Math.ceil((Date.parse(new Date().toISOString().slice(0, 10) + 'T00:00:00Z') + 86400000 - Date.now()) / 1000);
-    expect(maxAge).toBeGreaterThan(0);
-    expect(maxAge).toBeLessThanOrEqual(untilMidnight);
+  // The clock is pinned: run against the real time, this test only failed in
+  // the last minute of a UTC day (CI, 2026-11-28 23:59:41).
+  describe('expires at UTC midnight so nobody is served yesterday', () => {
+    const maxAgeAt = async (iso: string) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(iso));
+      try {
+        const res = await call('/daily-question');
+        return Number(/max-age=(\d+)/.exec(res.headers.get('Cache-Control') ?? '')?.[1]);
+      } finally {
+        vi.useRealTimers();
+      }
+    };
+
+    it('midday: caches until midnight', async () => {
+      expect(await maxAgeAt('2026-11-28T12:00:00Z')).toBe(12 * 3600);
+    });
+
+    it('19 s before midnight: caches 19 s, not a 60 s floor', async () => {
+      expect(await maxAgeAt('2026-11-28T23:59:41Z')).toBe(19);
+    });
+
+    it('the last instant of the day: still a positive max-age', async () => {
+      expect(await maxAgeAt('2026-11-28T23:59:59.900Z')).toBe(1);
+    });
   });
 
   // The page keeps its written copy when this is null, so a missing row must

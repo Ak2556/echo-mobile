@@ -425,10 +425,12 @@ app.get('/daily-question', async (c) => {
 
   // Expire exactly at UTC midnight. A fixed max-age would let an edge copy
   // taken late in the day serve yesterday's question to tomorrow's visitors.
+  // No 60 s floor: in the day's last minute it outlived midnight by up to 59 s
+  // (CI caught it at 23:59:41). One second is the least a max-age can say.
   const untilMidnight = Math.ceil((Date.parse(`${date}T00:00:00Z`) + 86_400_000 - Date.now()) / 1000);
 
   return c.json({ date, question }, 200, {
-    'Cache-Control': `public, max-age=${Math.max(60, untilMidnight)}`,
+    'Cache-Control': `public, max-age=${Math.max(1, untilMidnight)}`,
     // Public, read-only, uncredentialed text that the page fetches from a
     // different origin than the worker.
     'Access-Control-Allow-Origin': '*',
