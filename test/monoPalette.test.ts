@@ -116,9 +116,10 @@ describe('floating tab pill', () => {
 });
 
 describe('glass tab bar setting', () => {
-  it('is on by default, persisted, and offered in Settings on iOS only', () => {
+  it('is on by default, persisted, and offered in Settings on iOS and Android', () => {
     expect(read('store/slices/settingsSlice.ts')).toMatch(/glassTabBar: b\('glassTabBar', true\), setGlassTabBar: s\(set, 'glassTabBar'\)/);
-    expect(read('app/settings.tsx')).toMatch(/Platform\.OS === 'ios' && \([\s\S]{0,120}ttx\("Glass tab bar"\)/);
+    expect(read('app/settings.tsx')).toMatch(/Platform\.OS !== 'web' && \([\s\S]{0,120}ttx\("Glass tab bar"\)/);
+    expect(read('app/(tabs)/_layout.tsx')).toMatch(/const androidFrost = Platform\.OS === 'android' && glassTabBar && !reduceTransparency && !dataSaver;/);
   });
   it('the open tab carries the ember dot of the logo', () => {
     expect(read('app/(tabs)/_layout.tsx')).toMatch(/backgroundColor: BRAND\.ember \}\} \/>/);
