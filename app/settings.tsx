@@ -1081,6 +1081,13 @@ export default function SettingsScreen() {
             />
             {divider}
             <SettingsRow theme={theme} icon={DeviceMobile} label={ttx("Pure black background")} subtitle={ttx("True black for AMOLED screens")} right={SwitchEl(s.pureBlackBackground, s.setPureBlackBackground)} />
+            {/* The pill is only frosted on iOS; Android's is always solid, so the switch would do nothing there. */}
+            {Platform.OS === 'ios' && (
+              <>
+                {divider}
+                <SettingsRow theme={theme} icon={DeviceMobile} label={ttx("Glass tab bar")} subtitle={ttx("See-through bar at the bottom. Off makes it solid.")} right={SwitchEl(s.glassTabBar, s.setGlassTabBar)} />
+              </>
+            )}
             {divider}
             <SettingsRow
               theme={theme}

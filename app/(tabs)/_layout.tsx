@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, AppState } from 'react-native';
+import { View, Text, Pressable, StyleSheet, AppState, Platform } from 'react-native';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
+import { NativeGlassView, isNativeGlassAvailable } from '../../components/ui/nativeGlass';
+import { usePerformanceProfile } from '../../lib/ui/performance';
 import { Tabs, useRouter, type Href } from 'expo-router';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { House, MagnifyingGlass, ChatTeardropDots, Bell, User, SquaresFour, Envelope, PencilSimple, Plus, Checks, MagicWand, Bell as BellIcon, BellSlash, EyeSlash, Lightning, Storefront, PlayCircle } from 'phosphor-react-native';
@@ -22,7 +26,7 @@ import { useI18n, type TranslationKey } from '../../lib/i18n/i18n';
 import { remountOnLanguageChange } from '../../lib/i18n/languageScope';
 import { PushPromptGate } from '../../components/onboarding/PushPromptGate';
 import { DateOfBirthGate } from '../../components/onboarding/DateOfBirthGate';
-import { ON_MEDIA, ON_STATUS, SHADOW } from '../../lib/ui/fixedColors';
+import { ON_MEDIA, ON_STATUS, SHADOW, BRAND } from '../../lib/ui/fixedColors';
 
 // Six tabs: Reverb (the short-video feed) is a core feature and has its own tab. Alerts is reached
 // from the bell. The desktop sidebar lists every destination (DESKTOP_ROUTES).
@@ -265,6 +269,10 @@ function DesktopSidebar({ state, descriptors, navigation }: BottomTabBarProps) {
   );
 }
 
+/** The pill's specular rim: white catching the top edge, then nothing. */
+const ON_MEDIA_RIM_TOP = 'rgba(255,255,255,0.10)';
+const ON_MEDIA_RIM_CLEAR = 'rgba(255,255,255,0)';
+
 /** `hex` at `alpha`; for the pill's near-opaque fill. */
 function withAlpha(hex: string, alpha: number): string {
   const n = parseInt(hex.replace('#', '').slice(0, 6), 16);
@@ -285,6 +293,7 @@ function FloatingTabBar(props: BottomTabBarProps) {
   const markAllNotificationsRead = useAppStore(s => s.markAllNotificationsRead);
   const proactiveAiEnabled = useAppStore(s => s.proactiveAiEnabled);
   const checkinPending = useAppStore(s => s.proactiveCheckinPending);
+  const glassTabBar = useAppStore(s => s.glassTabBar);
   const setCheckinPending = useAppStore(s => s.setProactiveCheckinPending);
   const [longPressKey, setLongPressKey] = useState<string | null>(null);
   const [recentToolIds, setRecentToolIds] = useState<string[]>([]);
@@ -314,6 +323,8 @@ function FloatingTabBar(props: BottomTabBarProps) {
     return () => sub.remove();
   }, [proactiveAiEnabled, setCheckinPending]);
 
+  const perf = usePerformanceProfile('default');
+
   if (layout.navigationKind === 'desktop-sidebar') {
     return <DesktopSidebar {...props} />;
   }
@@ -322,10 +333,21 @@ function FloatingTabBar(props: BottomTabBarProps) {
 
   const visibleRoutes = state.routes.filter(r => !HIDDEN_ROUTES.has(r.name));
   const isTabletTabs = layout.navigationKind === 'tablet-tabs';
-  // Floating pill (2026-11-29, owner's reference: Instagram's bar). Icons only,
-  // the open tab in a grey bubble. Solid fill, no live blur: blur over scrolling
-  // content costs frame time on Android (owner rule, 2026-10-01).
+  // Floating pill (2026-11-29, owner's reference: Instagram's bar). Icons only;
+  // the open tab sits in a bubble with the ember dot of the logo under it.
+  //
+  // The pill is the one frosted surface in the app (owner, 2026-11-29), iOS only:
+  //   iOS 26+    Liquid Glass (UIGlassEffect), interactive, the bubble a second
+  //              pane of clear glass: refraction and specular from the system.
+  //   older iOS  UIVisualEffectView blur, plus a drawn specular rim.
+  //   Android    solid, near-opaque, same rim. No live blur: a dimezis BlurView
+  //              re-renders everything behind it on every scrolled frame (~6 ms
+  //              of GPU on Home, measured 2026-10-01).
+  // Reduce Transparency drops the profile to 'solid', which keeps the opaque pill.
   const { pillHeight, pillBottom } = tabPillMetrics(insets.bottom);
+  const frosted = Platform.OS === 'ios' && perf.useBlur && glassTabBar;
+  const liquid = frosted && isNativeGlassAvailable() && NativeGlassView ? NativeGlassView : null;
+  const bubbleHeight = pillHeight - 12;
   const iconSize = isTabletTabs ? 26 : 25;
   const recentToolActions = recentToolIds
     .map(id => miniAppById(id))
@@ -428,19 +450,44 @@ function FloatingTabBar(props: BottomTabBarProps) {
           style={{
             height: pillHeight,
             borderRadius: pillHeight / 2,
-            backgroundColor: onVideoTab ? 'rgba(18,18,20,0.88)' : withAlpha(colors.surface, colors.isDark ? 0.96 : 0.97),
-            borderWidth: StyleSheet.hairlineWidth,
+            backgroundColor: onVideoTab ? 'rgba(18,18,20,0.88)' : frosted ? 'transparent' : withAlpha(colors.surface, colors.isDark ? 0.96 : 0.97),
+            // Liquid Glass draws its own edge; a hairline on top of it reads as a seam.
+            borderWidth: liquid && !onVideoTab ? 0 : StyleSheet.hairlineWidth,
             borderColor: onVideoTab ? 'rgba(255,255,255,0.14)' : colors.border,
             flexDirection: 'row',
             alignItems: 'center',
             paddingHorizontal: 6,
             shadowColor: SHADOW,
-            shadowOpacity: colors.isDark ? 0.45 : 0.12,
+            // No shadow over glass: on a transparent view iOS shadows every child (each icon).
+            shadowOpacity: frosted && !onVideoTab ? 0 : (colors.isDark ? 0.45 : 0.12),
             shadowRadius: 18,
             shadowOffset: { width: 0, height: 6 },
             elevation: 10,
           }}
         >
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: pillHeight / 2, overflow: 'hidden' }]}>
+            {frosted && !onVideoTab ? (
+              liquid ? (
+                React.createElement(liquid, { glassEffectStyle: 'regular', isInteractive: true, colorScheme: colors.isDark ? 'dark' : 'light', style: StyleSheet.absoluteFill })
+              ) : (
+                <>
+                  <BlurView intensity={colors.isDark ? 60 : 75} tint={colors.isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+                  {/* A thin wash so icons stay legible over a busy photo. */}
+                  <View style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(colors.surface, colors.isDark ? 0.32 : 0.42) }]} />
+                </>
+              )
+            ) : null}
+            {/* Specular rim: light catching the top edge, fading out by mid-height.
+                Liquid Glass renders its own, so this is the fallback and Android. */}
+            {!liquid || onVideoTab ? (
+              <LinearGradient
+                colors={[ON_MEDIA_RIM_TOP, ON_MEDIA_RIM_CLEAR]}
+                start={{ x: 0.5, y: 0 }}
+                end={{ x: 0.5, y: 0.55 }}
+                style={[StyleSheet.absoluteFill, { opacity: colors.isDark || onVideoTab ? 1 : 0.7 }]}
+              />
+            ) : null}
+          </View>
           {visibleRoutes.map(route => {
             const isFocused = state.routes[state.index].name === route.name;
             const IconComp = TAB_ICONS[route.name];
@@ -485,20 +532,30 @@ function FloatingTabBar(props: BottomTabBarProps) {
                 {/* Layout on an inner View: a style function on a Pressable drops its padding in Release. */}
                 <View
                   style={{
-                    height: pillHeight - 12,
+                    height: bubbleHeight,
                     alignSelf: 'stretch',
                     marginHorizontal: 2,
-                    borderRadius: (pillHeight - 12) / 2,
+                    borderRadius: bubbleHeight / 2,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    backgroundColor: isFocused ? (onVideoTab ? 'rgba(255,255,255,0.16)' : colors.surfaceHover) : 'transparent',
+                    overflow: 'hidden',
+                    backgroundColor: !isFocused || (liquid && !onVideoTab)
+                      ? 'transparent'
+                      : onVideoTab ? 'rgba(255,255,255,0.16)' : frosted ? withAlpha(colors.text, colors.isDark ? 0.14 : 0.09) : colors.surfaceHover,
                   }}
                 >
+                  {isFocused && liquid && !onVideoTab
+                    ? React.createElement(liquid, { glassEffectStyle: 'clear', isInteractive: true, tintColor: withAlpha(colors.text, colors.isDark ? 0.10 : 0.06), style: StyleSheet.absoluteFill })
+                    : null}
                   {badgeCount > 0 ? (
                     <BadgeIcon count={badgeCount}>{icon}</BadgeIcon>
                   ) : route.name === 'chat' && checkinPending && !isFocused ? (
                     <DotIcon>{icon}</DotIcon>
                   ) : icon}
+                  {/* Echo's mark: the ember dot of the logo, under the open tab. */}
+                  {isFocused ? (
+                    <View pointerEvents="none" style={{ position: 'absolute', bottom: 6, width: 4, height: 4, borderRadius: 2, backgroundColor: BRAND.ember }} />
+                  ) : null}
                 </View>
               </Pressable>
             );

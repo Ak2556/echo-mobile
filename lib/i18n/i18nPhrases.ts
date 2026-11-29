@@ -41,6 +41,7 @@ export const TT_PHRASES: Partial<Record<AppLanguageCode, Record<string, string>>
     'Coding': 'कोडिंग', 'Content': 'कंटेंट', 'Mental health': 'मानसिक स्वास्थ्य', 'Sleep': 'नींद', 'Language': 'भाषा', 'Relationships': 'रिश्ते',
     'Parenting': 'पेरेंटिंग', 'Creativity': 'रचनात्मकता', 'Cooking': 'खाना बनाना', 'Spirituality': 'आध्यात्म', 'Gaming': 'गेमिंग', 'Sales': 'सेल्स',
     'Reading': 'पढ़ना', 'Home': 'घर',
+    'Glass tab bar': 'काँच जैसा टैब बार', 'See-through bar at the bottom. Off makes it solid.': 'नीचे पारदर्शी बार। बंद करने पर ठोस हो जाता है।',
     'Back to today': 'आज पर लौटें', 'Nothing planned for this day.': 'इस दिन के लिए कोई प्लान नहीं।',
     "Log a meal to see today's calories and protein.": 'आज की कैलोरी और प्रोटीन देखने के लिए खाना लॉग करें।',
 
