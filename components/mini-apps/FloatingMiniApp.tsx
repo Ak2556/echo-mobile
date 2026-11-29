@@ -1,6 +1,6 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import { ICON_SIZE } from '../../lib/ui/icons';
-import { View, Text, useWindowDimensions, Pressable, ScrollView, Keyboard, Platform } from 'react-native';
+import { View, Text, useWindowDimensions, Pressable, ScrollView, Keyboard, Platform, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
@@ -19,10 +19,10 @@ import { tap as haptic } from '../../lib/ui/haptics';
 import { useTutorialStore } from '../../store/tutorialStore';
 import { FLOATING_APPS, floatingAppMeta } from '../../lib/mini-apps/miniAppRegistry';
 import { MiniAppEmbedContext } from '../../lib/mini-apps/miniAppEmbed';
-import { MiniAppIcon, MiniAppGlyph } from './MiniAppIcon';
+import { MiniAppIcon, MiniAppGlyph, TOOL_TINT } from './MiniAppIcon';
 import { MINI_APP_CATALOG } from '../../lib/mini-apps/miniAppCatalog';
 import { IconButton } from '../ui/IconButton';
-import { useI18n } from '../../lib/i18n/i18n';
+import { useI18n, ttx } from '../../lib/i18n/i18n';
 import { LoadingState } from '../common/LoadingState';
 
 // Per-app branding (colour + display name) from the shared catalog, so the
@@ -195,7 +195,7 @@ function Panel() {
   const panelWidth = wide ? Math.min(560, SCREEN_W - 48) : SCREEN_W;
   const sideInset = wide ? (SCREEN_W - panelWidth) / 2 : 0;
   const meta = floatingAppMeta(appId);
-  const brand = meta ? (CATALOG_BY_ID.get(meta.id)?.color ?? meta.color ?? colors.accent) : colors.accent;
+  const brand = meta ? (TOOL_TINT[meta.id] ?? CATALOG_BY_ID.get(meta.id)?.color ?? meta.color ?? colors.accent) : colors.accent;
 
   // Bottom sheet ~72% of the screen; the top stays touchable (box-none parent).
   const panelHeight = Math.round(SCREEN_H * 0.72);
@@ -265,11 +265,17 @@ function Panel() {
   );
 }
 
+/** The name the Tools tab uses (Money, not the registry's "Expenses"), translated. */
+function toolName(app: { id: string; name: string }): string {
+  return ttx(CATALOG_BY_ID.get(app.id)?.name ?? app.name);
+}
+
 function Picker({ onPick }: { onPick: (id: string) => void }) {
   const { colors, font, radius } = useTheme();
   const { t } = useI18n();
   const [agent, ...tools] = FLOATING_APPS;
-  const agentColor = CATALOG_BY_ID.get(agent.id)?.color ?? agent.color ?? colors.accent;
+  // Mono: the assistant card is neutral; its only colour is the Start button in the accent.
+  const agentColor = colors.text;
   return (
     <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 14, paddingBottom: 24 }}>
       <Pressable
@@ -280,25 +286,13 @@ function Picker({ onPick }: { onPick: (id: string) => void }) {
           borderRadius: radius.card,
           padding: 14,
           marginBottom: 16,
-          borderWidth: 1,
-          borderColor: agentColor + '55',
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: colors.border,
           backgroundColor: colors.surface,
           opacity: pressed ? 0.72 : 1,
           transform: [{ scale: pressed ? 0.98 : 1 }],
-          shadowColor: agentColor,
-          shadowOpacity: colors.isDark ? 0.18 : 0.12,
-          shadowRadius: 18,
-          shadowOffset: { width: 0, height: 8 },
-          elevation: 3,
         })}
       >
-        <LinearGradient
-          colors={[agentColor + '2A', agentColor + '08', 'transparent']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius.card }}
-          pointerEvents="none"
-        />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <MiniAppIcon id={agent.id} color={agentColor} size={58} />
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -316,10 +310,10 @@ function Picker({ onPick }: { onPick: (id: string) => void }) {
               borderRadius: radius.full,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: agentColor,
+              backgroundColor: colors.accent,
             }}
           >
-            <Text style={[font.bodySemibold, { color: colors.bgPure, fontSize: 13 }]}>{t('common.start')}</Text>
+            <Text style={[font.bodySemibold, { color: colors.onAccent, fontSize: 13 }]}>{t('common.start')}</Text>
           </View>
         </View>
       </Pressable>
@@ -337,7 +331,7 @@ function Picker({ onPick }: { onPick: (id: string) => void }) {
               <Pressable
                 onPress={() => onPick(app.id)}
                 accessibilityRole="button"
-                accessibilityLabel={app.name}
+                accessibilityLabel={toolName(app)}
                 style={({ pressed }) => ({
                   alignItems: 'center',
                   opacity: pressed ? 0.6 : 1,
@@ -349,7 +343,7 @@ function Picker({ onPick }: { onPick: (id: string) => void }) {
                   style={[font.bodySemibold, { color: colors.textSecondary, fontSize: 13, lineHeight: 16, marginTop: 10, textAlign: 'center', maxWidth: 90 }]}
                   numberOfLines={1}
                 >
-                  {app.name}
+                  {toolName(app)}
                 </Text>
               </Pressable>
             </Animated.View>
