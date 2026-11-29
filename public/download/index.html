@@ -899,10 +899,10 @@
   /* The page alternates heavy and relief sections. In light mode the relief has
      to go the other way or the whole thing flattens into one cream. */
   :root[data-theme="light"] .light {
-    --ground:      #E4E2D4;
-    --ground-2:    #DBD9C9;
-    --surface:     #EFEDE1;
-    --line:        #CDC9B5;
+    --ground:      #F4F4F5;
+    --ground-2:    #EDEDEF;
+    --surface:     #FFFFFF;
+    --line:        #E4E4E7;
   }
 
   .dark { background: var(--ground); color: var(--ink); }
@@ -1658,10 +1658,10 @@
 .ui-tabs span { font-size: 10.5px; padding: .25rem .55rem; border-radius: 99px; background: var(--surface); color: var(--ink-soft); }
 .ui-tabs span.on { background: var(--accent); color: var(--ground); }
 .ui-nav {
-  display: flex; justify-content: space-between; border-top: 1px solid #1C2114;
-  padding: .5rem .1rem; font-size: 9px; color: var(--ink-faint); margin: 0 -.9rem;
+  display: flex; justify-content: space-between; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); padding: .45rem .8rem; font-size: 9px; color: var(--ink-faint); margin: 0 0 .8rem;
 }
-.ui-nav span:first-child { color: var(--accent); }
+.ui-nav span:first-child { color: var(--ink); font-weight: 600; }
 .ui-switch { display: flex; gap: .35rem; margin-top: .9rem; justify-content: center; flex-wrap: wrap; }
 .ui-switch button {
   font: inherit; font-size: var(--step--2); cursor: pointer;
@@ -2077,7 +2077,7 @@ body {
       <canvas id="wave" width="840" height="92" aria-hidden="true"></canvas>
 
       <div class="mic-out">
-        <p class="mic-idle" id="micIdle">Hold the button and say your answer.</p>
+        <p class="mic-idle" id="micIdle"></p>
         <p class="mic-transcript" id="micText" aria-live="polite"></p>
       </div>
 
@@ -2173,7 +2173,7 @@ body {
             <span data-k="t3">Following</span><span data-k="t4">Latest</span>
           </div>
           <div class="ui-nav">
-            <span data-k="n1">Home</span><span data-k="n2">Explore</span>
+            <span data-k="n1">Home</span><span data-k="n2">Explore</span><span>Reverb</span>
             <span data-k="n3">Chat</span><span data-k="n4">Tools</span><span data-k="n5">You</span>
           </div>
         </div>
@@ -2190,13 +2190,8 @@ body {
         <p class="body rv d2">You changed this page at the top. That was the easy
         half &mdash; a website is words. Here is the app doing it.</p>
         <p class="body rv d2">Greeting, tabs, buttons, the question itself.
-        Switch it and everything moves. <strong>Not an English app that
-        translates. An app that speaks your language.</strong> More
-        languages are in beta.</p>
-        <div class="langs" id="langs">
-          <div class="lang on"><b>English</b><span>Left to right</span></div>
-          <div class="lang"><b>हिन्दी</b><span>Left to right · Devanagari</span></div>
-        </div>
+        Switch it and everything moves. <strong>Written for Hindi, not
+        translated into it.</strong></p>
       </div>
     </div>
   </div>
@@ -2367,14 +2362,13 @@ body {
 
 <footer class="stage close dark" id="close">
   <div>
-    <h2 class="rv">Say the next one out loud.</h2>
-    <p class="lead rv d1" style="margin-inline:auto;text-align:center">Today&rsquo;s
-    question is already waiting. Say your answer in Hindi, English or both, read
-    how everyone else answered, and put the phone down.</p>
+    <h2 class="rv">Answer today&rsquo;s. Read everyone&rsquo;s.</h2>
+    <p class="lead rv d1" style="margin-inline:auto;text-align:center">Free.
+    Hindi and English. One question a day, and a feed that ends.</p>
     <div class="dl rv d2">
       <div class="get">
-        <figure class="get-phone"><img src="/download/media/s6-home-android-640.webp" srcset="/download/media/s6-home-android-640.webp 640w, /download/media/s6-home-android-1080.webp 1080w" sizes="190px" width="1080" height="2363" alt="EchoX on Android" loading="lazy" decoding="async"><figcaption>Android &middot; available now</figcaption></figure>
-        <figure class="get-phone get-soon"><img src="/download/media/s6-home-ios-640.webp" srcset="/download/media/s6-home-ios-640.webp 640w, /download/media/s6-home-ios-1080.webp 1080w" sizes="190px" width="1080" height="2348" alt="EchoX on iPhone" loading="lazy" decoding="async"><figcaption>iPhone &middot; coming soon</figcaption></figure>
+        <figure class="get-phone"><img src="/download/media/s6-home-android-640.webp" srcset="/download/media/s6-home-android-640.webp 640w, /download/media/s6-home-android-1080.webp 1080w" sizes="190px" width="1080" height="2363" alt="EchoX on Android" loading="lazy" decoding="async"><figcaption>Android <figcaption>Android &middot; now</figcaption>middot; now</figcaption></figure>
+        <figure class="get-phone get-soon"><img src="/download/media/s6-home-ios-640.webp" srcset="/download/media/s6-home-ios-640.webp 640w, /download/media/s6-home-ios-1080.webp 1080w" sizes="190px" width="1080" height="2348" alt="EchoX on iPhone" loading="lazy" decoding="async"><figcaption>iPhone <figcaption>iPhone &middot; soon</figcaption>middot; soon</figcaption></figure>
       </div>
       <a class="dl-btn" href="https://echo-mobile.at3236129.workers.dev/media/echo-media/downloads/echox-latest.apk" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>Download for Android</a>
       <p class="dl-meta">EchoX.apk &middot; about 173 MB &middot; free &middot; always the current build</p>
@@ -2413,8 +2407,8 @@ body {
         nothing while it installs. EchoX asks for the microphone the first time you
         use voice. Once you have had a look around it offers to send you
         notifications, and you can say no.</p>
-        <p><b>Check who signed it.</b> Every EchoX build is signed with the same
-        key, and Android refuses an update signed by anyone else. Its certificate
+        <p><b>Check who signed it.</b> Every EchoX download from this site is signed
+        with the same key, and Android refuses an update signed by anyone else. Its certificate
         fingerprint (SHA-256) is <code class="fp">64:63:5D:45:86:07:C3:20:93:F3:86:E3:B8:6B:71:62:0F:F3:38:07:F9:EB:0A:53:C1:9C:89:9B:9B:06:54:C1</code>.
         Google Play Protect scans it like any other app.</p>
         <p><b>It uninstalls like anything else.</b> Hold the icon, remove, gone
@@ -2883,7 +2877,7 @@ body {
       mic.querySelectorAll('.mic-langs button').forEach(function (o) { o.classList.remove('on'); });
       b.classList.add('on');
       lang = b.getAttribute('data-sr');
-      idleEl.textContent = lang === 'hi-IN' ? 'बटन दबाए रखें और अपना जवाब बोलें।' : 'Hold the button and say your answer.';
+      idleEl.textContent = '';
       idleEl.setAttribute('lang', lang.split('-')[0]);
       // The example sentence and the typed output are in the chosen language,
       // so a half-finished attempt in the previous one is just confusing.
@@ -3206,7 +3200,7 @@ body {
  * APK cannot be installed on the computer the page is being read on. */
 (function () {
   var ua = navigator.userAgent || '';
-  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var ios = /iPhone|iPad|iPod/.test(ua) || (!/Android/.test(ua) && /Macintosh/.test(ua) && navigator.maxTouchPoints > 1 && 'ontouchend' in document);
   var desktop = !/Android|iPhone|iPad|iPod|Mobile/.test(ua) && !ios && matchMedia('(hover: hover) and (pointer: fine)').matches;
   if (ios) document.getElementById('close').classList.add('on-ios');
   if (desktop) { var q = document.getElementById('getQr'); if (q) q.hidden = false; }
