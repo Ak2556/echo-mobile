@@ -125,17 +125,25 @@
   var RTL = new Set(['ur', 'ar']);
 
   var S = {
-    en: { h1: ["One good question a day.", "Answer it out loud."],
-          tag: "Everyone gets the same one. Answer it out loud in Hindi or English, read how everyone else answered, and then the feed ends.",
+    en: { h1: ["Today\u2019s question", "is waiting."],
+          tag: "Answer out loud in Hindi or English. Then see how everyone else answered, and put the phone down.",
           scope: "Hindi and English, fully. More languages in beta.",
           beta: "Help us test EchoX for 14 days.",
-          label: "Hold to speak", hint: "Hold, say one sentence, let go." },
+          label: "Hold to speak", hint: "Hold, say one sentence, let go.",
+          typeLabel: "Or type it", typeBtn: "Answer", placeholder: "Your answer, in a sentence or two",
+          locked: "Everyone else\u2019s answers are locked until you answer.",
+          open: "Their answers are waiting in EchoX. Read them free.", get: "Get EchoX",
+          note: "Your answer stayed on this page. Nothing was posted or saved." },
     /* HI: native review needed */
-    hi: { h1: ["रोज़ एक अच्छा सवाल।", "बोलकर जवाब दीजिए।"],
-          tag: "सबको एक ही सवाल मिलता है। हिंदी या English में बोलकर जवाब दीजिए, बाकी सबके जवाब पढ़िए, और फिर फ़ीड ख़त्म।",
+    hi: { h1: ["आज का सवाल", "आपका इंतज़ार कर रहा है।"],
+          tag: "हिंदी या English में बोलकर जवाब दीजिए। फिर देखिए बाकी सबने क्या कहा, और फ़ोन रख दीजिए।",
           scope: "हिंदी और English, पूरी तरह। और भाषाएँ बीटा में।",
           beta: "14 दिन EchoX टेस्ट करने में मदद कीजिए।",
-          label: "बोलने के लिए दबाए रखें", hint: "दबाए रखें, एक वाक्य बोलें, छोड़ दें।" },
+          label: "बोलने के लिए दबाए रखें", hint: "दबाए रखें, एक वाक्य बोलें, छोड़ दें।",
+          typeLabel: "या लिखकर दीजिए", typeBtn: "जवाब दें", placeholder: "आपका जवाब, एक-दो वाक्य में",
+          locked: "जब तक आप जवाब नहीं देते, बाकी सबके जवाब बंद हैं।",
+          open: "उनके जवाब EchoX में आपका इंतज़ार कर रहे हैं। मुफ़्त में पढ़िए।", get: "EchoX पाएं",
+          note: "आपका जवाब इसी पेज पर रहा। कुछ पोस्ट या सेव नहीं हुआ।" },
     // Every other language is in beta. Their hero copy used to make the old
     // language-count and "posted" claims; with no reviewed strings they fall back to English below.
   };
@@ -155,6 +163,16 @@
     if (label) label.textContent = set.label;
     if (hint) hint.textContent = set.hint;
     if (betaCta) betaCta.textContent = set.beta;
+    var q = function (id) { return document.getElementById(id); };
+    var lbl = document.querySelector('.ans-type-label'), btnA = document.querySelector('.ans-type button');
+    if (lbl) lbl.textContent = set.typeLabel;
+    if (btnA) btnA.textContent = set.typeBtn;
+    if (q('ansInput')) q('ansInput').placeholder = set.placeholder;
+    var box = q('ans');
+    if (box && box.getAttribute('data-state') !== 'open' && q('ansH')) q('ansH').textContent = set.locked;
+    if (q('ansOpenLine')) q('ansOpenLine').textContent = set.open;
+    if (q('ansGet')) q('ansGet').textContent = set.get;
+    if (q('ansNote')) q('ansNote').textContent = set.note;
     hero.lang = known ? code : 'en';
     hero.dir = known && RTL.has(code) ? 'rtl' : 'ltr';
   }
@@ -167,55 +185,6 @@
 })();
 </script>
 
-<script type="module">
-  /* What EchoX understood.
-   *
-   * The hero already proves speaking is faster than typing. This proves the
-   * second, larger claim: that EchoX reads the sentence as an ACTION, not just
-   * dictation. It runs the parser the phone runs — intent.js is generated from
-   * lib/voice/localIntent.ts, and public/download/intent.test.ts fails if the
-   * two drift — so what a visitor sees here is what the app would do.
-   *
-   * No network, no key, no AI quota: the same reason the microphone uses the
-   * browser's own recognition rather than EchoX's backend.
-   */
-  import { matchLocalIntent } from '/download/intent.js';
-
-  const out = document.getElementById('micIntent');
-  const tryRow = document.getElementById('micTry');
-  if (out && tryRow) {
-    const esc = (v) => String(v).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-
-    function show(text) {
-      const hit = matchLocalIntent(text);
-      if (!hit) {
-        // Not a command, and saying so would be a lie: the parser is a fast
-        // path for fixed phrases, and anything else goes to the model. The
-        // post card above already tells that story on its own.
-        out.hidden = true;
-        return;
-      }
-      out.innerHTML = 'EchoX read that as an action &mdash; <b>' + esc(hit.reply) + '</b>. '
-        + 'In the app it happens straight away, with no screen to find.';
-      out.hidden = false;
-    }
-
-    document.addEventListener('echo:said', (e) => show(e.detail.text));
-
-    // Someone who will not talk to a page they have just met should still be
-    // able to see the mechanism.
-    tryRow.hidden = false;
-    tryRow.addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-say]');
-      if (!btn) return;
-      const said = btn.getAttribute('data-say');
-      const body = document.getElementById('micPostBody');
-      const post = document.getElementById('micPost');
-      if (body && post) { body.textContent = said; post.hidden = false; }
-      show(said);
-    });
-  }
-</script>
 
 <script type="module">
   // Tier resolution runs BEFORE three is fetched. A phone that will end up on
@@ -1270,6 +1239,40 @@
   .mic-try button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .ios { margin: 1.5rem auto 0; max-width: 34rem; text-align: left; }
+  /* ---- answer, then the reveal ---- */
+  .ans-type { margin: 1.1rem auto 0; max-width: 34rem; text-align: left; }
+  .ans-type-label { display: block; font-size: var(--step--1); color: var(--ink-faint); margin: 0 0 .45rem .2rem; }
+  .ans-type-row { display: flex; gap: .5rem; padding: .35rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+  .ans-type-row:focus-within { border-color: var(--ink-faint); }
+  .ans-type input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink);
+    font: inherit; font-size: 1rem; padding: .55rem .8rem; outline: none; }
+  .ans-type input::placeholder { color: var(--ink-faint); }
+  .ans-type button { flex: none; border: 0; border-radius: 999px; padding: .55rem 1.1rem; cursor: pointer;
+    background: var(--accent); color: var(--on-accent); font: 600 .95rem/1 Inter, system-ui, sans-serif; }
+  .ans-type button:focus-visible, .ans-type input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .ans { margin: 2.2rem auto 0; max-width: 34rem; text-align: left; }
+  .ans-h { font: 600 var(--step-1)/1.25 Fraunces, ui-serif, Georgia, serif; letter-spacing: -.01em; margin: 0 0 1rem; color: var(--ink); }
+  .ans-h:focus { outline: none; }
+  .ans-mine { display: flex; gap: .75rem; align-items: flex-start; padding: .9rem 1rem; margin-bottom: .7rem;
+    border: 1px solid var(--line); border-radius: 18px; background: var(--surface-2); }
+  .ans-mine p { margin: 0; color: var(--ink); font-size: 1rem; line-height: 1.5; overflow-wrap: anywhere; }
+  .ans-av { flex: none; font: 600 .7rem/1 Inter, system-ui, sans-serif; color: var(--on-accent); background: var(--accent);
+    border-radius: 999px; padding: .45rem .55rem; }
+  .ans-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
+  .ans-list li { display: grid; grid-template-columns: 32px 1fr; column-gap: .75rem; row-gap: .45rem; align-items: center;
+    padding: .9rem 1rem; border: 1px solid var(--line); border-radius: 18px; background: var(--surface);
+    filter: blur(7px); opacity: .55; transition: filter .9s var(--ease), opacity .9s var(--ease); }
+  .ans-list li i { grid-row: span 3; width: 32px; height: 32px; border-radius: 50%; background: var(--line); align-self: start; }
+  .ans-list li b { display: block; height: .6rem; border-radius: 6px; background: var(--line); width: 92%; }
+  .ans-list li b.m { width: 74%; } .ans-list li b.s { width: 46%; }
+  .ans[data-state="open"] .ans-list li { filter: none; opacity: 1; }
+  .ans[data-state="open"] .ans-list li:nth-child(2) { transition-delay: .12s; }
+  .ans[data-state="open"] .ans-list li:nth-child(3) { transition-delay: .24s; }
+  .ans-open { text-align: center; margin-top: 1.2rem; }
+  .ans-open p { margin: 0 0 .9rem; color: var(--ink); font-size: var(--step-0); }
+  .ans-open .ans-note { margin: .9rem 0 0; color: var(--ink-faint); font-size: var(--step--1); }
+  @media (prefers-reduced-motion: reduce) { .ans-list li { transition: none; } }
   .get-qr { display: flex; align-items: center; gap: 1.1rem; max-width: 30rem; margin: 1.4rem auto 0;
     padding: .9rem; border: 1px solid var(--line); border-radius: 18px; text-align: left; }
   .get-qr[hidden] { display: none; }
@@ -2044,15 +2047,15 @@ body {
 <header class="hero dark" id="top">
   <div class="hero-in">
     <img src="/download/media/65b05dc0.webp" class="mark" width="256" height="256" alt="EchoX" loading="eager" decoding="async">
-    <h1 id="heroH1">One good question a day.<br>Answer it out loud.</h1>
+    <h1 id="heroH1">Today&rsquo;s question<br>is waiting.</h1>
     <!-- HI: native review needed -->
-    <p class="tag" id="heroTag">Everyone gets the same one. Answer it out loud in Hindi or English, read how everyone else answered, and then the feed ends.</p>
+    <p class="tag" id="heroTag">Answer out loud in Hindi or English. Then see how everyone else answered, and put the phone down.</p>
 
     <!-- Today's real question, filled from the worker, then the mic that answers it: the hero is the
          morning moment itself. No .rv on the figure: .dq[data-in] does its own reveal. -->
     <figure class="dq" id="dq" data-pending>
       <blockquote id="dqText"></blockquote>
-      <figcaption>Today&rsquo;s question &middot; everyone on EchoX was asked this</figcaption>
+      <figcaption>Today&rsquo;s question &middot; everyone on EchoX gets this one</figcaption>
     </figure>
 
     <!-- The page performs the promise instead of describing it. Hold the
@@ -2063,24 +2066,7 @@ body {
       <div class="mic-langs" role="group" aria-label="Language to speak in">
         <button type="button" class="on" data-sr="en-IN">English</button>
         <button type="button" data-sr="hi-IN" lang="hi">हिन्दी</button>
-        <button type="button" data-sr="bn-IN" data-beta lang="bn">বাংলা</button>
-        <button type="button" data-sr="te-IN" data-beta lang="te">తెలుగు</button>
-        <button type="button" data-sr="mr-IN" data-beta lang="mr">मराठी</button>
-        <button type="button" data-sr="ta-IN" data-beta lang="ta">தமிழ்</button>
-        <button type="button" data-sr="ur-IN" data-beta lang="ur">اردو</button>
-        <button type="button" data-sr="gu-IN" data-beta lang="gu">ગુજરાતી</button>
-        <button type="button" data-sr="kn-IN" data-beta lang="kn">ಕನ್ನಡ</button>
-        <button type="button" data-sr="ml-IN" data-beta lang="ml">മലയാളം</button>
-        <button type="button" data-sr="pa-IN" data-beta lang="pa">ਪੰਜਾਬੀ</button>
-        <button type="button" data-sr="or-IN" data-beta lang="or">ଓଡ଼ିଆ</button>
-        <button type="button" data-sr="as-IN" data-beta lang="as">অসমীয়া</button>
-        <button type="button" data-sr="ne-NP" data-beta lang="ne">नेपाली</button>
-        <button type="button" data-sr="ar-SA" data-beta lang="ar">العربية</button>
       </div>
-      <!-- Not a caption: it changes with the rest of the hero, so the sentence
-           makes its own case in whatever language you picked. -->
-      <p class="hero-scope" id="heroScope">Hindi and English, fully. More languages in beta.</p>
-
       <button type="button" class="mic-btn" id="micBtn" aria-describedby="micHint">
         <span class="mic-ring" aria-hidden="true"></span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>
@@ -2091,32 +2077,40 @@ body {
       <canvas id="wave" width="840" height="92" aria-hidden="true"></canvas>
 
       <div class="mic-out">
-        <p class="mic-idle" id="micIdle">answer it out loud &mdash; or try &ldquo;open my notes&rdquo;</p>
+        <p class="mic-idle" id="micIdle">Hold the button and say your answer.</p>
         <p class="mic-transcript" id="micText" aria-live="polite"></p>
       </div>
 
-      <div class="mic-post" id="micPost" hidden>
-        <div class="mic-post-card">
-          <div class="mic-post-top">
-            <span class="mic-av" aria-hidden="true">A</span>
-            <span class="mic-who"><b>You</b><i>just now &middot; via voice</i></span>
-          </div>
-          <p class="mic-post-body" id="micPostBody"></p>
+      <form class="ans-type" id="ansType" autocomplete="off">
+        <label class="ans-type-label" for="ansInput">Or type it</label>
+        <div class="ans-type-row">
+          <input id="ansInput" name="answer" type="text" maxlength="600" placeholder="Your answer, in a sentence or two" enterkeyhint="send">
+          <button type="submit">Answer</button>
         </div>
-        <p class="mic-post-note">That is the whole interaction. <strong>Nothing was posted.</strong> This is a preview, and your browser&rsquo;s own speech recognition did the transcribing &mdash; it never reached EchoX.</p>
-      </div>
-      <!-- Filled by intent.js, which is generated from the app's own parser.
-           Only appears when the utterance really is a command. -->
-      <p class="mic-intent" id="micIntent" hidden></p>
-      <div class="mic-try" id="micTry" hidden>
-        <span>Or tap one, and watch it read the command:</span>
-        <button type="button" data-say="open my notes">open my notes</button>
-        <button type="button" data-say="dark mode">dark mode</button>
-        <button type="button" data-say="&#2326;&#2379;&#2332;">&#2326;&#2379;&#2332;</button>
-      </div>
-
+      </form>
       <p class="mic-fallback" id="micFallback" hidden></p>
     </div>
+
+    <!-- The app's rule, felt instead of described: other people's answers stay
+         locked until you give yours. Placeholder shapes only, never real
+         answers; and the visitor's own answer never leaves this page. -->
+    <section class="ans" id="ans" aria-labelledby="ansH" data-state="locked">
+      <h2 class="ans-h" id="ansH" tabindex="-1">Everyone else&rsquo;s answers are locked until you answer.</h2>
+      <div class="ans-mine" id="ansMine" hidden>
+        <span class="ans-av" aria-hidden="true">You</span>
+        <p id="ansMineText"></p>
+      </div>
+      <ul class="ans-list" aria-hidden="true">
+        <li><i></i><b></b><b class="s"></b></li>
+        <li><i></i><b class="m"></b><b></b><b class="s"></b></li>
+        <li><i></i><b></b><b class="m"></b></li>
+      </ul>
+      <div class="ans-open" id="ansOpen" hidden>
+        <p id="ansOpenLine">Their answers are waiting in EchoX. Read them free.</p>
+        <a class="dl-btn" href="#close" id="ansGet">Get EchoX</a>
+        <p class="ans-note" id="ansNote">Your answer stayed on this page. Nothing was posted or saved.</p>
+      </div>
+    </section>
 
     <div class="hero-cta">
       <a class="dl-btn ghost" href="https://echo-mobile.at3236129.workers.dev/media/echo-media/downloads/echox-latest.apk" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>Download for Android</a>
@@ -2847,8 +2841,6 @@ body {
   var label    = btn.querySelector('.mic-label');
   var hint     = document.getElementById('micHint');
   var textEl   = document.getElementById('micText');
-  var postEl   = document.getElementById('micPost');
-  var postBody = document.getElementById('micPostBody');
   var fallback = document.getElementById('micFallback');
   var canvas   = document.getElementById('wave');
   var idleEl   = document.getElementById('micIdle');
@@ -2891,7 +2883,7 @@ body {
       mic.querySelectorAll('.mic-langs button').forEach(function (o) { o.classList.remove('on'); });
       b.classList.add('on');
       lang = b.getAttribute('data-sr');
-      idleEl.innerHTML = SUGGEST[lang] || SUGGEST['en-IN'];
+      idleEl.textContent = lang === 'hi-IN' ? 'बटन दबाए रखें और अपना जवाब बोलें।' : 'Hold the button and say your answer.';
       idleEl.setAttribute('lang', lang.split('-')[0]);
       // The example sentence and the typed output are in the chosen language,
       // so a half-finished attempt in the previous one is just confusing.
@@ -2904,7 +2896,6 @@ body {
     mic.classList.remove('said');
     textEl.textContent = '';
     textEl.classList.remove('interim');
-    postEl.hidden = true;
   }
 
   /* ---- waveform: real levels while listening, a slow idle otherwise ---- */
@@ -3039,13 +3030,7 @@ body {
     textEl.classList.remove('interim');
     textEl.textContent = said;
     mic.classList.add('said');
-    postBody.textContent = said;
-    postBody.setAttribute('lang', lang.split('-')[0]);
-    postEl.hidden = false;
-    // Announced rather than handled here: the parser is an ES module and this
-    // is a classic script. Decoupling also means a failed module import costs
-    // the transcript nothing.
-    document.dispatchEvent(new CustomEvent('echo:said', { detail: { text: said } }));
+    document.dispatchEvent(new CustomEvent('echo:answered', { detail: { text: said, lang: lang.split('-')[0] } }));
   }
 
   /* Say what actually went wrong.
@@ -3225,6 +3210,45 @@ body {
   var desktop = !/Android|iPhone|iPad|iPod|Mobile/.test(ua) && !ios && matchMedia('(hover: hover) and (pointer: fine)').matches;
   if (ios) document.getElementById('close').classList.add('on-ios');
   if (desktop) { var q = document.getElementById('getQr'); if (q) q.hidden = false; }
+})();
+</script>
+<script>
+/* The reveal. Answer by voice (the mic script announces echo:answered) or by
+ * typing, and the locked answers open into the hand-off to the app. The answer
+ * is shown back to the visitor and goes nowhere else: no network, no storage. */
+(function () {
+  var box = document.getElementById('ans');
+  if (!box) return;
+  var mine = document.getElementById('ansMine');
+  var mineText = document.getElementById('ansMineText');
+  var open = document.getElementById('ansOpen');
+  var head = document.getElementById('ansH');
+  var form = document.getElementById('ansType');
+  var input = document.getElementById('ansInput');
+
+  function reveal(text, lang) {
+    text = String(text || '').trim();
+    if (!text) return;
+    var hi = (document.querySelector('.hero-in') || {}).lang === 'hi';
+    mineText.textContent = text;
+    if (lang) mineText.setAttribute('lang', lang); else mineText.removeAttribute('lang');
+    mine.hidden = false;
+    open.hidden = false;
+    head.textContent = hi ? 'आपका जवाब हो गया। बाकी सबके जवाब ऐप में हैं।' : 'Your answer is in. Theirs are in the app.';
+    var heroDl = document.querySelector('.hero-cta .dl-btn');
+    if (heroDl) heroDl.hidden = true;
+    box.setAttribute('data-state', 'open');
+    var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    box.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+    head.focus({ preventScroll: true });
+  }
+
+  document.addEventListener('echo:answered', function (e) { reveal(e.detail.text, e.detail.lang); });
+  if (form) form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!input.value.trim()) { input.focus(); return; }
+    reveal(input.value, /[\u0900-\u097F]/.test(input.value) ? 'hi' : '');
+  });
 })();
 </script>
 </body>

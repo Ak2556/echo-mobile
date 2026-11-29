@@ -122,8 +122,10 @@ describe('the voice demo explains why it heard nothing', () => {
   it('every language pill has a recogniser code', () => {
     // A pill with no data-sr would set lang to null and fail in a way none of
     // the messages above describe.
+    // 2026-11-29: the hero offers the launch languages only (English, Hindi),
+    // as the app's language picker does (LAUNCH_LANGUAGE_CODES).
     const pills = [...PAGE.matchAll(/<button[^>]*data-sr="([^"]+)"/g)].map(m => m[1]);
-    expect(pills.length).toBeGreaterThanOrEqual(15);
+    expect(pills).toEqual(['en-IN', 'hi-IN']);
     for (const p of pills) expect(p).toMatch(/^[a-z]{2}-[A-Z]{2}$/);
   });
 });
