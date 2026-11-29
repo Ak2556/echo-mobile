@@ -350,6 +350,9 @@ function FloatingTabBar(props: BottomTabBarProps) {
   // Reduce Transparency drops the profile to 'solid', which keeps the opaque pill.
   const { pillHeight, pillBottom } = tabPillMetrics(insets.bottom);
   const frosted = Platform.OS === 'ios' && glassTabBar && !reduceTransparency && !dataSaver;
+  // Android's take on the same glass, with no live blur: a mostly opaque pill
+  // that lets a little colour through, the specular rim, and a light inner edge.
+  const androidFrost = Platform.OS === 'android' && glassTabBar && !reduceTransparency && !dataSaver;
   const liquid = frosted && isNativeGlassAvailable() && NativeGlassView ? NativeGlassView : null;
   const bubbleHeight = pillHeight - 12;
   const iconSize = isTabletTabs ? 26 : 25;
@@ -455,10 +458,10 @@ function FloatingTabBar(props: BottomTabBarProps) {
           style={{
             height: pillHeight,
             borderRadius: pillHeight / 2,
-            backgroundColor: onVideoTab ? 'rgba(18,18,20,0.88)' : frosted ? 'transparent' : withAlpha(colors.surface, colors.isDark ? 0.96 : 0.97),
+            backgroundColor: onVideoTab ? 'rgba(18,18,20,0.88)' : frosted ? 'transparent' : withAlpha(colors.surface, androidFrost ? (colors.isDark ? 0.84 : 0.86) : (colors.isDark ? 0.96 : 0.97)),
             // Liquid Glass draws its own edge; a hairline on top of it reads as a seam.
             borderWidth: liquid && !onVideoTab ? 0 : StyleSheet.hairlineWidth,
-            borderColor: onVideoTab ? 'rgba(255,255,255,0.14)' : colors.border,
+            borderColor: onVideoTab || androidFrost ? (colors.isDark || onVideoTab ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.7)') : colors.border,
             flexDirection: 'row',
             alignItems: 'center',
             paddingHorizontal: 6,
