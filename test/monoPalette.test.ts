@@ -82,7 +82,8 @@ describe('navigation', () => {
   it('draws the open tab filled and the rest as outlines (phone tab bar and side rail)', () => {
     const layout = read('app/(tabs)/_layout.tsx');
     expect(layout).not.toMatch(/<IconComp color=\{color\} size=\{(18|iconSize)\} weight="regular" \/>/);
-    expect(layout.match(/weight=\{isFocused \? 'fill' : 'regular'\}/g)?.length).toBe(5);
+    // Side rail: three sites; floating pill: one shared icon element.
+    expect(layout.match(/weight=\{isFocused \? 'fill' : 'regular'\}/g)?.length).toBe(3);
   });
 });
 
@@ -94,5 +95,33 @@ describe('switches', () => {
         expect(m[0], f).toMatch(/thumbColor=\{[^}]*\? (colors\.onAccent|readableOn\(accent\))/);
       }
     }
+  });
+});
+
+describe('floating tab pill', () => {
+  const layout = read('app/(tabs)/_layout.tsx');
+  it('floats as a rounded pill; frosted glass on iOS only, solid on Android and under Reduce Transparency', () => {
+    expect(layout).toMatch(/borderRadius: pillHeight \/ 2/);
+    expect(layout).not.toMatch(/<EdgeGlass/);
+    expect(layout).toMatch(/const frosted = Platform\.OS === 'ios' && glassTabBar && !reduceTransparency && !dataSaver;/);
+    // iOS 26: interactive Liquid Glass for the pill and a clear pane for the open tab.
+    expect(layout).toMatch(/glassEffectStyle: 'regular', isInteractive: true/);
+    expect(layout).toMatch(/glassEffectStyle: 'clear', isInteractive: true/);
+    expect(layout).toMatch(/\{frosted && !onVideoTab \? \(/);
+  });
+  it('marks the open tab with a bubble, and keeps every tab named for screen readers', () => {
+    expect(layout).toMatch(/: onVideoTab \? 'rgba\(255,255,255,0\.16\)' : frosted \? withAlpha\(colors\.text, colors\.isDark \? 0\.14 : 0\.09\) : colors\.surfaceHover,/);
+    expect(layout).toMatch(/accessibilityLabel=\{descriptors\[route\.key\]\?\.options\.title \?\? routeLabel\(route\.name, t\)\}/);
+  });
+});
+
+describe('glass tab bar setting', () => {
+  it('is on by default, persisted, and offered in Settings on iOS and Android', () => {
+    expect(read('store/slices/settingsSlice.ts')).toMatch(/glassTabBar: b\('glassTabBar', true\), setGlassTabBar: s\(set, 'glassTabBar'\)/);
+    expect(read('app/settings.tsx')).toMatch(/Platform\.OS !== 'web' && \([\s\S]{0,120}ttx\("Glass tab bar"\)/);
+    expect(read('app/(tabs)/_layout.tsx')).toMatch(/const androidFrost = Platform\.OS === 'android' && glassTabBar && !reduceTransparency && !dataSaver;/);
+  });
+  it('the open tab carries the ember dot of the logo', () => {
+    expect(read('app/(tabs)/_layout.tsx')).toMatch(/backgroundColor: BRAND\.ember \}\} \/>/);
   });
 });

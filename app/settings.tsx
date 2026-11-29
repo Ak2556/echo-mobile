@@ -1081,6 +1081,13 @@ export default function SettingsScreen() {
             />
             {divider}
             <SettingsRow theme={theme} icon={DeviceMobile} label={ttx("Pure black background")} subtitle={ttx("True black for AMOLED screens")} right={SwitchEl(s.pureBlackBackground, s.setPureBlackBackground)} />
+            {/* iOS: real frosted glass. Android: a lighter see-through pill without live blur. Off on either: solid. */}
+            {Platform.OS !== 'web' && (
+              <>
+                {divider}
+                <SettingsRow theme={theme} icon={DeviceMobile} label={ttx("Glass tab bar")} subtitle={ttx("See-through bar at the bottom. Off makes it solid.")} right={SwitchEl(s.glassTabBar, s.setGlassTabBar)} />
+              </>
+            )}
             {divider}
             <SettingsRow
               theme={theme}

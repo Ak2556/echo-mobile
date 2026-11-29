@@ -72,6 +72,8 @@ export interface SettingsSlice {
   showAvatars: boolean; setShowAvatars: (v: boolean) => void;
   showPreviewCards: boolean; setShowPreviewCards: (v: boolean) => void;
   pureBlackBackground: boolean; setPureBlackBackground: (v: boolean) => void;
+  /** Frosted glass on the floating tab pill (iOS). Off = the solid pill. */
+  glassTabBar: boolean; setGlassTabBar: (v: boolean) => void;
   roundedCorners: 'small' | 'medium' | 'large'; setRoundedCorners: (v: 'small' | 'medium' | 'large') => void;
   // ── Chat & AI ──
   aiModel: EchoAIModel; setAiModel: (v: EchoAIModel) => void;
@@ -247,6 +249,7 @@ export function createSettingsSlice(set: (partial: object) => void, _get: () => 
     showAvatars: b('showAvatars', true), setShowAvatars: s(set, 'showAvatars'),
     showPreviewCards: b('showPreviewCards', true), setShowPreviewCards: s(set, 'showPreviewCards'),
     pureBlackBackground: b('pureBlackBackground', true), setPureBlackBackground: s(set, 'pureBlackBackground'),
+    glassTabBar: b('glassTabBar', true), setGlassTabBar: s(set, 'glassTabBar'),
     roundedCorners: persistGet<'small' | 'medium' | 'large'>('roundedCorners', 'medium'),
     setRoundedCorners: (v) => { persistSet('roundedCorners', v); set({ roundedCorners: v }); },
     aiModel: getAiModel(),

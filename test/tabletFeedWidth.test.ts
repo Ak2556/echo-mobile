@@ -28,6 +28,9 @@ describe('tablet feed width', () => {
   });
 
   it('the tab bar row is capped and centred', () => {
-    expect(read('app/(tabs)/_layout.tsx')).toMatch(/maxWidth: layout\.contentMaxWidth, alignSelf: 'center'/);
+    // The floating pill: capped at the content width (520 on tablet) and centred.
+    const src = read('app/(tabs)/_layout.tsx');
+    expect(src).toMatch(/maxWidth: isTabletTabs \? 520 : layout\.contentMaxWidth/);
+    expect(src).toMatch(/zIndex: 100, alignItems: 'center'/);
   });
 });
