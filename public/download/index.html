@@ -1270,6 +1270,18 @@
   .mic-try button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .ios { margin: 1.5rem auto 0; max-width: 34rem; text-align: left; }
+  .get-qr { display: flex; align-items: center; gap: 1.1rem; max-width: 30rem; margin: 1.4rem auto 0;
+    padding: .9rem; border: 1px solid var(--line); border-radius: 18px; text-align: left; }
+  .get-qr[hidden] { display: none; }
+  .get-qr img { width: 112px; height: 112px; border-radius: 10px; flex: none; }
+  .get-qr p { margin: 0; color: var(--ink-soft); font-size: var(--step--1); line-height: 1.5; }
+  .get-qr b { color: var(--ink); }
+  .dl-steps .fp { display: block; margin-top: .35rem; font-size: .74rem; line-height: 1.5; word-break: break-all;
+    color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: .45rem .6rem; }
+  /* On an iPhone the APK is no use: the waitlist leads and the APK steps back. */
+  .on-ios .ios { order: -1; margin-top: 0; margin-bottom: 1.2rem; }
+  .on-ios .dl { display: flex; flex-direction: column; }
+  .on-ios .dl-btn { opacity: .55; }
   .ios-label { display: block; font-size: var(--step--1); color: var(--ink-soft); margin-bottom: .55rem; }
   .ios-row { display: flex; gap: .5rem; flex-wrap: wrap; }
   .ios-row input {
@@ -2014,7 +2026,6 @@ body {
   <a class="brand" href="#top"><img class="brand-mark" src="/download/media/65b05dc0.webp" width="256" height="256" alt="" aria-hidden="true" decoding="async">EchoX</a>
   <nav id="topnav">
     <a href="#how">How it works</a>
-    <a href="#origin">Why</a>
     <a href="#tour">Tour</a>
     <a href="#control">Privacy</a>
     <a href="#faq">Questions</a>
@@ -2149,108 +2160,6 @@ body {
     </ol>
   </div>
 </section>
-
-<section class="stage dark origin unsent" id="origin" aria-labelledby="unsentH">
-  <div class="wrap">
-    <figure class="origin-fig">
-      <p class="eyebrow rv" id="unsentEyebrow">Why this exists</p>
-
-      <!-- The Unsent. The story used to be read; now the visitor does the thing it is
-           about, and the founder's line is the ending. Nothing here is stored or sent:
-           the page says so, and the code has no network call. -->
-      <!-- HI: native review needed (all Hindi in unsent.js) -->
-      <div class="unsent-card rv d1" id="unsent" data-step="who">
-        <h2 class="unsent-h" id="unsentH" tabindex="-1">Is there something you have been meaning to say?</h2>
-        <p class="unsent-sub" id="unsentSub">Pick who it is for. Nothing here is saved or sent.</p>
-
-        <div class="unsent-who" id="unsentWho" role="group" aria-label="Who is it for"></div>
-        <button type="button" class="unsent-link" id="unsentSkip">Skip this</button>
-
-        <div class="unsent-what" id="unsentWhat" hidden>
-          <div class="unsent-msgs" id="unsentMsgs" role="group"></div>
-          <div class="unsent-say" id="unsentSay" hidden>
-            <p class="unsent-or" id="unsentOr"></p>
-            <button type="button" class="unsent-mic" id="unsentMic">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
-              <span id="unsentMicLabel">Hold to speak</span>
-            </button>
-            <p class="unsent-heard" id="unsentHeard" aria-live="polite"></p>
-          </div>
-          <button type="button" class="unsent-link" id="unsentBack">Pick someone else</button>
-        </div>
-
-        <div class="unsent-preview" id="unsentPreview" hidden>
-          <div class="unsent-phone" aria-hidden="false">
-            <p class="unsent-to" id="unsentTo"></p>
-            <p class="unsent-bubble" id="unsentBubble"></p>
-          </div>
-          <p class="unsent-note" id="unsentNote"></p>
-          <div class="unsent-actions">
-            <button type="button" class="unsent-yes" id="unsentYes"></button>
-            <button type="button" class="unsent-link" id="unsentAgain"></button>
-          </div>
-        </div>
-
-        <div class="unsent-after" id="unsentAfter" hidden>
-          <p class="unsent-type-intro" id="unsentTypeIntro"></p>
-          <button type="button" class="unsent-yes" id="unsentType"></button>
-        </div>
-      </div>
-
-      <div class="origin-end" id="originEnd">
-        <blockquote class="origin-quote rv d1">
-          <p>I watched my mother start a message, stop, and delete it. Not because
-          she had nothing to say &mdash; because saying it meant fighting a keyboard
-          built for a language that isn&rsquo;t hers.</p>
-          <p>She had plenty to say. She said it out loud, to me, in the next
-          breath.</p>
-        </blockquote>
-        <p class="origin-punch rv d2">That is the whole product.</p>
-        <figcaption class="origin-by rv d3">
-          <span class="origin-name">Akash Thakur</span>
-          <span class="origin-role">built EchoX &middot; Hoshiarpur, Punjab</span>
-        </figcaption>
-      </div>
-    </figure>
-  </div>
-</section>
-
-<section class="stage dark" id="problem">
-  <div class="wrap">
-    <h2 class="rv">Now answer it with a keyboard.</h2>
-    <p class="lead rv d1">You can answer out loud at the top of this page. Here is the
-    other way &mdash; <strong>the only way most people have ever been offered</strong>. Same thought,
-    same phone, a keyboard in between.</p>
-
-<div class="try rv">
-      <p class="try-ask"><span class="try-round">Round 1 of 2</span> Post this thought.</p>
-      <p class="try-target" id="tryTarget" lang="en" dir="ltr">my mind feels light today</p>
-      <p class="try-gloss" id="tryGloss" hidden></p>
-      <div class="try-out" aria-live="polite"><span class="try-typed"></span><span class="try-caret"></span></div>
-      <div class="try-meta">
-        <span class="try-timer">0.0s</span>
-        <span class="try-hint">tap the letters, in order</span>
-      </div>
-      <div class="try-keys" role="group" aria-label="Keyboard"></div>
-      <p class="try-bridge" id="tryBridge" hidden></p>
-      <div class="try-done" hidden>
-        <p class="try-verdict"></p>
-        <p class="try-alt">Or hold one button and say it &mdash; which you already did, at the top of this page.</p>
-      </div>
-      <button class="try-skip" type="button">I get it, skip this</button>
-    </div>
-
-    <p class="body rv d2"><strong>Most people never finish.</strong> Writing a full thought in
-    Devanagari or Tamil on a phone is slow enough that the thought gets
-    shortened, or it simply never gets posted.</p>
-    <p class="body rv d3">Other apps translate the posts and leave the app in
-    English. <strong>Built for someone else. You are only allowed to
-    use it.</strong></p>
-    <p class="punch rv d3">And you quietly decide you are someone who reads,
-    not someone who writes.</p>
-  </div>
-</section>
-
 
 <section class="morph light" id="build">
   <div class="morph-pin">
@@ -2398,40 +2307,6 @@ body {
   </div>
 </section>
 
-<section class="stage dark" id="instead">
-  <div class="wrap">
-    <h2 class="rv">Every other feed is built so this never happens.</h2>
-    <p class="lead rv d1">Infinite scroll is not a feature they chose.
-    <strong>It is the business model.</strong> That is why none of them can
-    copy this.</p>
-
-    <!-- Two scrollers rather than a sentence. The claim is about an ending,
-         and an ending is a thing you feel by reaching it. Neither box contains
-         invented posts: fabricating a feed of people who do not exist, on a
-         page whose argument is that real people cannot post, would be the one
-         lie this section cannot afford. They are counters. -->
-    <div class="ends rv d2">
-      <div class="ends-col">
-        <p class="ends-label">What you use now</p>
-        <div class="ends-box" data-endless><div class="ends-inner"></div></div>
-        <p class="ends-note">Keep scrolling. <strong>It will not stop.</strong></p>
-      </div>
-      <div class="ends-col">
-        <p class="ends-label">EchoX</p>
-        <div class="ends-box" data-finite><div class="ends-inner"></div></div>
-        <p class="ends-note">Keep scrolling. <strong>You will reach the bottom.</strong></p>
-      </div>
-    </div>
-
-    <p class="body rv d3">And the question at the top of the page: one a day, the
-    same for everyone, and <strong>you answer before you can read anyone
-    else</strong>. No network paid by attention will ever ship that.</p>
-
-    <!-- HI: native review needed: एक फ़ीड जो ख़त्म होती है। अंतहीन स्क्रॉल नहीं। -->
-    <p class="punch rv d4">A feed that ends. No infinite scroll.</p>
-  </div>
-</section>
-
 <section class="stage dark" id="control" aria-labelledby="controlH">
   <div class="wrap">
     <p class="eyebrow rv">Settings &rsaquo; Privacy</p>
@@ -2454,57 +2329,6 @@ body {
     </div>
   </div>
 </section>
-
-<section class="stage light" id="insight">
-  <div class="wrap">
-    <h2 class="rv">Say it once. It asks before anything goes public.</h2>
-    <p class="lead rv d1">The same voice that answers the question runs the rest.
-    You know what you want to say. Then there is a
-    keyboard, a search box, a reminder to set &mdash; and you drop it. Say
-    <em class="hl">post this</em>, <em class="hl">find that thread</em>,
-    <em class="hl">remind me tomorrow</em>. <strong>Done before you look
-    up.</strong></p>
-    <!-- Verified against the app 2026-10-11: a voice post fills the composer and waits for you
-         (lib/voice/dispatch.ts create_post); a spoken reminder shows a card and only a yes sets
-         it (app/mini-apps/tasks.tsx); the chat's Do tools ask first (requiresConfirm). A task or
-         note added by voice is saved at once, which is why this says "goes public" and
-         "reminder" and not "writes". -->
-    <p class="body rv d2"><strong>Ask</strong> and it only talks.
-    <strong>Do</strong> and it acts. Anything that goes public, and every
-    reminder, stops for your confirmation first.</p>
-    <div class="taste rv d3">
-      <p class="taste-ask">Tap one. <strong>This is the card EchoX shows you first.</strong></p>
-      <div class="taste-chips" role="group" aria-label="Example commands">
-        <button type="button" data-taste="0">&ldquo;post that I&rsquo;m heading home&rdquo;</button>
-        <button type="button" data-taste="1">&ldquo;remind me to call Ma at seven tomorrow&rdquo;</button>
-        <button type="button" data-taste="2">&ldquo;open my notes&rdquo;</button>
-      </div>
-      <div class="taste-out" id="tasteOut" aria-live="polite"></div>
-    </div>
-
-    <div class="steps">
-      <div class="step rv d2"><em>1 &middot; Speak</em><p>Speak in Hindi, English or Hinglish.</p></div>
-      <div class="step rv d3"><em>2 &middot; It understands</em><p>Not just the words &mdash; what you wanted done with them.</p></div>
-      <div class="step rv d4"><em>3 &middot; It&rsquo;s done</em><p>Posted, found, opened, scheduled. Answered back out loud if you want.</p></div>
-    </div>
-  </div>
-</section>
-
-
-<section class="bleed" data-bleed>
-  <div class="glow"></div>
-  <div class="device">
-    <!-- preload="none": 300KB should not be spent on a visitor who never
-         scrolls this far. The observer below loads and plays it on entry and
-         pauses it on exit, so it costs nothing until it is on screen. -->
-    <video id="navloop" width="420" height="912" muted loop playsinline
-           preload="none" poster="/download/media/echox-nav-poster-v2.webp"
-           aria-label="Moving through EchoX: home, today's question, and the assistant">
-      <source src="/download/media/echox-nav-v2.mp4" type="video/mp4">
-    </video>
-  </div>
-</section>
-
 
 <section class="stage dark" id="faq" aria-labelledby="faqH">
   <div class="wrap">
@@ -2550,9 +2374,9 @@ body {
 <footer class="stage close dark" id="close">
   <div>
     <h2 class="rv">Say the next one out loud.</h2>
-    <p class="lead rv d1" style="margin-inline:auto;text-align:center">She said it
-    out loud, in the next breath. There is a thought you did not post this week
-    for the same reason hers went unsent. That one. Start there.</p>
+    <p class="lead rv d1" style="margin-inline:auto;text-align:center">Today&rsquo;s
+    question is already waiting. Say your answer in Hindi, English or both, read
+    how everyone else answered, and put the phone down.</p>
     <div class="dl rv d2">
       <div class="get">
         <figure class="get-phone"><img src="/download/media/s6-home-android-640.webp" srcset="/download/media/s6-home-android-640.webp 640w, /download/media/s6-home-android-1080.webp 1080w" sizes="190px" width="1080" height="2363" alt="EchoX on Android" loading="lazy" decoding="async"><figcaption>Android &middot; available now</figcaption></figure>
@@ -2560,6 +2384,13 @@ body {
       </div>
       <a class="dl-btn" href="https://echo-mobile.at3236129.workers.dev/media/echo-media/downloads/echox-latest.apk" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>Download for Android</a>
       <p class="dl-meta">EchoX.apk &middot; about 173 MB &middot; free &middot; always the current build</p>
+      <!-- Desktop visitors cannot install an APK on the computer they are reading
+           this on. Shown by the script below only on a wide, non-touch screen. -->
+      <div class="get-qr" id="getQr" hidden>
+        <img src="/download/media/qr-download.svg" width="148" height="148" alt="QR code that opens downloadecho.com/download on your phone">
+        <p><b>On a computer?</b> Point your phone&rsquo;s camera here. It opens this
+        page on the phone, where the download works.</p>
+      </div>
       <!-- Netlify detects this form at deploy time; submissions land in the site
            dashboard. No backend, and nothing new that can write to Supabase. -->
       <form class="ios" name="ios-waitlist" method="POST" data-netlify="true" netlify-honeypot="bot-field">
@@ -2588,6 +2419,10 @@ body {
         nothing while it installs. EchoX asks for the microphone the first time you
         use voice. Once you have had a look around it offers to send you
         notifications, and you can say no.</p>
+        <p><b>Check who signed it.</b> Every EchoX build is signed with the same
+        key, and Android refuses an update signed by anyone else. Its certificate
+        fingerprint (SHA-256) is <code class="fp">64:63:5D:45:86:07:C3:20:93:F3:86:E3:B8:6B:71:62:0F:F3:38:07:F9:EB:0A:53:C1:9C:89:9B:9B:06:54:C1</code>.
+        Google Play Protect scans it like any other app.</p>
         <p><b>It uninstalls like anything else.</b> Hold the icon, remove, gone
         &mdash; and if you delete your account first, what you wrote goes with it.</p>
       </div>
@@ -3340,358 +3175,6 @@ body {
 
 
 <script>
-/* The typing beat, in two rounds.
- *
- * One round in Devanagari only proved the keyboard was slow, but an English
- * reader had no baseline to weigh it against — and no idea what the sentence
- * even said. Two rounds fix both. The same thought is typed twice, and the
- * DIFFERENCE is the argument. Nobody has to be told that thirty seconds is a
- * long time when they just spent five on the identical sentence.
- *
- * Round one is QWERTY-ordered on purpose. It is fast because the layout is
- * one you have known for years, not because English is inherently easier —
- * which is precisely the point about InScript, a layout most Hindi speakers
- * were never taught and which spreads these glyphs over several shift layers.
- * The single flat board in round two is the charitable version of the real
- * problem and is still slow.
- */
-(function () {
-  const root = document.querySelector('.try');
-  if (!root) return;
-
-  // Rows, with the real stagger. QWERTY ORDER alone was not enough: rendered
-  // as a uniform auto-fit grid, nobody recognises it, so round one was not
-  // actually fast and the comparison collapsed. The shape is the point —
-  // muscle memory is what you are measuring against.
-  const QWERTY = [
-    ['q','w','e','r','t','y','u','i','o','p'],
-    ['a','s','d','f','g','h','j','k','l'],
-    ['z','x','c','v','b','n','m'],
-  ];
-  // Deliberately NOT laid out as a keyboard. There is no familiar shape here
-  // for most people, and pretending otherwise would be the lie the whole beat
-  // exists to disprove.
-  const DEVANAGARI = [
-    ['अ','आ','इ','ई','उ','ऊ','ए','ऐ','ओ','औ'],
-    ['क','ख','ग','घ','ङ','च','छ','ज','झ','ञ'],
-    ['ट','ठ','ड','ढ','ण','त','थ','द','ध','न'],
-    ['प','फ','ब','भ','म','य','र','ल','व','श'],
-    ['ष','स','ह','क्ष','त्र','ज्ञ','ड़','ढ़','ऋ','ॠ'],
-    ['ा','ि','ी','ु','ू','े','ै','ो','ौ','ं'],
-    ['ः','्'],
-  ];
-
-  const ROUNDS = [
-    { lang: 'en', dir: 'ltr', target: 'my mind feels light today',
-      keys: QWERTY, layout: 'qwerty', hint: 'tap the letters, in order', gloss: null },
-    { lang: 'hi', dir: 'ltr', target: 'आज मन बहुत हल्का है',
-      keys: DEVANAGARI, layout: 'grid', hint: 'tap the characters, in order',
-      gloss: '“my mind feels light today” — the same sentence' },
-  ];
-
-  const askEl    = root.querySelector('.try-ask');
-  const roundEl  = root.querySelector('.try-round');
-  const targetEl = root.querySelector('#tryTarget');
-  const glossEl  = root.querySelector('#tryGloss');
-  const bridgeEl = root.querySelector('#tryBridge');
-  const keysEl   = root.querySelector('.try-keys');
-  const typedEl  = root.querySelector('.try-typed');
-  const timerEl  = root.querySelector('.try-timer');
-  const doneEl   = root.querySelector('.try-done');
-  const verdictEl= root.querySelector('.try-verdict');
-  const skipEl   = root.querySelector('.try-skip');
-  const hintEl   = root.querySelector('.try-hint');
-
-  let r = 0, seq = [], i = 0, t0 = 0, tick = null, finished = false;
-  const times = [];
-
-  function fmt(n) { return n.toFixed(1) + 's'; }
-
-  function loadRound(n) {
-    const round = ROUNDS[n];
-    seq = [...round.target]; i = 0; t0 = 0;
-    clearInterval(tick); tick = null;
-    typedEl.textContent = '';
-    timerEl.textContent = '0.0s';
-    hintEl.textContent = round.hint;
-    roundEl.textContent = 'Round ' + (n + 1) + ' of ' + ROUNDS.length;
-    targetEl.textContent = round.target;
-    targetEl.lang = round.lang; targetEl.dir = round.dir;
-    if (round.gloss) { glossEl.textContent = round.gloss; glossEl.hidden = false; }
-    else glossEl.hidden = true;
-
-    keysEl.innerHTML = '';
-    keysEl.dataset.layout = round.layout;
-    round.keys.forEach((rowKeys, rowIndex) => {
-      const row = document.createElement('div');
-      row.className = 'try-row';
-      // The half-key indents that make a QWERTY board recognisable at a glance.
-      if (round.layout === 'qwerty') row.style.paddingInlineStart = (rowIndex * 1.35) + 'rem';
-      for (const k of rowKeys) {
-        const b = document.createElement('button');
-        b.type = 'button'; b.textContent = k;
-        b.addEventListener('click', () => press(k, b));
-        row.appendChild(b);
-      }
-      keysEl.appendChild(row);
-    });
-    keysEl.style.opacity = ''; keysEl.style.pointerEvents = '';
-    keysEl.removeAttribute('aria-hidden');
-  }
-
-  function startTimer() {
-    if (t0) return;
-    t0 = performance.now();
-    tick = setInterval(() => { timerEl.textContent = fmt((performance.now() - t0) / 1000); }, 100);
-  }
-
-  function press(k, btn) {
-    if (finished) return;
-    startTimer();
-    while (seq[i] === ' ') { typedEl.textContent += ' '; i++; }
-    if (seq[i] === k) {
-      typedEl.textContent += k; i++;
-      while (seq[i] === ' ') { typedEl.textContent += ' '; i++; }
-      if (i >= seq.length) endRound(false);
-    } else {
-      btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
-      hintEl.textContent = 'not that one';
-    }
-  }
-
-  function lockKeys() {
-    clearInterval(tick); tick = null;
-    keysEl.setAttribute('aria-hidden', 'true');
-    keysEl.style.opacity = '.28';
-    keysEl.style.pointerEvents = 'none';
-  }
-
-  function endRound(skipped) {
-    const secs = t0 ? (performance.now() - t0) / 1000 : 0;
-    times[r] = skipped ? null : secs;
-
-    if (r === 0) {
-      lockKeys();
-      // The bridge is the hinge of the whole beat: it names what just happened
-      // and asks for the same thing again, in the language they think in.
-      // Same floor as the final verdict, which I forgot to apply here first
-      // time round. This line is the hinge of the whole beat, and
-      // "0.0s. On a layout you have known for years" reads as nonsense.
-      bridgeEl.innerHTML = (skipped || secs < 1.5)
-        ? 'Easy enough. <strong>Now the same thought, in the language you think in.</strong>'
-        : '<strong>' + fmt(secs) + '.</strong> On a layout you have known for years. '
-          + 'Now the same thought, in the language you think in.';
-      bridgeEl.hidden = false;
-      setTimeout(() => { bridgeEl.hidden = true; r = 1; loadRound(1); }, skipped ? 1400 : 2600);
-      return;
-    }
-
-    finished = true;
-    lockKeys();
-    skipEl.hidden = true;
-    hintEl.textContent = '';
-    const en = times[0], hi = times[1];
-    let line;
-    if (hi === null) line = 'You stopped. Most people stop too — that is the point.';
-    else if (hi < 3)  line = 'Fast. Now imagine it one-thumbed, on a phone, in a moving bus.';
-    else              line = fmt(hi) + '. For the same sentence.';
-    verdictEl.innerHTML = line
-      + (en !== null && hi !== null
-          ? '<span class="try-delta">' + fmt(en) + ' in English · ' + fmt(hi) + ' in Hindi · '
-            + (hi / en).toFixed(1) + '× slower</span>'
-          : '');
-    doneEl.hidden = false;
-  }
-
-  skipEl.addEventListener('click', () => endRound(true));
-
-  // The Unsent hands over the sentence the visitor just previewed. Only if every
-  // character is one the race can press: a target with a key that does not exist
-  // would strand them, so anything else leaves the default sentence alone.
-  document.addEventListener('echo:unsent', (ev) => {
-    const d = (ev && ev.detail) || {};
-    const has = (text, rows) => text && [...text].every(ch => ch === ' ' || rows.some(row => row.includes(ch)));
-    if (!has(d.en, QWERTY) || !has(d.hi, DEVANAGARI)) return;
-    ROUNDS[0].target = d.en;
-    ROUNDS[1].target = d.hi;
-    ROUNDS[1].gloss = '\u201c' + d.en + '\u201d \u2014 the same sentence';
-    r = 0; finished = false; times.length = 0;
-    clearInterval(tick); tick = null;
-    skipEl.hidden = false; doneEl.hidden = true; bridgeEl.hidden = true;
-    loadRound(0);
-  });
-
-  loadRound(0);
-})();
-</script>
-<script type="module">
-/* The Unsent: the "Why this exists" experience.
- *
- * Steps: who -> what -> preview -> after. The visitor picks someone, picks a ready
- * sentence or holds the button and says their own, sees it as the preview EchoX shows
- * before anything is sent, and is then handed the keyboard race below with that same
- * sentence. No network, no storage: the sentence never leaves this page.
- *
- * Copy, sentences and the pure helpers live in /download/unsent.js, which has tests.
- */
-import { PEOPLE, STRINGS, messagesFor, personLabel, raceTarget, formatSeconds, uiLang } from '/download/unsent.js';
-
-const root = document.getElementById('unsent');
-if (root) {
-  const $ = (id) => document.getElementById(id);
-  const el = {
-    eyebrow: $('unsentEyebrow'), h: $('unsentH'), sub: $('unsentSub'), who: $('unsentWho'), skip: $('unsentSkip'),
-    what: $('unsentWhat'), msgs: $('unsentMsgs'), say: $('unsentSay'), or: $('unsentOr'),
-    mic: $('unsentMic'), micLabel: $('unsentMicLabel'), heard: $('unsentHeard'), back: $('unsentBack'),
-    preview: $('unsentPreview'), to: $('unsentTo'), bubble: $('unsentBubble'), note: $('unsentNote'),
-    yes: $('unsentYes'), again: $('unsentAgain'),
-    after: $('unsentAfter'), typeIntro: $('unsentTypeIntro'), typeBtn: $('unsentType'),
-  };
-  const hero = document.querySelector('.hero-in');
-  const reduced = () => document.body.classList.contains('reduced');
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-  const state = { step: 'who', person: null, message: null, spokenMs: null, spokenText: '' };
-  const L = () => uiLang(hero ? hero.lang : 'en');
-  const T = () => STRINGS[L()];
-
-  function show(step) {
-    state.step = step;
-    root.dataset.step = step;
-    el.who.hidden = step !== 'who';
-    el.what.hidden = step !== 'what';
-    el.preview.hidden = step !== 'preview';
-    el.after.hidden = step !== 'after';
-    render();
-  }
-
-  function focusHeading() {
-    el.h.focus({ preventScroll: true });
-    if (!reduced()) el.h.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }
-
-  function render() {
-    const t = T(), lang = L();
-    root.lang = lang;
-    el.eyebrow.textContent = t.eyebrow;
-    el.h.textContent = state.step === 'who' ? t.whoH
-      : state.step === 'what' ? t.whatH(personLabel(state.person, lang))
-      : state.step === 'preview' ? t.previewH
-      : (state.spokenMs != null ? t.tookSpoken(formatSeconds(state.spokenMs)) : t.tookTapped);
-    el.sub.hidden = state.step !== 'who';
-    el.sub.textContent = t.whoSub;
-    el.skip.hidden = state.step !== 'who';
-    el.skip.textContent = t.skip;
-
-    if (state.step === 'who') {
-      el.who.textContent = '';
-      for (const p of PEOPLE) {
-        const b = document.createElement('button');
-        b.type = 'button'; b.textContent = p[lang];
-        b.addEventListener('click', () => { state.person = p.id; state.spokenMs = null; state.spokenText = ''; show('what'); focusHeading(); });
-        el.who.appendChild(b);
-      }
-    }
-
-    if (state.step === 'what') {
-      el.msgs.textContent = '';
-      for (const m of messagesFor(state.person)) {
-        const b = document.createElement('button');
-        b.type = 'button'; b.textContent = m[lang]; b.lang = lang;
-        b.addEventListener('click', () => { state.message = m; state.spokenMs = null; state.spokenText = ''; show('preview'); focusHeading(); });
-        el.msgs.appendChild(b);
-      }
-      el.say.hidden = !SR;
-      el.or.textContent = t.orSay;
-      el.micLabel.textContent = t.hold;
-      el.back.textContent = t.back;
-    }
-
-    if (state.step === 'preview') {
-      el.to.textContent = t.toLabel(personLabel(state.person, lang));
-      el.bubble.textContent = state.spokenText || (state.message ? state.message[lang] : '');
-      el.bubble.lang = lang;
-      el.note.textContent = t.previewNote;
-      el.yes.textContent = t.yes;
-      el.again.textContent = t.again;
-    }
-
-    if (state.step === 'after') {
-      el.typeIntro.textContent = t.typeIntro;
-      el.typeBtn.textContent = t.typeBtn;
-    }
-  }
-
-  // The preview, then the ending. "That is what I meant" hands the same sentence to the
-  // keyboard race below, so the cost of typing it is the cost of *their* sentence.
-  el.yes.addEventListener('click', () => {
-    if (state.message) {
-      document.dispatchEvent(new CustomEvent('echo:unsent', { detail: {
-        en: raceTarget(state.message.en, 'en'), hi: raceTarget(state.message.hi, 'hi'),
-      } }));
-    }
-    show('after');
-    focusHeading();
-  });
-  el.skip.addEventListener('click', () => { state.person = null; state.message = null; show('after'); focusHeading(); });
-  el.again.addEventListener('click', () => { show('what'); focusHeading(); });
-  el.back.addEventListener('click', () => { state.person = null; show('who'); focusHeading(); });
-  el.typeBtn.addEventListener('click', () => {
-    const target = document.getElementById('problem');
-    if (target) target.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
-  });
-
-  // ---- say your own: hold the button. The browser's own speech engine; nothing is uploaded by us.
-  let rec = null, t0 = 0, heardText = '', live = false;
-  function endHold() {
-    if (!rec || !live) return;
-    live = false;
-    el.mic.dataset.live = 'off';
-    try { rec.stop(); } catch (e) { /* already stopped */ }
-    state.spokenMs = performance.now() - t0;
-    el.micLabel.textContent = T().hold;
-  }
-  function beginHold(ev) {
-    if (!SR || live) return;
-    ev && ev.preventDefault && ev.preventDefault();
-    heardText = ''; el.heard.textContent = '';
-    rec = new SR();
-    rec.lang = L() === 'hi' ? 'hi-IN' : 'en-IN';
-    rec.interimResults = false; rec.maxAlternatives = 1;
-    rec.onresult = (e) => { heardText = (e.results[0] && e.results[0][0] && e.results[0][0].transcript || '').trim(); };
-    rec.onerror = (e) => {
-      live = false; el.mic.dataset.live = 'off'; el.micLabel.textContent = T().hold;
-      el.heard.textContent = (e.error === 'not-allowed' || e.error === 'service-not-allowed') ? T().denied : T().nothing;
-    };
-    rec.onend = () => {
-      live = false; el.mic.dataset.live = 'off'; el.micLabel.textContent = T().hold;
-      if (heardText) {
-        state.spokenText = heardText; state.message = null;
-        el.heard.textContent = T().heard + ' ' + heardText;
-        show('preview'); focusHeading();
-      } else if (!el.heard.textContent) {
-        el.heard.textContent = T().nothing;
-      }
-    };
-    try {
-      t0 = performance.now(); live = true;
-      el.mic.dataset.live = 'on'; el.micLabel.textContent = T().listening;
-      rec.start();
-    } catch (e) { live = false; el.mic.dataset.live = 'off'; el.heard.textContent = T().nothing; }
-  }
-  el.mic.addEventListener('pointerdown', beginHold);
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => el.mic.addEventListener(n, endHold));
-  el.mic.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); beginHold(); } });
-  el.mic.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') endHold(); });
-
-  // The hero chooses the page's language; follow it without losing the visitor's place.
-  if (hero) new MutationObserver(render).observe(hero, { attributes: true, attributeFilter: ['lang'] });
-
-  show('who');
-}
-</script>
-
-<script>
 /* Language switch for the build section.
  *
  * Swapping strings is the easy half. The half that carries the argument is
@@ -3733,145 +3216,15 @@ if (root) {
 
 
 <script>
-/* The navigation loop.
- *
- * A muted, looping clip of the app being used is the closest this page gets
- * to handing someone the phone. Two rules keep it from being a tax:
- *
- *  1. It does not load until it is on screen. preload="none" plus this
- *     observer means a visitor who stops reading above it pays nothing.
- *  2. It never plays for someone who asked for less motion. An autoplaying
- *     loop is exactly the thing that setting exists to stop, so those
- *     visitors keep the poster frame and nothing moves.
- */
+/* Which button leads depends on the device. An iPhone gets the waitlist first
+ * (the APK cannot run there); a mouse-driven screen gets a QR code, since an
+ * APK cannot be installed on the computer the page is being read on. */
 (function () {
-  var v = document.getElementById('navloop');
-  if (!v) return;
-
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-  if (!('IntersectionObserver' in window)) { v.setAttribute('preload', 'metadata'); return; }
-
-  var io = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) {
-      if (e.isIntersecting) {
-        // load() is what actually honours preload="none" being lifted.
-        if (!v.dataset.started) { v.dataset.started = '1'; v.load(); }
-        var play = v.play();
-        // Autoplay can still be refused; the poster is a fine resting state.
-        if (play && play.catch) play.catch(function () {});
-      } else if (!v.paused) {
-        v.pause();
-      }
-    });
-  }, { rootMargin: '200px 0px', threshold: 0.15 });
-
-  io.observe(v);
-})();
-</script>
-
-
-<script>
-/* The two scrollers.
- *
- * The endless one grows as you approach its bottom, so it behaves the way the
- * thing it is describing behaves. The finite one is twelve rows and a full
- * stop. Rows are deliberately abstract — a shape, not a post. Inventing a feed
- * of people who do not exist, in a section arguing that real people cannot
- * post, would undo the section.
- */
-(function () {
-  var endless = document.querySelector('[data-endless] .ends-inner');
-  var finite  = document.querySelector('[data-finite] .ends-inner');
-  if (!endless || !finite) return;
-
-  // Numbered, because an unnumbered row of grey bars reads as a loading
-  // skeleton — a visitor would think the page was broken rather than that it
-  // was making a point. The count also does the work: you can see how far you
-  // got, which is the whole difference between the two boxes.
-  function row(n) {
-    var d = document.createElement('div');
-    d.className = 'ends-row';
-    d.innerHTML = '<i></i><span style="width:' + (46 + Math.random() * 40) + '%"></span><u>' + n + '</u>';
-    return d;
-  }
-  function fill(node, n) {
-    var from = node.childElementCount;
-    for (var i = 0; i < n; i++) node.appendChild(row(from + i + 1));
-  }
-
-  fill(endless, 14);
-  fill(finite, 12);
-
-  var end = document.createElement('div');
-  end.className = 'ends-end';
-  end.innerHTML = 'That is everything.<small>see you tomorrow</small>';
-  finite.appendChild(end);
-
-  // Grow the endless column as its bottom is approached, so it is never
-  // reached. No timers: it only costs anything while someone is scrolling it.
-  var box = endless.parentElement;
-  box.addEventListener('scroll', function () {
-    if (box.scrollTop + box.clientHeight > box.scrollHeight - 260) fill(endless, 10);
-  }, { passive: true });
-})();
-</script>
-
-
-<script>
-/* Tap-to-taste.
- *
- * Three real commands and the card each one produces. The third is the point
- * of the set: opening notes writes nothing, so it needs no confirmation, which
- * is the Ask/Do distinction shown rather than explained.
- *
- * Every card says nothing happened, because nothing did. A preview that lets
- * someone believe they just posted would be the same lie as a faked feed.
- */
-(function () {
-  var out = document.getElementById('tasteOut');
-  if (!out) return;
-  var chips = Array.prototype.slice.call(document.querySelectorAll('.taste-chips button'));
-
-  var CARDS = [
-    { kind: 'Post \u00b7 to your feed',
-      body: 'Heading home.',
-      meta: 'Voice \u00b7 posts as you, in the language you spoke',
-      act: 'Confirm', hint: 'nothing posts until you tap it' },
-    { kind: 'Reminder \u00b7 tomorrow 07:00',
-      body: 'Call Ma',
-      meta: 'Parsed from \u201cat seven tomorrow\u201d',
-      act: 'Confirm', hint: 'nothing is set until you tap it' },
-    { kind: 'Open \u00b7 Notes',
-      body: 'Notes opens.',
-      meta: 'Reading changes nothing, so there is nothing to confirm.',
-      act: null, hint: null }
-  ];
-
-  function render(i) {
-    var c = CARDS[i];
-    var el = document.createElement('div');
-    el.className = 'taste-card';
-    var html = '<p class="taste-kind">' + c.kind + '</p>'
-             + '<p class="taste-body">' + c.body + '</p>'
-             + '<p class="taste-meta">' + c.meta + '</p>';
-    if (c.act) {
-      html += '<div class="taste-act"><b>' + c.act + '</b><em>' + c.hint + '</em></div>';
-    }
-    html += '<p class="taste-none">This is a preview. <strong>Nothing was posted, '
-          + 'set or opened</strong> \u2014 the page cannot reach your account.</p>';
-    el.innerHTML = html;
-    out.innerHTML = '';
-    out.appendChild(el);
-  }
-
-  chips.forEach(function (b, i) {
-    b.addEventListener('click', function () {
-      chips.forEach(function (o) { o.classList.remove('on'); });
-      b.classList.add('on');
-      render(i);
-    });
-  });
+  var ua = navigator.userAgent || '';
+  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var desktop = !/Android|iPhone|iPad|iPod|Mobile/.test(ua) && !ios && matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (ios) document.getElementById('close').classList.add('on-ios');
+  if (desktop) { var q = document.getElementById('getQr'); if (q) q.hidden = false; }
 })();
 </script>
 </body>
