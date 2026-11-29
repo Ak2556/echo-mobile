@@ -75,3 +75,28 @@ describe('prepare-web-assets: /wk mirror', () => {
     expect(readFileSync(join(pub, '_headers'), 'utf8')).toContain('/wk/*\n  Content-Type: application/json');
   });
 });
+
+// 2026-11-29: Play re-signs the app with Google's own key, so Play installs carry
+// a different certificate from the website APK. Play Console showed four
+// fingerprints for com.downloadecho.echo and failed the domain check while
+// assetlinks.json listed only the upload key.
+describe('prepare-web-assets: assetlinks for every signing key', () => {
+  const PLAY = '12:08:32:C6:3F:C9:A7:D1:64:DE:E9:62:1D:45:43:CF:27:D3:DE:48:C5:DB:2A:81:B3:06:88:8D:DA:03:7A:00';
+  const read = () => JSON.parse(readFileSync(join(pub, '.well-known', 'assetlinks.json'), 'utf8'));
+
+  it('lists every fingerprint given as a comma-separated list', () => {
+    run({ ANDROID_CERT_SHA256: `${FINGERPRINT}, ${PLAY.toLowerCase()}` });
+    expect(read()[0].target.sha256_cert_fingerprints).toEqual([FINGERPRINT, PLAY]);
+  });
+
+  it('declares app links and credential sharing, as Play Console generates it', () => {
+    run({ ANDROID_CERT_SHA256: FINGERPRINT });
+    expect(read()[0].relation).toEqual(['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds']);
+  });
+
+  it('refuses the whole list when one entry is not a fingerprint', () => {
+    const clean = { ...process.env, APPLE_TEAM_ID: '', ANDROID_CERT_SHA256: `${FINGERPRINT},nope` };
+    const res = spawnSync('node', [join(root, 'scripts/prepare-web-assets.mjs')], { env: clean, encoding: 'utf8' });
+    expect(res.status).toBe(1);
+  });
+});
