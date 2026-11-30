@@ -2,7 +2,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { ICON_SIZE } from '../../lib/ui/icons';
 import { View, Text, TextInput, Pressable, StyleSheet, ScrollView, Modal } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { CheckCircle, CircleDashed, Plus, ShoppingCart, Trash, ListDashes, MagnifyingGlass, Tag, Scan, CaretDown, CurrencyDollar } from 'phosphor-react-native';
+import { CheckCircle, CircleDashed, Plus, ShoppingCart, Trash, ListDashes, Tag, Lightning, CaretDown, PencilSimple } from 'phosphor-react-native';
 import Animated, { FadeInDown, FadeOutUp, Layout } from 'react-native-reanimated';
 import { tap } from '../../lib/ui/haptics';
 import { MiniAppShell } from '../../components/mini-apps/MiniAppShell';
@@ -17,7 +17,8 @@ import { useTheme } from '../../lib/ui/theme';
 import { showToast } from '../../components/ui/Toast';
 import {
   SHOPPING_CATEGORIES, FREQUENT_ITEMS, ShoppingItem, ShoppingListInfo,
-  loadShoppingData, saveShoppingData, shoppingStats
+  loadShoppingData, saveShoppingData, shoppingStats,
+  findOpenDuplicate, uniqueListName, renameList, deleteList,
 } from '../../lib/mini-apps/shoppingList';
 import { ttx } from '../../lib/i18n/i18n';
 import { emit } from '../../lib/minilink/queue';
@@ -27,6 +28,7 @@ import { shouldEmitPurchase, describePostDrain, describeUndo, purchaseAmount } f
 import { defaultCurrency, getCurrencySymbol } from '../../lib/mini-apps/currency';
 import { loadExpensesDoc } from '../../lib/mini-apps/expenses';
 import { BackButton } from '../../components/ui/BackButton';
+import { confirmAction } from '../../lib/ui/confirm';
 
 // Money shows in the currency chosen in Expenses, which is where checked-off
 // items are logged; the device region's (INR fallback) until that loads.
@@ -71,6 +73,9 @@ export default function ShoppingListScreen() {
   const [isAdding, setIsAdding] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
   const [showListSelector, setShowListSelector] = useState(false);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameText, setRenameText] = useState('');
+  const [newListName, setNewListName] = useState('');
 
   const { vAction, vValue } = useLocalSearchParams<{ vAction?: string; vValue?: string }>();
   const didVoiceRef = React.useRef(false);
@@ -123,6 +128,10 @@ export default function ShoppingListScreen() {
   const add = () => {
     const clean = name.trim();
     if (!clean) return;
+    if (findOpenDuplicate(items, currentListId, clean)) {
+      showToast(ttx('Already on your list'), 'Shopping');
+      return;
+    }
     tap('medium');
     const parsedPrice = parseFloat(price) || 0;
     
@@ -144,6 +153,10 @@ export default function ShoppingListScreen() {
   };
   
   const addFrequent = (freqItem: any) => {
+    if (findOpenDuplicate(items, currentListId, freqItem.name)) {
+      showToast(ttx('Already on your list'), 'Shopping');
+      return;
+    }
     tap('success');
     updateItems([{
       id: `${Date.now()}`,
@@ -194,27 +207,71 @@ export default function ShoppingListScreen() {
       });
   };
 
+  // Apply against the latest items, so an Undo pressed after other edits does not roll those back.
+  const updateLatest = (change: (prev: ShoppingItem[]) => ShoppingItem[]) => {
+    setItems(prev => {
+      const next = change(prev);
+      void saveShoppingData(lists, next);
+      return next;
+    });
+  };
+
   const remove = (item: ShoppingItem) => {
     tap('medium');
     updateItems(items.filter(row => row.id !== item.id));
+    showToast(ttx('Item removed'), '', {
+      label: ttx('Undo'),
+      onPress: () => updateLatest(prev => prev.some(row => row.id === item.id) ? prev : [item, ...prev]),
+    });
   };
 
   const clearChecked = () => {
+    const gone = items.filter(item => item.listId === currentListId && item.checked);
+    if (gone.length === 0) return;
     tap('success');
     updateItems(items.filter(item => item.listId !== currentListId || !item.checked));
+    showToast(`${gone.length} ${ttx('checked items cleared')}`, '', {
+      label: ttx('Undo'),
+      onPress: () => updateLatest(prev => [...gone.filter(g => !prev.some(row => row.id === g.id)), ...prev]),
+    });
   };
   
   const createNewList = () => {
     const newList: ShoppingListInfo = {
       id: `list_${Date.now()}`,
-      name: 'New List',
+      name: uniqueListName(lists, newListName),
       createdAt: new Date().toISOString()
     };
     const nextLists = [...lists, newList];
     setLists(nextLists);
     setCurrentListId(newList.id);
     void saveShoppingData(nextLists, items);
+    setNewListName('');
     setShowListSelector(false);
+  };
+
+  const commitRename = () => {
+    if (!renamingId) return;
+    const nextLists = renameList(lists, renamingId, renameText);
+    setLists(nextLists);
+    void saveShoppingData(nextLists, items);
+    setRenamingId(null);
+  };
+
+  const removeList = (list: ShoppingListInfo) => {
+    void confirmAction({
+      title: ttx('Delete list?'),
+      message: ttx('Its items go with it. This cannot be undone.'),
+      confirmLabel: ttx('Delete'),
+      destructive: true,
+    }).then(confirmed => {
+      if (!confirmed) return;
+      const next = deleteList(lists, items, list.id);
+      setLists(next.lists);
+      setItems(next.items);
+      if (currentListId === list.id) setCurrentListId(next.lists[0]?.id ?? 'default');
+      void saveShoppingData(next.lists, next.items);
+    });
   };
 
   return (
@@ -228,8 +285,8 @@ export default function ShoppingListScreen() {
           </Text>
           <CaretDown color={colors.textMuted} size={ICON_SIZE.lg} weight="bold" />
         </AnimatedPressable>
-        <AnimatedPressable onPress={() => { tap('selection'); setShowScanner(true); }} style={{ width: 44, height: 44, borderRadius: radius.full, backgroundColor: `${accent}15`, alignItems: 'center', justifyContent: 'center' }}>
-          <Scan color={accent} size={22} weight="duotone" />
+        <AnimatedPressable onPress={() => { tap('selection'); setShowScanner(true); }} accessibilityRole="button" accessibilityLabel={ttx('Quick add')} style={{ width: 44, height: 44, borderRadius: radius.full, backgroundColor: `${accent}15`, alignItems: 'center', justifyContent: 'center' }}>
+          <Lightning color={accent} size={22} weight="duotone" />
         </AnimatedPressable>
       </View>
 
@@ -328,7 +385,7 @@ export default function ShoppingListScreen() {
           <TextInput value={quantity} onChangeText={setQuantity} style={{ flex: 1, color: colors.text, fontSize: 18, fontWeight: '700', paddingVertical: 12 }} keyboardType="numbers-and-punctuation" />
         </View>
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.glassBorder }}>
-          <CurrencyDollar color={colors.textMuted} size={ICON_SIZE.md} />
+          <Text style={{ color: colors.textMuted, fontSize: fontSizes.body, fontWeight: '700', marginRight: 4 }}>{cur}</Text>
           <TextInput value={price} onChangeText={setPrice} placeholder="0.00" placeholderTextColor={colors.textMuted} style={{ flex: 1, color: colors.text, fontSize: 18, fontWeight: '700', paddingVertical: 12 }} keyboardType="decimal-pad" />
         </View>
       </View>
@@ -370,16 +427,46 @@ export default function ShoppingListScreen() {
               }}
             >
               <ListDashes color={isActive ? accent : colors.textMuted} size={ICON_SIZE.lg} weight="duotone" />
-              <Text style={{ flex: 1, marginLeft: 16, fontSize: 18, fontWeight: '800', color: isActive ? accent : colors.text }}>
-                {list.name}
-              </Text>
+              {renamingId === list.id ? (
+                <TextInput
+                  value={renameText}
+                  onChangeText={setRenameText}
+                  onSubmitEditing={commitRename}
+                  onBlur={commitRename}
+                  autoFocus
+                  selectTextOnFocus
+                  returnKeyType="done"
+                  style={{ flex: 1, marginLeft: 16, fontSize: 18, fontWeight: '800', color: colors.text, paddingVertical: 0 }}
+                />
+              ) : (
+                <Text style={{ flex: 1, marginLeft: 16, fontSize: 18, fontWeight: '800', color: isActive ? accent : colors.text }}>
+                  {list.name}
+                </Text>
+              )}
+              <Pressable onPress={() => { setRenamingId(list.id); setRenameText(list.name); }} hitSlop={10} accessibilityRole="button" accessibilityLabel={ttx('Rename list')} style={{ paddingHorizontal: 8 }}>
+                <PencilSimple color={colors.textMuted} size={ICON_SIZE.md} />
+              </Pressable>
+              {lists.length > 1 ? (
+                <Pressable onPress={() => removeList(list)} hitSlop={10} accessibilityRole="button" accessibilityLabel={ttx('Delete list')} style={{ paddingHorizontal: 8 }}>
+                  <Trash color={colors.textMuted} size={ICON_SIZE.md} />
+                </Pressable>
+              ) : null}
               {isActive && <CheckCircle color={accent} size={ICON_SIZE.lg} weight="fill" />}
             </AnimatedPressable>
           );
         })}
       </ScrollView>
       
-      <Button label={ttx("Create New List")} onPress={createNewList} leftIcon={Plus} size="large" fullWidth style={{ marginTop: 16 }} />
+      <TextInput
+        value={newListName}
+        onChangeText={setNewListName}
+        placeholder={ttx('Name the new list')}
+        placeholderTextColor={colors.textMuted}
+        returnKeyType="done"
+        onSubmitEditing={createNewList}
+        style={{ color: colors.text, fontSize: fontSizes.body, fontWeight: '700', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.glassBorder, marginTop: 16 }}
+      />
+      <Button label={ttx("Create New List")} onPress={createNewList} leftIcon={Plus} size="large" fullWidth style={{ marginTop: 12 }} />
       </BottomSheet>
 
       {/* Scanner / Frequent Items Modal */}
@@ -387,19 +474,10 @@ export default function ShoppingListScreen() {
         <View style={{ flex: 1, backgroundColor: colors.bg }}>
           <View style={{ paddingTop: 60, paddingHorizontal: 20, paddingBottom: 20, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.glassBorder }}>
             <BackButton onPress={() => setShowScanner(false)} label="Close" />
-            <Text style={{ fontSize: 24, fontWeight: '900', color: colors.text, flex: 1 }}>{ttx('Add Items')}</Text>
+            <Text style={{ fontSize: 24, fontWeight: '900', color: colors.text, flex: 1 }}>{ttx('Quick add')}</Text>
           </View>
           
           <ScrollView contentContainerStyle={{ padding: 20, gap: 24 }}>
-            <View>
-              <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: 12 }}>{ttx('Barcode Scanner')}</Text>
-              <View style={{ height: 160, borderRadius: radius.card, backgroundColor: colors.surfaceHover, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                <Scan color={colors.textMuted} size={80} />
-                <View style={{ position: 'absolute', width: '100%', height: 2, backgroundColor: colors.success, opacity: 0.8 }} />
-                <Text style={{ color: colors.textMuted, position: 'absolute', bottom: 16, fontWeight: '600' }}>{ttx('Point at a barcode')}</Text>
-              </View>
-            </View>
-            
             <View>
               <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: 12 }}>{ttx('Frequent Items')}</Text>
               <View style={{ gap: 12 }}>
