@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { pullMiniAppIfNewer, pushMiniApp } from './miniAppSync';
 import { pushHabitsStructured } from './habitsRemote';
-import { localDayKey, shiftDayKey } from '../core/localDate';
+import { localDayKey, localDayKeyOfIso, shiftDayKey } from '../core/localDate';
 
 export const HABITS_KEY = 'mini:habits';
 
@@ -176,7 +176,7 @@ export function completionRate(habit: Habit, days = 30): number {
   const today = todayStr();
   if (isWeeklyGoalHabit(habit)) {
     // "3 a week" is judged against 3 a week, not against every day.
-    const since = habit.createdAt.slice(0, 10);
+    const since = localDayKeyOfIso(habit.createdAt);
     const span = Math.min(days, Math.max(1, daysBetween(since, today) + 1));
     const from = shiftDayKey(today, -(span - 1));
     const count = habit.completedDates.filter(d => d >= from && d <= today).length;
@@ -187,7 +187,7 @@ export function completionRate(habit: Habit, days = 30): number {
   const d = new Date(today + 'T12:00:00');
   for (let i = 0; i < days; i++) {
     const ds = localDayKey(d);
-    if (ds >= habit.createdAt.slice(0, 10) && isScheduledOn(habit, ds)) {
+    if (ds >= localDayKeyOfIso(habit.createdAt) && isScheduledOn(habit, ds)) {
       if (done.has(ds)) { scheduled++; completed++; }
       else if (ds !== today) scheduled++;
     }

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { pullMiniAppIfNewer, pushMiniApp } from './miniAppSync';
-import { localDayKey } from '../core/localDate';
+import { localDayKey, localDayKeyOfIso } from '../core/localDate';
 
 export const POMODORO_KEY = 'mini:pomodoro';
 export const POMODORO_ACTIVE_KEY = 'mini:pomodoro:active';
@@ -126,7 +126,7 @@ export function remainingSecondsForActive(timer: ActivePomodoroTimer, now = Date
 // The local day a session belongs to. The first ten characters of a UTC timestamp put a session finished at
 // 1 am in India on yesterday (and one finished at 8 pm in New York on tomorrow), so today's count, the week
 // bars and the goal streak all missed it.
-const dayOf = (iso: string) => localDayKey(new Date(iso));
+const dayOf = (iso: string) => localDayKeyOfIso(iso);
 const todayIso = () => localDayKey();
 
 export function sessionsOn(sessions: FocusSession[], day: string): FocusSession[] {

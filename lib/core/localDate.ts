@@ -26,3 +26,14 @@ export function shiftDayKey(key: string, days: number): string {
   d.setDate(d.getDate() + days);
   return localDayKey(d);
 }
+
+/**
+ * The local day (YYYY-MM-DD) an ISO timestamp falls on. Not `iso.slice(0, 10)`: that is the UTC day, so
+ * something logged at 1 am in India belongs to yesterday and something at 8 pm in New York to tomorrow.
+ * A bare day key is returned as it is (parsing one as a timestamp would shift it by the UTC offset).
+ */
+export function localDayKeyOfIso(iso: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : localDayKey(d);
+}
