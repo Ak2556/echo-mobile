@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { pullMiniAppIfNewer, pushMiniApp } from './miniAppSync';
+import { localDayKey, shiftDayKey } from '../core/localDate';
 
 export const PLANNER_KEY = 'mini:planner';
 
@@ -20,14 +21,14 @@ export const PLANNER_SLOTS: { id: PlannerSlot; label: string }[] = [
   { id: 'evening', label: 'Evening' },
 ];
 
+// The user's local day. toISOString() is UTC: between midnight and 5:30 am in India the Planner opened on
+// yesterday, and stepping a day from local noon could land on the wrong date in far-east or far-west zones.
 export function plannerToday(): string {
-  return new Date().toISOString().slice(0, 10);
+  return localDayKey();
 }
 
 export function shiftPlannerDate(date: string, days: number): string {
-  const d = new Date(`${date}T12:00:00`);
-  d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
+  return shiftDayKey(date, days);
 }
 
 function normalize(raw: unknown): PlannerItem[] {
@@ -82,4 +83,19 @@ export function plannerStats(items: PlannerItem[], date = plannerToday()) {
     done: day.filter(item => item.done).length,
     open: day.filter(item => !item.done).length,
   };
+}
+
+/** The unfinished items planned for `date`. */
+export function openOn(items: PlannerItem[], date: string): PlannerItem[] {
+  return items.filter(item => item.date === date && !item.done);
+}
+
+/** Moves the unfinished items of `from` to `to`, keeping their slot. Finished items stay where they were done. */
+export function rollOver(items: PlannerItem[], from: string, to: string): PlannerItem[] {
+  return items.map(item => item.date === from && !item.done ? { ...item, date: to } : item);
+}
+
+/** Moves one item to another day. */
+export function moveItem(items: PlannerItem[], id: string, to: string): PlannerItem[] {
+  return items.map(item => item.id === id ? { ...item, date: to } : item);
 }

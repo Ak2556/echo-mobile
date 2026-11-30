@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ICON_SIZE } from '../../lib/ui/icons';
 import { View, Text, TextInput, Pressable } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { CaretLeft, CaretRight, CheckCircle, CircleDashed, Plus, Trash } from 'phosphor-react-native';
+import { ArrowRight, CaretLeft, CaretRight, CheckCircle, CircleDashed, Plus, Trash } from 'phosphor-react-native';
 import { MiniAppShell } from '../../components/mini-apps/MiniAppShell';
 import { GlassPanel } from '../../components/ui/GlassPanel';
 import { EdgeFeaturePanel } from '../../components/mini-apps/EdgeFeaturePanel';
@@ -11,7 +11,7 @@ import { useTheme } from '../../lib/ui/theme';
 import { showToast } from '../../components/ui/Toast';
 import {
   PLANNER_SLOTS, PlannerItem, PlannerSlot, loadPlanner, plannerStats,
-  plannerToday, savePlanner, shiftPlannerDate,
+  plannerToday, savePlanner, shiftPlannerDate, openOn, rollOver, moveItem,
 } from '../../lib/mini-apps/planner';
 import { ttx } from '../../lib/i18n/i18n';
 
@@ -76,8 +76,42 @@ export default function PlannerScreen() {
     update(items.map(row => row.id === item.id ? { ...row, done: !row.done } : row));
   };
 
+  // Apply against the latest list, so an Undo pressed after other edits does not roll those back.
+  const updateLatest = (change: (prev: PlannerItem[]) => PlannerItem[]) => {
+    setItems(prev => {
+      const next = change(prev);
+      void savePlanner(next);
+      return next;
+    });
+  };
+
   const remove = (item: PlannerItem) => {
     update(items.filter(row => row.id !== item.id));
+    showToast(ttx('Plan deleted'), '', {
+      label: ttx('Undo'),
+      onPress: () => updateLatest(prev => prev.some(row => row.id === item.id) ? prev : [item, ...prev]),
+    });
+  };
+
+  // What did not get done moves on, instead of staying behind on a day that is over.
+  const moveToTomorrow = (item: PlannerItem) => {
+    const to = shiftPlannerDate(item.date, 1);
+    update(moveItem(items, item.id, to));
+    showToast(ttx('Moved to tomorrow'), '', {
+      label: ttx('Undo'),
+      onPress: () => updateLatest(prev => moveItem(prev, item.id, item.date)),
+    });
+  };
+
+  const yesterday = shiftPlannerDate(date, -1);
+  const leftBehind = isToday ? openOn(items, yesterday) : [];
+  const moveYesterdayHere = () => {
+    const ids = new Set(leftBehind.map(row => row.id));
+    update(rollOver(items, yesterday, date));
+    showToast(`${ids.size} ${ttx('moved to today')}`, '', {
+      label: ttx('Undo'),
+      onPress: () => updateLatest(prev => prev.map(row => ids.has(row.id) ? { ...row, date: yesterday } : row)),
+    });
   };
 
   return (
@@ -135,6 +169,20 @@ export default function PlannerScreen() {
         <MiniButton label={ttx("Add to day")} accent={accent} onPress={add} icon={<Plus color={colors.bgPure} size={18} weight="bold" />} />
       </GlassPanel>
 
+      {leftBehind.length > 0 ? (
+        <Pressable onPress={moveYesterdayHere} accessibilityRole="button" style={{ marginBottom: 16 }}>
+          <GlassPanel variant="light" borderRadius={radius.card} contentStyle={{ padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <ArrowRight color={accent} size={ICON_SIZE.md} weight="bold" />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.text, fontSize: fontSizes.label, fontWeight: '800' }}>
+                {leftBehind.length} {ttx('unfinished from yesterday')}
+              </Text>
+              <Text style={{ color: accent, fontSize: fontSizes.meta, fontWeight: '700', marginTop: 2 }}>{ttx('Move to today')}</Text>
+            </View>
+          </GlassPanel>
+        </Pressable>
+      ) : null}
+
       <View style={{ gap: 14, marginBottom: 16 }}>
         {dayItems.length === 0 && (
           <Text style={{ color: colors.textMuted, fontSize: fontSizes.label, textAlign: 'center', paddingVertical: 20 }}>
@@ -159,6 +207,11 @@ export default function PlannerScreen() {
                       <Text style={{ flex: 1, color: item.done ? colors.textMuted : colors.text, fontSize: 15, fontWeight: '800', textDecorationLine: item.done ? 'line-through' : 'none' }} numberOfLines={2}>
                         {item.title}
                       </Text>
+                      {!item.done ? (
+                        <Pressable onPress={() => moveToTomorrow(item)} hitSlop={8} accessibilityRole="button" accessibilityLabel={ttx('Move to tomorrow')}>
+                          <ArrowRight color={colors.textMuted} size={ICON_SIZE.sm} />
+                        </Pressable>
+                      ) : null}
                       <Pressable onPress={() => remove(item)} hitSlop={8}>
                         <Trash color={colors.textMuted} size={ICON_SIZE.sm} />
                       </Pressable>
