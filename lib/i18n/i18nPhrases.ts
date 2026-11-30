@@ -56,6 +56,11 @@ export const TT_PHRASES: Partial<Record<AppLanguageCode, Record<string, string>>
     'Keep the next step visible, then share progress or ask Echo to break down blockers.': 'अगला कदम सामने रखें, फिर प्रगति साझा करें या Echo से रुकावटें तोड़ने को कहें।',
     'Due today': 'आज बाकी', 'High priority': 'उच्च प्राथमिकता',
     'Task added · reminder set': 'कार्य जोड़ा · रिमाइंडर सेट', 'Task added': 'कार्य जोड़ा गया',
+    'Overdue': 'देर हो गई', 'Sort: Date': 'क्रम: तारीख', 'Sort: Priority': 'क्रम: प्राथमिकता',
+    'Clear completed': 'पूर्ण हटाएं', 'Cleared completed tasks': 'पूर्ण कार्य हटाए गए', 'next': 'अगला',
+    'Nothing completed yet': 'अभी कुछ पूर्ण नहीं', 'Nothing due today': 'आज कुछ बाकी नहीं', 'Tasks you finish show up here.': 'आपके पूरे किए कार्य यहां दिखेंगे।',
+    'Repeat': 'दोहराएं', 'Never': 'कभी नहीं', 'Weekdays': 'कार्यदिवस', 'Weekly': 'साप्ताहिक', 'Monthly': 'मासिक',
+    'At time': 'समय पर', '1 day before': '1 दिन पहले', '1 hour before': '1 घंटा पहले', '10 min before': '10 मिनट पहले', '30 min before': '30 मिनट पहले',
 
     // Notes
     'Notes': 'नोट्स', 'New': 'नया', 'Saved': 'सहेजा गया', 'words': 'शब्द', 'chars': 'अक्षर', 'done': 'पूर्ण',
@@ -86,6 +91,8 @@ export const TT_PHRASES: Partial<Record<AppLanguageCode, Record<string, string>>
     'Restored': 'पुनर्स्थापित', 'Archived': 'संग्रहित',
 
     // Habits
+    'week streak': 'सप्ताह की लय', 'marked done': 'पूर्ण चिह्नित', 'unchecked': 'अनचेक किया',
+    'Check-in removed': 'चेक-इन हटाया गया', 'Mark as not done': 'अपूर्ण चिह्नित करें',
     'Habits': 'आदतें', 'Streak': 'लय', 'Save': 'सहेजें', 'Error': 'त्रुटि', 'Photos': 'तस्वीरें',
     'Consistency engine': 'निरंतरता इंजन', 'Streaks, proof, recovery.': 'लय, प्रमाण, वापसी।',
     'due': 'बाकी', 'Best': 'सर्वश्रेष्ठ', 'streak': 'लय', 'Proof': 'प्रमाण', 'logs': 'लॉग',

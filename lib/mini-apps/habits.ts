@@ -65,6 +65,56 @@ export function getStreak(completedDates: string[]): number {
   return streak;
 }
 
+/**
+ * "N times a week" with no fixed weekdays. Its streak counts weeks that met the goal: the
+ * day-by-day streak read 0 for a habit that was on target every week (Streaks, Loop and
+ * TickTick all count weeks for these).
+ */
+export function isWeeklyGoalHabit(habit: Habit): boolean {
+  const fixedDays = !!habit.scheduledDays && habit.scheduledDays.length > 0 && habit.scheduledDays.length < 7;
+  return !!habit.weeklyGoal && habit.weeklyGoal < 7 && !fixedDays;
+}
+
+function daysBetween(from: string, to: string): number {
+  return Math.round((new Date(`${to}T12:00:00`).getTime() - new Date(`${from}T12:00:00`).getTime()) / 86_400_000);
+}
+
+/** The Monday (local) of the week containing `dateStr`. */
+export function weekStartKey(dateStr: string): string {
+  const d = new Date(`${dateStr}T12:00:00`);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return localDayKey(d);
+}
+
+/** Weeks (Monday-based) that met the goal. The current week counts once met and never breaks the run while pending. */
+export function weeklyStreak(habit: Habit): { current: number; best: number } {
+  const goal = habit.weeklyGoal ?? 7;
+  const perWeek = new Map<string, number>();
+  for (const d of habit.completedDates) {
+    const k = weekStartKey(d);
+    perWeek.set(k, (perWeek.get(k) ?? 0) + 1);
+  }
+  const thisWeek = weekStartKey(todayStr());
+  let current = 0;
+  let week = thisWeek;
+  if ((perWeek.get(week) ?? 0) >= goal) current++;
+  for (let i = 0; i < 520; i++) {
+    week = shiftDayKey(week, -7);
+    if ((perWeek.get(week) ?? 0) >= goal) current++;
+    else break;
+  }
+  const firstWeek = [...perWeek.keys()].sort()[0];
+  let best = 0;
+  let run = 0;
+  if (firstWeek) {
+    for (let w = firstWeek; w <= thisWeek; w = shiftDayKey(w, 7)) {
+      if ((perWeek.get(w) ?? 0) >= goal) { run++; best = Math.max(best, run); }
+      else if (w !== thisWeek) run = 0;
+    }
+  }
+  return { current, best };
+}
+
 /** Is the habit scheduled on this date? (unscheduled habits run every day) */
 export function isScheduledOn(habit: Habit, dateStr: string): boolean {
   const days = habit.scheduledDays;
@@ -82,6 +132,7 @@ export function dayCountFor(habit: Habit, dateStr: string): number {
  * doesn't count yet.
  */
 export function getHabitStreak(habit: Habit): number {
+  if (isWeeklyGoalHabit(habit)) return weeklyStreak(habit).current;
   const done = new Set(habit.completedDates);
   const today = todayStr();
   let streak = 0;
@@ -100,6 +151,7 @@ export function getHabitStreak(habit: Habit): number {
 /** Longest run of completed scheduled days in the habit's history. */
 export function bestHabitStreak(habit: Habit): number {
   if (habit.completedDates.length === 0) return 0;
+  if (isWeeklyGoalHabit(habit)) return weeklyStreak(habit).best;
   const done = new Set(habit.completedDates);
   const first = [...habit.completedDates].sort()[0];
   const today = todayStr();
@@ -122,6 +174,14 @@ export function bestHabitStreak(habit: Habit): number {
 export function completionRate(habit: Habit, days = 30): number {
   const done = new Set(habit.completedDates);
   const today = todayStr();
+  if (isWeeklyGoalHabit(habit)) {
+    // "3 a week" is judged against 3 a week, not against every day.
+    const since = habit.createdAt.slice(0, 10);
+    const span = Math.min(days, Math.max(1, daysBetween(since, today) + 1));
+    const from = shiftDayKey(today, -(span - 1));
+    const count = habit.completedDates.filter(d => d >= from && d <= today).length;
+    return Math.min(100, Math.round((count / ((habit.weeklyGoal as number) * span / 7)) * 100));
+  }
   let scheduled = 0;
   let completed = 0;
   const d = new Date(today + 'T12:00:00');
@@ -252,7 +312,9 @@ export function thisWeekCount(completedDates: string[]): number {
   const now = new Date();
   const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-  const start = monday.toISOString().slice(0, 10);
+  // Local date, not toISOString: in UTC+5:30 local Monday midnight is still Sunday in UTC, so
+  // Sunday's check-in was counted toward the new week.
+  const start = localDayKey(monday);
   return completedDates.filter(d => d >= start).length;
 }
 
@@ -289,4 +351,34 @@ function normalizeDate(date?: string): string {
   const parsed = new Date(trimmed);
   if (Number.isNaN(parsed.getTime())) return todayStr();
   return parsed.toISOString().slice(0, 10);
+}
+
+/**
+ * The habit with `date` marked done (or not), for ticking off a day that was missed or
+ * taking back a mistaken tick. Quantity habits are set to their target or to zero.
+ */
+export function withCompletion(habit: Habit, date: string, completed: boolean, now: Date = new Date()): Habit {
+  const dates = new Set(habit.completedDates);
+  if (completed) dates.add(date); else dates.delete(date);
+  const log = (habit.log ?? []).filter(entry => entry.date !== date);
+  if (completed) {
+    const at = date === localDayKey(now) ? now.toISOString() : new Date(`${date}T12:00:00`).toISOString();
+    log.push({ date, at });
+  }
+  return {
+    ...habit,
+    completedDates: [...dates].sort(),
+    log,
+    dayCounts: habit.dailyTarget ? { ...(habit.dayCounts ?? {}), [date]: completed ? habit.dailyTarget : 0 } : habit.dayCounts,
+  };
+}
+
+/**
+ * Weekdays (0 Sun to 6 Sat) a reminder should fire on, or null for every day. A habit set for
+ * Mon/Wed/Fri used to nag every day, rest days included.
+ */
+export function reminderWeekdays(habit: Pick<Habit, 'scheduledDays'>): number[] | null {
+  const days = habit.scheduledDays;
+  if (!days || days.length === 0 || days.length === 7) return null;
+  return [...days].sort();
 }

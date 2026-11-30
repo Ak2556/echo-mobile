@@ -21,7 +21,7 @@ export function ConfirmSheet({ visible, title, message, confirmLabel, destructiv
       title={ttx(title)}
       subtitle={message ? ttx(message) : undefined}
       subtitleLines={8}
-      actions={[{ key: 'confirm', label: ttx(confirmLabel), destructive, onPress: onConfirm }]}
+      actions={[{ key: 'confirm', label: ttx(confirmLabel), destructive, immediate: true, onPress: onConfirm }]}
     />
   );
 }

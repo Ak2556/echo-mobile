@@ -7,7 +7,7 @@ import { useTheme } from '../../lib/ui/theme';
 import { AnimatedPressable } from '../ui/AnimatedPressable';
 import {
   Habit, bestHabitStreak, completionRate, formatCheckInTime,
-  getHabitStreak, isScheduledOn, todayStr,
+  getHabitStreak, isScheduledOn, isWeeklyGoalHabit, todayStr,
 } from '../../lib/mini-apps/habits';
 import { ttx } from '../../lib/i18n/i18n';
 import { HabitMarkerIcon } from './HabitMarkerIcon';
@@ -48,8 +48,8 @@ export function HabitDetail({ habit, onEdit, onToggleArchive, onDelete, onDayPre
   const atCurrentMonth = view.year === now.getFullYear() && view.month === now.getMonth();
 
   const stats = [
-    { label: 'STREAK', value: `${getHabitStreak(habit)}d` },
-    { label: 'BEST', value: `${bestHabitStreak(habit)}d` },
+    { label: 'STREAK', value: `${getHabitStreak(habit)}${isWeeklyGoalHabit(habit) ? 'w' : 'd'}` },
+    { label: 'BEST', value: `${bestHabitStreak(habit)}${isWeeklyGoalHabit(habit) ? 'w' : 'd'}` },
     { label: '30 DAYS', value: `${completionRate(habit, 30)}%` },
     { label: 'TOTAL', value: String(habit.completedDates.length) },
   ];
@@ -145,7 +145,7 @@ export function HabitDetail({ habit, onEdit, onToggleArchive, onDelete, onDayPre
                 return (
                   <Pressable
                     key={date}
-                    onPress={isDone ? () => onDayPress(date) : undefined}
+                    onPress={!future ? () => onDayPress(date) : undefined}
                     style={{ width: `${100 / 7}%`, aspectRatio: 1.15, alignItems: 'center', justifyContent: 'center' }}
                   >
                     <View style={{

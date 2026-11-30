@@ -127,7 +127,7 @@ function sortNotes(notes: Note[]): Note[] {
       new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
 }
 
-function titleFromBody(body?: string): string {
+export function titleFromBody(body?: string): string {
   const firstLine = body?.trim().split(/\r?\n/)[0]?.trim() ?? '';
   if (!firstLine) return '';
   return firstLine.length > 48 ? `${firstLine.slice(0, 45)}...` : firstLine;
@@ -150,4 +150,56 @@ function findNote(notes: Note[], input: { id?: string; matchTitle?: string; titl
   return notes.find(note => note.title.toLowerCase() === query)
     ?? notes.find(note => note.title.toLowerCase().includes(query))
     ?? notes.find(note => note.body.toLowerCase().includes(query));
+}
+
+const CHECK_LINE = /^(\s*[-*]\s+\[)([ xX])(\]\s+.*)$/;
+
+/** Ticks or unticks the checkbox on line `index` (0-based, as split on newlines). A line that is not a checkbox is left alone. */
+export function toggleChecklistLine(body: string, index: number): string {
+  const lines = body.split(/\r?\n/);
+  const m = CHECK_LINE.exec(lines[index] ?? '');
+  if (!m) return body;
+  lines[index] = `${m[1]}${m[2] === ' ' ? 'x' : ' '}${m[3]}`;
+  return lines.join('\n');
+}
+
+export interface PreviewLine {
+  text: string;
+  /** Present for a checkbox line: which line it is, and whether it is ticked. */
+  check?: { index: number; done: boolean };
+}
+
+/** The first few non-empty lines of a note for its card, with checkbox lines marked so they can be tapped. */
+export function previewLines(body: string, max = 5): { lines: PreviewLine[]; more: number } {
+  const lines: PreviewLine[] = [];
+  let more = 0;
+  body.split(/\r?\n/).forEach((raw, index) => {
+    if (!raw.trim()) return;
+    const check = /^\s*[-*]\s+\[([ xX])\]\s+(.*)$/.exec(raw);
+    const line: PreviewLine = check
+      ? { text: check[2], check: { index, done: check[1].toLowerCase() === 'x' } }
+      : { text: raw.replace(/^\s*#{1,6}\s+/, '').replace(/^\s*[-*]\s+/, '• ').trim() };
+    if (lines.length < max) lines.push(line); else more++;
+  });
+  return { lines, more };
+}
+
+/**
+ * Return on a list line starts the next item (Keep and Apple Notes do): "- [ ] milk" + Enter
+ * gives "- [ ] ", and Enter on an empty item ends the list. Only when typing at the end of the
+ * text, where the cursor lands in the right place after the edit; anywhere else the text is
+ * returned unchanged.
+ */
+export function continueList(prev: string, next: string): string {
+  if (next.length !== prev.length + 1) return next;
+  let i = 0;
+  while (i < prev.length && prev[i] === next[i]) i++;
+  if (next[i] !== '\n' || i + 1 !== next.length) return next;
+  const lineStart = next.lastIndexOf('\n', i - 1) + 1;
+  const line = next.slice(lineStart, i);
+  const m = /^(\s*)([-*] \[[ xX]\] |[-*] |(\d+)\. )(.*)$/.exec(line);
+  if (!m) return next;
+  if (!m[4].trim()) return next.slice(0, lineStart);
+  const marker = m[3] ? `${Number(m[3]) + 1}. ` : m[2].includes('[') ? `${m[2].trim().slice(0, 1)} [ ] ` : m[2];
+  return `${next}${m[1]}${marker}`;
 }

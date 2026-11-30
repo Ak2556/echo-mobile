@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
 import { GlassPanel } from '../ui/GlassPanel';
 import { BottomSheet } from './BottomSheet';
 import { SHADOW } from '../../lib/ui/fixedColors';
@@ -7,12 +7,25 @@ import { useTheme } from '../../lib/ui/theme';
 import { tap } from '../../lib/ui/haptics';
 import { ttx } from '../../lib/i18n/i18n';
 
+/**
+ * iOS cannot present a modal while another is still dismissing, and drops the second one without
+ * a word. An action that opens another sheet (Delete note -> "Delete note?") ran in the same tick
+ * as the close, so the confirmation never appeared and Delete did nothing. The action now runs
+ * once the sheet has gone. Android has no such limit.
+ */
+export const ACTION_AFTER_CLOSE_MS = Platform.OS === 'ios' ? 350 : 0;
+
 export interface ActionItem {
   key: string;
   label: string;
   icon?: React.ReactNode;
   destructive?: boolean;
   disabled?: boolean;
+  /**
+   * Run the action before the sheet closes instead of after. For an answer to a question (the
+   * confirm sheet), where closing the sheet would count as "no" if it ran first.
+   */
+  immediate?: boolean;
   onPress: () => void;
 }
 
@@ -111,8 +124,13 @@ export function ActionSheet({ visible, onClose, title, subtitle, actions, subtit
                 disabled={a.disabled}
                 onPress={() => {
                   tap('light');
-                  a.onPress();
-                  onClose();
+                  if (a.immediate) {
+                    a.onPress();
+                    onClose();
+                  } else {
+                    onClose();
+                    setTimeout(a.onPress, ACTION_AFTER_CLOSE_MS);
+                  }
                 }}
                 style={{
                   flex: 1,

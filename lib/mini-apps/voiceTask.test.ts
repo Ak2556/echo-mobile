@@ -101,3 +101,13 @@ describe('parseVoiceTask: no time', () => {
     expect(parseVoiceTask('tomorrow', now).title).toBe('tomorrow');
   });
 });
+
+describe('parseVoiceTask: day-part words', () => {
+  it('keeps "morning" in the title when no time was given', () => {
+    expect(parseVoiceTask('Morning pages', now).title).toBe('Morning pages');
+  });
+  it('still uses "evening" to read a bare hour as pm', () => {
+    const t = parseVoiceTask('call Ma at 7 in the evening', now);
+    expect(t.alarmTime).toEqual({ hour: 19, minute: 0 });
+  });
+});

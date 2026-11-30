@@ -1,11 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { pullMiniAppIfNewer, pushMiniApp } from './miniAppSync';
 import { pushTasksStructured } from './tasksRemote';
-import { localDayKey } from '../core/localDate';
+import { localDayKey, shiftDayKey } from '../core/localDate';
 
 export const TASKS_KEY = 'mini:tasks';
 
 export type TaskPriority = 'low' | 'normal' | 'high' | 'urgent';
+
+export type TaskRepeat = 'daily' | 'weekdays' | 'weekly' | 'monthly';
+export const TASK_REPEATS: TaskRepeat[] = ['daily', 'weekdays', 'weekly', 'monthly'];
+
+/** Minutes before the due time that the reminder fires. 0 = at the due time. */
+export const REMIND_BEFORE_OPTIONS = [0, 10, 30, 60, 1440] as const;
 
 export interface SubTask {
   id: string;
@@ -26,6 +32,10 @@ export interface TaskItem {
   alarmTime?: { hour: number; minute: number } | null;
   done: boolean;
   priority: TaskPriority;
+  /** Completing a repeating task creates the next one. */
+  repeat?: TaskRepeat;
+  /** Minutes before the due time to remind. Absent or 0 = at the due time. */
+  remindBefore?: number;
   subtasks?: SubTask[];
   tags?: string[];
   createdAt: string;
@@ -43,6 +53,13 @@ export function taskDueAt(task: Pick<TaskItem, 'due' | 'time' | 'alarmTime'>): D
   const iso = task.time ? `${task.due}T${task.time}:00` : `${task.due}T09:00:00`;
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** When the reminder should fire: the due time minus the lead time. */
+export function taskReminderAt(task: Pick<TaskItem, 'due' | 'time' | 'alarmTime' | 'remindBefore'>): Date | null {
+  const due = taskDueAt(task);
+  if (!due) return null;
+  return new Date(due.getTime() - Math.max(0, task.remindBefore ?? 0) * 60_000);
 }
 
 export function todayTaskDate(): string {
@@ -81,6 +98,10 @@ function normalize(raw: unknown): TaskItem[] {
         title: typeof item.title === 'string' ? item.title : '',
         notes: typeof item.notes === 'string' ? item.notes : undefined,
         due: typeof item.due === 'string' ? item.due : undefined,
+        repeat: TASK_REPEATS.includes(item.repeat as TaskRepeat) ? item.repeat as TaskRepeat : undefined,
+        remindBefore: typeof item.remindBefore === 'number' && item.remindBefore > 0 ? item.remindBefore : undefined,
+        // Without this the bell vanished after a restart and a done task's reminder could not be cancelled.
+        reminderId: typeof item.reminderId === 'string' ? item.reminderId : undefined,
         time: typeof item.time === 'string' ? item.time : undefined,
         alarmTime: item.alarmTime && typeof item.alarmTime === 'object' && 'hour' in item.alarmTime ? item.alarmTime as { hour: number; minute: number } : undefined,
         done: item.done === true,
@@ -133,7 +154,74 @@ export function taskStats(tasks: TaskItem[]) {
     total: tasks.length,
     open: open.length,
     done: tasks.length - open.length,
-    dueToday: open.filter(task => task.due === today).length,
+    // Today's list includes what is overdue, so its count does too.
+    dueToday: open.filter(task => task.due && task.due <= today).length,
+    overdue: open.filter(task => task.due && task.due < today).length,
     high: open.filter(task => task.priority === 'high').length,
   };
+}
+
+export function isOverdue(task: Pick<TaskItem, 'due' | 'done'>, today: string = todayTaskDate()): boolean {
+  return !task.done && !!task.due && task.due < today;
+}
+
+/** The day after `due` on which a repeating task comes round again. */
+export function nextDue(due: string, repeat: TaskRepeat): string {
+  if (repeat === 'daily') return shiftDayKey(due, 1);
+  if (repeat === 'weekly') return shiftDayKey(due, 7);
+  if (repeat === 'weekdays') {
+    let next = shiftDayKey(due, 1);
+    for (let i = 0; i < 2; i++) {
+      const dow = new Date(`${next}T12:00:00`).getDay();
+      if (dow !== 0 && dow !== 6) break;
+      next = shiftDayKey(next, 1);
+    }
+    return next;
+  }
+  // monthly: same day next month, clamped (31 Jan -> 28 Feb).
+  const [y, m, d] = due.split('-').map(Number);
+  const target = new Date(y, m, 1, 12);
+  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  target.setDate(Math.min(d, lastDay));
+  return localDayKey(target);
+}
+
+/**
+ * The task that replaces a completed repeating one. It skips past days already gone, so a
+ * daily task left a week undone comes back today, not as a week of overdue copies.
+ */
+export function nextOccurrence(task: TaskItem, newId: string, now: Date = new Date()): TaskItem | null {
+  if (!task.repeat) return null;
+  const today = localDayKey(now);
+  let due = nextDue(task.due ?? today, task.repeat);
+  for (let i = 0; i < 400 && due < today; i++) due = nextDue(due, task.repeat);
+  const stamp = now.toISOString();
+  return {
+    ...task,
+    id: newId,
+    due,
+    done: false,
+    reminderId: undefined,
+    subtasks: task.subtasks?.map(st => ({ ...st, done: false })),
+    createdAt: stamp,
+    updatedAt: stamp,
+  };
+}
+
+export type TaskSort = 'date' | 'priority';
+
+/** Order for the open list: dated before undated and sooner first (overdue lands on top), ties by the other key. */
+export function sortOpenTasks(tasks: TaskItem[], mode: TaskSort): TaskItem[] {
+  const byDate = (a: TaskItem, b: TaskItem) => {
+    if (!a.due && !b.due) return 0;
+    if (!a.due) return 1;
+    if (!b.due) return -1;
+    return a.due.localeCompare(b.due)
+      || (taskDueAt(a)?.getTime() ?? 0) - (taskDueAt(b)?.getTime() ?? 0);
+  };
+  const byPriority = (a: TaskItem, b: TaskItem) => priorityWeight(b.priority) - priorityWeight(a.priority);
+  const cmp = mode === 'priority'
+    ? (a: TaskItem, b: TaskItem) => byPriority(a, b) || byDate(a, b)
+    : (a: TaskItem, b: TaskItem) => byDate(a, b) || byPriority(a, b);
+  return tasks.slice().sort((a, b) => cmp(a, b) || new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
 }
