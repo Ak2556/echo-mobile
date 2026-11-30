@@ -8,6 +8,7 @@ import { EdgeFeaturePanel } from '../../components/mini-apps/EdgeFeaturePanel';
 import { MiniCommandDeck } from '../../components/mini-apps/MiniKit';
 import { useTheme } from '../../lib/ui/theme';
 import { ttx } from '../../lib/i18n/i18n';
+import { formatJson } from '../../lib/mini-apps/jsonFormat';
 
 type ViewMode = 'formatted' | 'minified';
 
@@ -39,18 +40,21 @@ export default function JsonFormatterScreen() {
   const [viewMode, setViewMode] = useState<ViewMode>('formatted');
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
-  const [parsed, setParsed] = useState<object | null>(null);
+  // The text that parsed, not the parsed value: a value of 0, false, null or "" is valid JSON but falsy, and
+  // writing the value back changes big numbers.
+  const [validText, setValidText] = useState<string | null>(null);
+  const parsed = validText !== null;
 
   const process = (text: string) => {
-    setInput(text); setError(''); setParsed(null);
+    setInput(text); setError(''); setValidText(null);
     if (!text.trim()) return;
-    try { setParsed(JSON.parse(text)); } catch (e: any) { setError(e.message); }
+    try { JSON.parse(text); setValidText(text); } catch (e: any) { setError(e.message); }
   };
 
-  const output = parsed ? (viewMode === 'formatted' ? JSON.stringify(parsed, null, 2) : JSON.stringify(parsed)) : '';
+  const output = validText !== null ? (formatJson(validText, viewMode === 'formatted' ? 'pretty' : 'minified') ?? '') : '';
   const copy = () => { if (!output) return; Clipboard.setString(output); setCopied(true); setTimeout(() => setCopied(false), 2000); };
   const tokens = output ? colorize(output) : [];
-  const stats = parsed ? (() => { const s = JSON.stringify(parsed); const keys = (s.match(/"[^"]+"\s*:/g)||[]).length; const sz = new Blob([s]).size; return { keys, size: sz > 1024 ? `${(sz/1024).toFixed(1)}KB` : `${sz}B` }; })() : null;
+  const stats = validText !== null ? (() => { const s = formatJson(validText, 'minified') ?? ''; const keys = (s.match(/"[^"]+"\s*:/g)||[]).length; const sz = new Blob([s]).size; return { keys, size: sz > 1024 ? `${(sz/1024).toFixed(1)}KB` : `${sz}B` }; })() : null;
   const status = error ? 'Invalid' : parsed ? 'Valid' : 'Empty';
   const statusAccent = error ? colors.danger : parsed ? colors.success : accent;
 
@@ -93,7 +97,7 @@ export default function JsonFormatterScreen() {
         <View style={{ marginBottom: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
             <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption, fontWeight: '700', letterSpacing: 1 }}>{ttx("PASTE JSON")}</Text>
-            <Pressable onPress={() => { setInput(''); setError(''); setParsed(null); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Pressable onPress={() => { setInput(''); setError(''); setValidText(null); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <Trash color={colors.textMuted} size={ICON_SIZE.xs} weight="bold" />
               <Text style={{ color: colors.textMuted, fontSize: fontSizes.meta }}>{ttx("Clear")}</Text>
             </Pressable>
