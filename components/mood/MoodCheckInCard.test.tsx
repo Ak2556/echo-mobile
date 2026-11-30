@@ -2,6 +2,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render } from '@testing-library/react';
 import React from 'react';
 
+const appStateListeners: ((s: string) => void)[] = [];
+vi.mock('react-native', async (orig) => {
+  const rn = await orig<typeof import('react-native')>();
+  return {
+    ...rn,
+    AppState: {
+      ...rn.AppState,
+      addEventListener: (_t: string, cb: (s: string) => void) => { appStateListeners.push(cb); return { remove: () => {} }; },
+    },
+  };
+});
+
 vi.mock('../../lib/ui/theme', () => ({
   useTheme: () => ({
     colors: { text: '#111', textSecondary: '#555', textMuted: '#777', border: '#ddd', surface: '#fff' },
@@ -46,6 +58,7 @@ const FACES = ['Feeling rough', 'Feeling low', 'Feeling okay', 'Feeling good', '
 
 beforeEach(() => {
   mood.due = true; mood.answered = false;
+  appStateListeners.length = 0;
   state.moodToneSharing = false;
   confirmAnswer = true;
   for (const f of [mood.recordMood, mood.dismiss, mood.markAnswered, setMoodToneSharing, afterMoodRecorded, confirmAction]) f.mockClear();
@@ -121,5 +134,25 @@ describe('MoodCheckInCard', () => {
     await tap(getByLabelText, 'Feeling rough');
     const gentle = new Set(Array.from({ length: 200 }, (_, i) => checkInReply('gentle', () => i / 200)));
     expect([...gentle].some(r => container.textContent!.includes(r))).toBe(true);
+  });
+
+  it('asks again on a new day without being remounted', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-01T22:00:00'));
+      const { getByLabelText } = render(<MoodCheckInCard />);
+      await tap(getByLabelText, 'Feeling good');
+      expect(() => getByLabelText('Feeling good')).toThrow();
+
+      // Back to the foreground the same evening: the reply stays.
+      act(() => { appStateListeners.forEach(l => l('active')); });
+      expect(() => getByLabelText('Feeling good')).toThrow();
+
+      // Next morning the app is still alive: the faces come back.
+      vi.setSystemTime(new Date('2026-12-02T08:00:00'));
+      mood.due = true;
+      act(() => { appStateListeners.forEach(l => l('active')); });
+      expect(getByLabelText('Feeling good')).toBeTruthy();
+    } finally { vi.useRealTimers(); }
   });
 });

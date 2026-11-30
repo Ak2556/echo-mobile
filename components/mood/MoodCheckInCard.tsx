@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { AppState, Pressable, Text, View } from 'react-native';
 import { useTheme } from '../../lib/ui/theme';
 import { useResponsiveLayout } from '../../lib/ui/responsive';
 import { ttx } from '../../lib/i18n/i18n';
@@ -10,6 +10,7 @@ import {
   dismissCheckInToday, hasAnsweredSharing, isCheckInDue, markSharingAnswered, recordMood,
 } from '../../lib/retention/mood';
 import { type MoodLevel, checkInReply, levelToTone } from '../../lib/notifications/moodCopy';
+import { localDayKey } from '../../lib/retention/engagementModel';
 
 const FACES: { level: MoodLevel; face: string; label: string }[] = [
   { level: 1, face: '\u{1F61E}', label: 'Feeling rough' },
@@ -40,6 +41,21 @@ export function MoodCheckInCard() {
   const [reply, setReply] = useState<string | null>(null);
   // A second tap while the sharing question is open must not record twice.
   const busy = useRef(false);
+  // The day the reply was shown, so a Home tab kept alive overnight asks again.
+  const repliedOn = useRef<string | null>(null);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      const today = localDayKey(new Date());
+      if (repliedOn.current !== null && repliedOn.current !== today) {
+        repliedOn.current = null;
+        setReply(null);
+      }
+      if (repliedOn.current === null) setDue(isCheckInDue());
+    });
+    return () => sub.remove();
+  }, []);
 
   if (!due && reply === null) return null;
 
@@ -57,6 +73,7 @@ export function MoodCheckInCard() {
         markSharingAnswered();
       }
       recordMood(level);
+      repliedOn.current = localDayKey(new Date());
       setReply(checkInReply(levelToTone(level), Math.random));
       setDue(false);
       void afterMoodRecorded({

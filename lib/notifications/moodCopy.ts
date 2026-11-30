@@ -48,19 +48,19 @@ export function toneForReading(reading: MoodReading | null, now: Date): MoodTone
 export type SignalKind = 'generic' | 'daily' | 'streak' | 'habits';
 
 const GENTLE_GENERIC: Line[] = [
-  { title: 'Echo', body: 'No pressure today. Echo is here whenever you want a breather.' },
+  { title: 'Echo', body: 'No rush today. Echo is here whenever you drop by.' },
   { title: 'Echo', body: 'One small thing is plenty. Pick the easiest one.' },
   { title: 'Echo', body: 'Take your time. Nothing here is going anywhere.' },
-  { title: 'Echo', body: 'A glass of water and one tiny task. That counts as a day.' },
-  { title: 'Echo', body: 'Slow day? Slow is allowed. Peek in when you feel like it.' },
+  { title: 'Echo', body: 'Water, a stretch, one tiny task. A perfectly good day.' },
+  { title: 'Echo', body: 'No rush at all. Peek in whenever you feel like it.' },
   { title: 'Echo', body: 'Your people are around, no replies required. Just a quiet look.' },
-  { title: 'Echo', body: 'Small wins count double on days like this. Go find one.' },
-  { title: 'Echo', body: 'Echo is lowering the volume today. Come say hi at your own pace.' },
+  { title: 'Echo', body: 'One small win is worth a lot. Go find yours.' },
+  { title: 'Echo', body: 'Echo is keeping things quiet today. Come say hi at your own pace.' },
   { title: 'Echo', body: 'Nothing to catch up on. Just a soft nudge to stretch your shoulders.' },
-  { title: 'Echo', body: 'Be kind to yourself today. Echo will be kind to you too.' },
+  { title: 'Echo', body: 'Echo is on easy mode today. Drop by whenever.' },
   { title: 'Echo', body: 'Not asking for much. Open the app, look around, leave when you like.' },
-  { title: 'Echo', body: 'If today is a lot, do half. Half is still something.' },
-  { title: 'Echo', body: 'A tiny reminder that you are allowed to go easy on yourself.' },
+  { title: 'Echo', body: 'Do half of one thing. Half is still something.' },
+  { title: 'Echo', body: 'A tiny reminder that you can do things at your own pace.' },
   { title: 'Echo', body: 'Here when you want company. Quiet company is fine too.' },
 ];
 
@@ -73,28 +73,28 @@ const GENTLE_DAILY: Line[] = [
 ];
 
 const HYPE_GENERIC: Line[] = [
-  { title: 'Echo', body: 'Big energy deserves a stage. Post something, start something.' },
-  { title: 'Echo', body: 'Today feels like a good day to be a little bit unstoppable.' },
+  { title: 'Echo', body: 'Good ideas deserve a stage. Post something, start something.' },
+  { title: 'Echo', body: 'Today is a good day to be a little bit unstoppable.' },
   { title: 'Echo', body: 'Momentum is a thing. Ride it into something on your list.' },
   { title: 'Echo', body: 'Go tell somebody something great. Echo will hold your coat.' },
-  { title: 'Echo', body: 'You are on a roll. Do the thing you have been putting off.' },
-  { title: 'Echo', body: 'Spend that energy on something fun. Echo has plenty to offer.' },
-  { title: 'Echo', body: 'Good vibes are a limited-time offer. Use them on a tough task.' },
+  { title: 'Echo', body: 'Pick the thing you have been putting off. Today is its day.' },
+  { title: 'Echo', body: 'Spend today on something fun. Echo has plenty to offer.' },
+  { title: 'Echo', body: 'Momentum is a limited-time offer. Use it on a tough task.' },
   { title: 'Echo', body: 'Main character hours are open. What are you doing with them?' },
   { title: 'Echo', body: 'Pick one goal and sprint at it. We will cheer from the sidelines.' },
   { title: 'Echo', body: 'Today deserves a proper entrance. Open Echo and make it count.' },
-  { title: 'Echo', body: 'Strike while it is good. Tick off something ambitious.' },
+  { title: 'Echo', body: 'Strike while the day is young. Tick off something ambitious.' },
   { title: 'Echo', body: 'Share the good news with someone. Good news likes company.' },
-  { title: 'Echo', body: 'Fully charged? Spend it on your favorite tool in Echo.' },
+  { title: 'Echo', body: 'Pick your favorite tool in Echo and make today count.' },
   { title: 'Echo', body: 'Your future self would love a head start. Take one right now.' },
 ];
 
 const HYPE_DAILY: Line[] = [
   { title: 'Daily Question', body: 'Today’s question is begging for a bold take. Bring yours.' },
-  { title: 'Daily Question', body: 'You are in a mood to have opinions. Today’s question is ready.' },
+  { title: 'Daily Question', body: 'Opinions welcome. Today’s question is ready.' },
   { title: 'Daily Question', body: 'Hot take loaded? Today’s question is the perfect target.' },
   { title: 'Daily Question', body: 'Answer today’s question with full confidence. Accuracy is optional.' },
-  { title: 'Daily Question', body: 'Big energy meets a fresh question. Go on, let it rip.' },
+  { title: 'Daily Question', body: 'A fresh question just landed. Go on, let it rip.' },
 ];
 
 const HYPE_STREAK: Line[] = [
@@ -106,9 +106,9 @@ const HYPE_STREAK: Line[] = [
 ];
 
 const HYPE_HABITS: Line[] = [
-  { title: 'Habits', body: '{n} habits left today and you are in the mood. Knock them out.' },
-  { title: 'Habits', body: 'Only {n} to go. With this energy, that is a quick win.' },
-  { title: 'Habits', body: '{n} still open. Today feels like a clean sweep kind of day.' },
+  { title: 'Habits', body: '{n} habits left today. Knock them out while the day is young.' },
+  { title: 'Habits', body: 'Only {n} to go. That is a quick win.' },
+  { title: 'Habits', body: '{n} still open. A clean sweep is within reach.' },
   { title: 'Habits', body: 'Clear {n} habits now and enjoy the rest of the day guilt-free.' },
   { title: 'Habits', body: '{n} habits are lined up. Go finish them in style.' },
 ];

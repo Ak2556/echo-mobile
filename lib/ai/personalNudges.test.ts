@@ -7,16 +7,28 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-interface Req { content: { title: string; body: string }; trigger: { type: string; date?: Date } }
+interface Req { content: { title: string; body: string; data?: { kind?: string } }; trigger: { type: string; date?: Date } }
 const scheduled: Req[] = [];
+/** What the OS would still hold: schedule adds, cancel removes. */
+const pending = new Map<string, Req>();
+let nextId = 0;
 const upserts: Record<string, unknown>[] = [];
 let deletes = 0;
 
 vi.mock('expo-notifications', () => ({
   getPermissionsAsync: vi.fn(async () => ({ granted: true, status: 'granted' })),
   requestPermissionsAsync: vi.fn(async () => ({ granted: true })),
-  scheduleNotificationAsync: vi.fn(async (req: Req) => { scheduled.push(req); return `id${scheduled.length}`; }),
-  cancelScheduledNotificationAsync: vi.fn(async () => {}),
+  // A little latency, so two overlapping syncs genuinely interleave.
+  scheduleNotificationAsync: vi.fn(async (req: Req) => {
+    await new Promise(r => setTimeout(r, 2));
+    const id = `id${++nextId}`;
+    scheduled.push(req);
+    pending.set(id, req);
+    return id;
+  }),
+  cancelScheduledNotificationAsync: vi.fn(async (id: string) => { pending.delete(id); }),
+  getAllScheduledNotificationsAsync: vi.fn(async () =>
+    [...pending].map(([identifier, r]) => ({ identifier, content: r.content }))),
   SchedulableTriggerInputTypes: { DATE: 'date', DAILY: 'daily', TIME_INTERVAL: 'timeInterval' },
 }));
 
@@ -41,11 +53,13 @@ import {
 const KEYS = [
   'mood:latest', 'mood:dismissedDay', 'moodToneSharing', 'nudges:bag', 'nudges:engagementModel',
   'nudges:scheduledIds', 'nudges:scheduledSlots', 'nudges:lastReconciledAt', 'nudges:lastScheduledAt',
+  'nudges:lastSignals',
 ];
 
 beforeEach(() => {
   for (const k of KEYS) persistDelete(k);
   scheduled.length = 0;
+  pending.clear();
   upserts.length = 0;
   deletes = 0;
 });
@@ -85,6 +99,60 @@ describe('syncPersonalNudges', () => {
     const slots = persistGet<string[]>('nudges:scheduledSlots', []);
     expect(slots).toHaveLength(scheduled.length);
     expect(slots.every(s => !Number.isNaN(Date.parse(s)))).toBe(true);
+  });
+});
+
+describe('overlapping syncs', () => {
+  it('two at once leave one plan pending, not two', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5); // no skipped days, no jitter
+    try {
+      await Promise.all([
+        syncPersonalNudges(true),
+        (async () => { await new Promise(r => setTimeout(r, 8)); await syncPersonalNudges(true); })(),
+      ]);
+    } finally {
+      vi.restoreAllMocks();
+    }
+    expect(pending.size).toBeGreaterThanOrEqual(1);
+    expect(pending.size).toBeLessThanOrEqual(HORIZON_DAYS * DEFAULT_POLICY.maxPerDay);
+  });
+
+  it('cancels a leftover nudge the stored ids do not know about, such as an old repeating one', async () => {
+    pending.set('legacy', {
+      content: { title: 'Echo', body: 'old', data: { kind: 'personal_nudge' } },
+      trigger: { type: 'daily' },
+    });
+    pending.set('theirs', { content: { title: 'Task', body: 'unrelated', data: { kind: 'task_reminder' } }, trigger: { type: 'date' } });
+    await syncPersonalNudges(true);
+    expect(pending.has('legacy')).toBe(false);
+    expect(pending.has('theirs')).toBe(true);
+  });
+});
+
+describe('re-planning after a mood tap', () => {
+  const day = (iso: string) => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(iso)); };
+
+  it('keeps the live signal the chat tab found earlier today', async () => {
+    day('2026-12-01T06:00:00');
+    try {
+      await syncPersonalNudges(true, { streakAtRisk: { name: 'Reading', streak: 6 } });
+      recordMood(5);
+      scheduled.length = 0;
+      await afterMoodRecorded({ personalizedConsented: true, nudgesEnabled: true });
+      expect(scheduled.some(r => r.content.body.includes('Reading'))).toBe(true);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('does not reuse yesterday\'s signal', async () => {
+    day('2026-12-01T06:00:00');
+    try {
+      await syncPersonalNudges(true, { streakAtRisk: { name: 'Reading', streak: 6 } });
+      vi.setSystemTime(new Date('2026-12-02T06:00:00'));
+      recordMood(5);
+      scheduled.length = 0;
+      await afterMoodRecorded({ personalizedConsented: true, nudgesEnabled: true });
+      expect(scheduled.some(r => r.content.body.includes('Reading'))).toBe(false);
+    } finally { vi.useRealTimers(); }
   });
 });
 
