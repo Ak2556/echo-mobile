@@ -16,6 +16,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 // Occasion copy (birthday, Indian festivals) lives beside the routing table the
 // push path already shares. See lib/notifications/triggerCopy.ts.
 import { selectTrigger, copyForTrigger, istDateString } from '../../../lib/notifications/triggerCopy.ts';
+// Tone copy for people who shared a mood tone. Same shared plain-TS contract.
+import { toneBody, type MoodTone } from '../../../lib/notifications/moodCopy.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_ROLE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -81,6 +83,8 @@ interface ClaimedRow {
   user_id: string;
   top_surface: string | null;
   date_of_birth: string | null;
+  /** Coarse tone the user chose to share, already null once it is 36h old (claim_due_nudges). */
+  mood_tone: MoodTone | null;
 }
 
 /** At most this many users per run; the rest are due again next hour. */
@@ -152,6 +156,9 @@ Deno.serve(async (req: Request) => {
     // copyForTrigger returns null, so the existing path runs untouched.
     const trigger = selectTrigger({ dateOfBirth: row.date_of_birth, today: occasionToday, surface });
     const occasionBody = copyForTrigger(trigger, pick);
+    // After an occasion, a shared tone picks the voice. `playful` (and no tone)
+    // return null here and keep today's interest-matched copy below.
+    const toneCopy = row.mood_tone ? toneBody(row.mood_tone, Math.random) : null;
     return {
       user_id: row.user_id,
       type: 'personal_nudge',
@@ -160,7 +167,7 @@ Deno.serve(async (req: Request) => {
       // the tap still lands somewhere sensible.
       target_kind: trigger.kind === 'surface' ? surface : 'feed',
       preview: withFirstNudgeNotice(
-        occasionBody ?? (SURFACE_COPY[surface] ?? SURFACE_COPY.chat)(),
+        occasionBody ?? toneCopy ?? (SURFACE_COPY[surface] ?? SURFACE_COPY.chat)(),
         !toldBefore.has(row.user_id),
       ),
     };
