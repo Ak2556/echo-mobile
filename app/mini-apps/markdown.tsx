@@ -9,6 +9,7 @@ import { MiniCommandDeck } from '../../components/mini-apps/MiniKit';
 import { useTheme } from '../../lib/ui/theme';
 import { countWords } from '../../lib/mini-apps/wordCount';
 import { ttx } from '../../lib/i18n/i18n';
+import { inlineTokens, lineKind } from '../../lib/mini-apps/markdownLite';
 
 const SAMPLE = `# Hello, Markdown!
 
@@ -43,70 +44,85 @@ return hello;
 `;
 
 function applyInline(text: string, colors: any): React.ReactNode {
-  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|~~[^~]+~~)/g);
-  return parts.map((p, i) => {
-    if (p.startsWith('**') && p.endsWith('**')) return <Text key={i} style={{ fontWeight: '800', color: colors.text }}>{p.slice(2,-2)}</Text>;
-    if (p.startsWith('*') && p.endsWith('*')) return <Text key={i} style={{ fontStyle: 'italic', color: colors.text }}>{p.slice(1,-1)}</Text>;
-    if (p.startsWith('`') && p.endsWith('`')) return <Text key={i} style={{ fontFamily: 'monospace', backgroundColor: colors.inputBg, color: colors.accent, fontSize: 13 }}>{p.slice(1,-1)}</Text>;
-    if (p.startsWith('~~') && p.endsWith('~~')) return <Text key={i} style={{ textDecorationLine: 'line-through', color: colors.textMuted }}>{p.slice(2,-2)}</Text>;
-    return p;
+  return inlineTokens(text).map((t, i) => {
+    if (t.kind === 'bold') return <Text key={i} style={{ fontWeight: '800', color: colors.text }}>{t.text}</Text>;
+    if (t.kind === 'italic') return <Text key={i} style={{ fontStyle: 'italic', color: colors.text }}>{t.text}</Text>;
+    if (t.kind === 'code') return <Text key={i} style={{ fontFamily: 'monospace', backgroundColor: colors.inputBg, color: colors.accent, fontSize: 13 }}>{t.text}</Text>;
+    if (t.kind === 'strike') return <Text key={i} style={{ textDecorationLine: 'line-through', color: colors.textMuted }}>{t.text}</Text>;
+    // A link is shown as a link; it is not opened from a preview.
+    if (t.kind === 'link') return <Text key={i} style={{ color: colors.accent, textDecorationLine: 'underline' }}>{t.text}</Text>;
+    return t.text;
   });
 }
+
+const HEADING_SIZE = [28, 22, 18, 16, 15, 14];
 
 function renderMarkdown(md: string, colors: any, radius?: any) {
   const lines = md.split('\n');
   const elements: React.ReactNode[] = [];
   let inCode = false, codeLines: string[] = [], codeKey = 0;
 
+  const flushCode = () => {
+    elements.push(
+      <View key={`code-${codeKey}`} style={{ backgroundColor: colors.inputBg, borderRadius: radius?.md ?? 10, padding: 14, marginVertical: 6, borderWidth: 1, borderColor: colors.glassBorder }}>
+        <Text style={{ color: colors.text, fontFamily: 'monospace', fontSize: 13, lineHeight: 20 }}>{codeLines.join('\n')}</Text>
+      </View>
+    );
+    codeLines = []; codeKey++;
+  };
+
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (line.startsWith('```')) {
-      if (inCode) {
-        elements.push(
-          <View key={`code-${codeKey}`} style={{ backgroundColor: colors.inputBg, borderRadius: radius?.md ?? 10, padding: 14, marginVertical: 6, borderWidth: 1, borderColor: colors.glassBorder }}>
-            <Text style={{ color: colors.text, fontFamily: 'monospace', fontSize: 13, lineHeight: 20 }}>{codeLines.join('\n')}</Text>
-          </View>
-        );
-        codeLines = []; codeKey++; inCode = false;
-      } else { inCode = true; }
+      if (inCode) { flushCode(); inCode = false; } else { inCode = true; }
       continue;
     }
     if (inCode) { codeLines.push(line); continue; }
-    if (line.startsWith('# ')) {
-      elements.push(<Text key={i} style={{ color: colors.text, fontSize: 28, fontWeight: '800', marginTop: 12, marginBottom: 4, lineHeight: 34 }}>{line.slice(2)}</Text>);
-    } else if (line.startsWith('## ')) {
-      elements.push(<Text key={i} style={{ color: colors.text, fontSize: 22, fontWeight: '700', marginTop: 10, marginBottom: 3, lineHeight: 28 }}>{line.slice(3)}</Text>);
-    } else if (line.startsWith('### ')) {
-      elements.push(<Text key={i} style={{ color: colors.text, fontSize: 18, fontWeight: '700', marginTop: 8, marginBottom: 2 }}>{line.slice(4)}</Text>);
-    } else if (line.startsWith('> ')) {
+    const kind = lineKind(line);
+    if (kind.type === 'heading') {
+      const size = HEADING_SIZE[kind.level - 1];
+      elements.push(
+        <Text key={i} style={{ color: colors.text, fontSize: size, fontWeight: kind.level === 1 ? '800' : '700', marginTop: kind.level === 1 ? 12 : kind.level === 2 ? 10 : 8, marginBottom: 3, lineHeight: Math.round(size * 1.25) }}>
+          {applyInline(kind.text, colors)}
+        </Text>
+      );
+    } else if (kind.type === 'quote') {
       elements.push(
         <View key={i} style={{ borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: 12, marginVertical: 4 }}>
-          <Text style={{ color: colors.textSecondary, fontSize: 15, fontStyle: 'italic', lineHeight: 22 }}>{line.slice(2)}</Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 15, fontStyle: 'italic', lineHeight: 22 }}>{applyInline(kind.text, colors)}</Text>
         </View>
       );
-    } else if (line.startsWith('- ') || line.startsWith('* ')) {
+    } else if (kind.type === 'task') {
+      elements.push(
+        <View key={i} style={{ flexDirection: 'row', marginVertical: 2, paddingLeft: 4 }}>
+          <Text style={{ color: kind.done ? colors.accent : colors.textMuted, fontSize: 16, marginRight: 8, lineHeight: 22 }}>{kind.done ? '☑' : '☐'}</Text>
+          <Text style={{ color: kind.done ? colors.textMuted : colors.textSecondary, fontSize: 15, flex: 1, lineHeight: 22, textDecorationLine: kind.done ? 'line-through' : 'none' }}>{applyInline(kind.text, colors)}</Text>
+        </View>
+      );
+    } else if (kind.type === 'bullet') {
       elements.push(
         <View key={i} style={{ flexDirection: 'row', marginVertical: 2, paddingLeft: 4 }}>
           <Text style={{ color: colors.accent, fontSize: 16, marginRight: 8, lineHeight: 22 }}>•</Text>
-          <Text style={{ color: colors.textSecondary, fontSize: 15, flex: 1, lineHeight: 22 }}>{applyInline(line.slice(2), colors)}</Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 15, flex: 1, lineHeight: 22 }}>{applyInline(kind.text, colors)}</Text>
         </View>
       );
-    } else if (/^\d+\. /.test(line)) {
-      const num = line.match(/^(\d+)\. /)?.[1];
+    } else if (kind.type === 'number') {
       elements.push(
         <View key={i} style={{ flexDirection: 'row', marginVertical: 2, paddingLeft: 4 }}>
-          <Text style={{ color: colors.accent, fontSize: 15, marginRight: 8, fontWeight: '700', minWidth: 20, lineHeight: 22 }}>{num}.</Text>
-          <Text style={{ color: colors.textSecondary, fontSize: 15, flex: 1, lineHeight: 22 }}>{applyInline(line.replace(/^\d+\. /, ''), colors)}</Text>
+          <Text style={{ color: colors.accent, fontSize: 15, marginRight: 8, fontWeight: '700', minWidth: 20, lineHeight: 22 }}>{kind.num}.</Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 15, flex: 1, lineHeight: 22 }}>{applyInline(kind.text, colors)}</Text>
         </View>
       );
-    } else if (line === '---' || line === '***') {
+    } else if (kind.type === 'rule') {
       elements.push(<View key={i} style={{ height: 1, backgroundColor: colors.glassBorder, marginVertical: 12 }} />);
-    } else if (line === '') {
+    } else if (kind.type === 'blank') {
       elements.push(<View key={i} style={{ height: 6 }} />);
     } else {
-      elements.push(<Text key={i} style={{ color: colors.textSecondary, fontSize: 15, lineHeight: 23, marginVertical: 1 }}>{applyInline(line, colors)}</Text>);
+      elements.push(<Text key={i} style={{ color: colors.textSecondary, fontSize: 15, lineHeight: 23, marginVertical: 1 }}>{applyInline(kind.text, colors)}</Text>);
     }
   }
+  // A fence that was opened and never closed (the user is still typing it) used to drop its contents entirely.
+  if (inCode) flushCode();
   return elements;
 }
 
