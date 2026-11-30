@@ -25,7 +25,7 @@ const FACE_SIZE = 52;
 /**
  * A once-a-day, one-tap mood check-in on Home.
  *
- * The tap is stored on the phone and steers how Echo's notifications sound.
+ * The tap is stored on the phone and steers how EchoX's notifications sound.
  * Nothing else reads it. The first tap also asks, once, whether a coarse tone
  * (never the mood itself) may be shared so push notifications can match; either
  * answer still records the mood and still tailors this phone's own reminders.
@@ -65,7 +65,7 @@ export function MoodCheckInCard() {
     try {
       if (!hasAnsweredSharing()) {
         const share = await confirmAction({
-          title: ttx('Let Echo pick how its notifications sound?'),
+          title: ttx('Let EchoX pick how its notifications sound?'),
           message: ttx('Your mood stays on this phone. If you say yes, only a tone (gentle, playful or hype) is sent, and it expires in 36 hours. Cancel keeps everything on this phone.'),
           confirmLabel: ttx('Yes, share the tone'),
         });
@@ -110,7 +110,7 @@ export function MoodCheckInCard() {
               {ttx('How are you today?')}
             </Text>
             <Text style={[font.bodyMedium, { color: colors.textSecondary, fontSize: fontSizes.meta, marginTop: 2 }]}>
-              {ttx('One tap. It shapes how Echo talks to you.')}
+              {ttx('One tap. It shapes how EchoX talks to you.')}
             </Text>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 }}>
               {FACES.map(f => (

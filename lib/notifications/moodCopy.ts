@@ -48,20 +48,20 @@ export function toneForReading(reading: MoodReading | null, now: Date): MoodTone
 export type SignalKind = 'generic' | 'daily' | 'streak' | 'habits';
 
 const GENTLE_GENERIC: Line[] = [
-  { title: 'Echo', body: 'No rush today. Echo is here whenever you drop by.' },
-  { title: 'Echo', body: 'One small thing is plenty. Pick the easiest one.' },
-  { title: 'Echo', body: 'Take your time. Nothing here is going anywhere.' },
-  { title: 'Echo', body: 'Water, a stretch, one tiny task. A perfectly good day.' },
-  { title: 'Echo', body: 'No rush at all. Peek in whenever you feel like it.' },
-  { title: 'Echo', body: 'Your people are around, no replies required. Just a quiet look.' },
-  { title: 'Echo', body: 'One small win is worth a lot. Go find yours.' },
-  { title: 'Echo', body: 'Echo is keeping things quiet today. Come say hi at your own pace.' },
-  { title: 'Echo', body: 'Nothing to catch up on. Just a soft nudge to stretch your shoulders.' },
-  { title: 'Echo', body: 'Echo is on easy mode today. Drop by whenever.' },
-  { title: 'Echo', body: 'Not asking for much. Open the app, look around, leave when you like.' },
-  { title: 'Echo', body: 'Do half of one thing. Half is still something.' },
-  { title: 'Echo', body: 'A tiny reminder that you can do things at your own pace.' },
-  { title: 'Echo', body: 'Here when you want company. Quiet company is fine too.' },
+  { title: 'EchoX', body: 'No rush today. EchoX is here whenever you drop by.' },
+  { title: 'EchoX', body: 'One small thing is plenty. Pick the easiest one.' },
+  { title: 'EchoX', body: 'Take your time. Nothing here is going anywhere.' },
+  { title: 'EchoX', body: 'Water, a stretch, one tiny task. A perfectly good day.' },
+  { title: 'EchoX', body: 'No rush at all. Peek in whenever you feel like it.' },
+  { title: 'EchoX', body: 'Your people are around, no replies required. Just a quiet look.' },
+  { title: 'EchoX', body: 'One small win is worth a lot. Go find yours.' },
+  { title: 'EchoX', body: 'EchoX is keeping things quiet today. Come say hi at your own pace.' },
+  { title: 'EchoX', body: 'Nothing to catch up on. Just a soft nudge to stretch your shoulders.' },
+  { title: 'EchoX', body: 'EchoX is on easy mode today. Drop by whenever.' },
+  { title: 'EchoX', body: 'Not asking for much. Open the app, look around, leave when you like.' },
+  { title: 'EchoX', body: 'Do half of one thing. Half is still something.' },
+  { title: 'EchoX', body: 'A tiny reminder that you can do things at your own pace.' },
+  { title: 'EchoX', body: 'Here when you want company. Quiet company is fine too.' },
 ];
 
 const GENTLE_DAILY: Line[] = [
@@ -73,20 +73,20 @@ const GENTLE_DAILY: Line[] = [
 ];
 
 const HYPE_GENERIC: Line[] = [
-  { title: 'Echo', body: 'Good ideas deserve a stage. Post something, start something.' },
-  { title: 'Echo', body: 'Today is a good day to be a little bit unstoppable.' },
-  { title: 'Echo', body: 'Momentum is a thing. Ride it into something on your list.' },
-  { title: 'Echo', body: 'Go tell somebody something great. Echo will hold your coat.' },
-  { title: 'Echo', body: 'Pick the thing you have been putting off. Today is its day.' },
-  { title: 'Echo', body: 'Spend today on something fun. Echo has plenty to offer.' },
-  { title: 'Echo', body: 'Momentum is a limited-time offer. Use it on a tough task.' },
-  { title: 'Echo', body: 'Main character hours are open. What are you doing with them?' },
-  { title: 'Echo', body: 'Pick one goal and sprint at it. We will cheer from the sidelines.' },
-  { title: 'Echo', body: 'Today deserves a proper entrance. Open Echo and make it count.' },
-  { title: 'Echo', body: 'Strike while the day is young. Tick off something ambitious.' },
-  { title: 'Echo', body: 'Share the good news with someone. Good news likes company.' },
-  { title: 'Echo', body: 'Pick your favorite tool in Echo and make today count.' },
-  { title: 'Echo', body: 'Your future self would love a head start. Take one right now.' },
+  { title: 'EchoX', body: 'Good ideas deserve a stage. Post something, start something.' },
+  { title: 'EchoX', body: 'Today is a good day to be a little bit unstoppable.' },
+  { title: 'EchoX', body: 'Momentum is a thing. Ride it into something on your list.' },
+  { title: 'EchoX', body: 'Go tell somebody something great. EchoX will hold your coat.' },
+  { title: 'EchoX', body: 'Pick the thing you have been putting off. Today is its day.' },
+  { title: 'EchoX', body: 'Spend today on something fun. EchoX has plenty to offer.' },
+  { title: 'EchoX', body: 'Momentum is a limited-time offer. Use it on a tough task.' },
+  { title: 'EchoX', body: 'Main character hours are open. What are you doing with them?' },
+  { title: 'EchoX', body: 'Pick one goal and sprint at it. We will cheer from the sidelines.' },
+  { title: 'EchoX', body: 'Today deserves a proper entrance. Open EchoX and make it count.' },
+  { title: 'EchoX', body: 'Strike while the day is young. Tick off something ambitious.' },
+  { title: 'EchoX', body: 'Share the good news with someone. Good news likes company.' },
+  { title: 'EchoX', body: 'Pick your favorite tool in EchoX and make today count.' },
+  { title: 'EchoX', body: 'Your future self would love a head start. Take one right now.' },
 ];
 
 const HYPE_DAILY: Line[] = [
@@ -192,26 +192,26 @@ export function drawFromBag(
 const REPLIES: Record<MoodTone, string[]> = {
   gentle: [
     'Noted. Go easy on yourself today.',
-    'Thanks for telling Echo. Small steps are plenty.',
-    'Got it. Echo will keep things low-key.',
+    'Thanks for telling EchoX. Small steps are plenty.',
+    'Got it. EchoX will keep things low-key.',
     'Okay. No pressure from us today.',
     'Appreciated. Take the day at your own pace.',
     'Noted, quietly. Here if you need a distraction.',
   ],
   playful: [
-    'Noted. Echo will pretend it is not taking notes.',
+    'Noted. EchoX will pretend it is not taking notes.',
     'Right in the middle. Respectable, honestly.',
     'Got it. A perfectly fine day, then.',
-    'Logged. Echo will keep the jokes coming.',
-    'Okay then. Echo is on standby for anything fun.',
+    'Logged. EchoX will keep the jokes coming.',
+    'Okay then. EchoX is on standby for anything fun.',
     'Fair enough. Let us see what the day does.',
   ],
   hype: [
     'Love that. Let us put the energy to work.',
-    'Noted. Echo is matching your vibe.',
+    'Noted. EchoX is matching your vibe.',
     'Nice. Today might be a good one.',
     'That is the spirit. Go get something done.',
-    'Great. Echo will keep the good momentum going.',
+    'Great. EchoX will keep the good momentum going.',
     'Look at you. Carry that into your next task.',
   ],
 };
