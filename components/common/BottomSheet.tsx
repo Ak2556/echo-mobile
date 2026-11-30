@@ -1,5 +1,5 @@
 import React from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../lib/ui/theme';
@@ -31,6 +31,7 @@ const SCRIM = 'rgba(0,0,0,0.55)';
 export function BottomSheet({ visible, onClose, children, variant = 'docked', form = false }: BottomSheetProps) {
   const { colors, radius, reduceAnimations } = useTheme();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
 
   // No Modal portal while closed.
   if (!visible) return null;
@@ -46,7 +47,9 @@ export function BottomSheet({ visible, onClose, children, variant = 'docked', fo
         paddingHorizontal: 24,
         paddingTop: 12,
         paddingBottom: insets.bottom + 16,
-        maxHeight: '90%',
+        // In pixels: a percentage resolves against the slide-in wrapper, which has no height of
+        // its own, so it was ignored and a tall form ran past the bottom edge (button clipped).
+        maxHeight: Math.round(windowHeight * 0.9),
         shadowColor: SHADOW,
         shadowOffset: { width: 0, height: -10 },
         shadowOpacity: 0.1,
