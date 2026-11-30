@@ -19,6 +19,7 @@ import {
   zoneLabel,
 } from '../../lib/mini-apps/worldClock';
 import { ttx } from '../../lib/i18n/i18n';
+import { relativeOffsetLabel } from '../../lib/mini-apps/worldClockOffset';
 
 // `at` is passed in, not read here: with the React Compiler on, a component
 // that reads the clock itself is memoized on its props and never re-renders
@@ -26,7 +27,7 @@ import { ttx } from '../../lib/i18n/i18n';
 function getTimeInZone(timezone: string, at: number) {
   const now = new Date(at);
   try {
-    const time = now.toLocaleTimeString('en-US', { timeZone: timezone, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    const time = now.toLocaleTimeString('en-US', { timeZone: timezone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
     const date = now.toLocaleDateString('en-US', { timeZone: timezone, weekday: 'short', month: 'short', day: 'numeric' });
     const hour = Number(time.split(':')[0]);
     return { time, date, hour: Number.isFinite(hour) ? hour : 12 };
@@ -259,7 +260,7 @@ function CityCard({ city, now, weather, onRemove }: { city: WorldClockCity; now:
               <Text style={{ color: tone, fontSize: 10.2, ...font.bodyBold }}>{timeOfDay(clock.hour)}</Text>
             </View>
           </View>
-          <Text style={[font.body, { color: colors.textMuted, fontSize: fontSizes.meta, marginTop: 2 }]} numberOfLines={1}>{clock.date} · {zoneLabel(city, now)}</Text>
+          <Text style={[font.body, { color: colors.textMuted, fontSize: fontSizes.meta, marginTop: 2 }]} numberOfLines={1}>{clock.date} · {ttx(relativeOffsetLabel(city.timezone, now))} · {zoneLabel(city, now)}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 7 }}>
             <WeatherInline snapshot={weather} />
           </View>
