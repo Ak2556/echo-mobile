@@ -29,6 +29,7 @@ import { defaultCurrency, getCurrencySymbol } from '../../lib/mini-apps/currency
 import { loadExpensesDoc } from '../../lib/mini-apps/expenses';
 import { BackButton } from '../../components/ui/BackButton';
 import { confirmAction } from '../../lib/ui/confirm';
+import { ACTION_AFTER_CLOSE_MS } from '../../components/common/ActionSheet';
 import { parseAmount } from '../../lib/mini-apps/amount';
 
 // Money shows in the currency chosen in Expenses, which is where checked-off
@@ -260,6 +261,13 @@ export default function ShoppingListScreen() {
   };
 
   const removeList = (list: ShoppingListInfo) => {
+    // The list sheet is a modal, and iOS drops a second modal presented over one that is still on screen: close
+    // it, then ask. (Tapping the bin used to do nothing at all.)
+    setShowListSelector(false);
+    setTimeout(() => askDeleteList(list), ACTION_AFTER_CLOSE_MS);
+  };
+
+  const askDeleteList = (list: ShoppingListInfo) => {
     void confirmAction({
       title: ttx('Delete list?'),
       message: ttx('Its items go with it. This cannot be undone.'),
