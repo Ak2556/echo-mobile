@@ -27,6 +27,7 @@ import {
   budgetStatus, categoryTotals, entryDateIso, entryDayKey, upsertTx,
 } from '../../lib/mini-apps/expenses';
 import { localDayKey, shiftDayKey } from '../../lib/core/localDate';
+import { parseAmount } from '../../lib/mini-apps/amount';
 import { MoneyCategoryIcon } from '../../components/mini-apps/MoneyCategoryIcon';
 import { confirmAction } from '../../lib/ui/confirm';
 
@@ -91,7 +92,7 @@ function AddModal({ profile, currency, parties, initial, onAdd, onClose }: { pro
   const accentColor = (type === 'expense' || type === 'purchase' || type === 'payment') ? colors.danger : colors.success;
 
   const submit = () => {
-    const num = parseFloat(amount.replace(/,/g, ''));
+    const num = parseAmount(amount);
     if (!num || num <= 0) { setError(tt('Enter a valid amount')); return; }
     if (!category && !isKhata) { setError(tt('Pick a category')); return; }
     
@@ -112,7 +113,7 @@ function AddModal({ profile, currency, parties, initial, onAdd, onClose }: { pro
       date: initial && entryDayKey(initial.date) === day ? initial.date : entryDateIso(day),
       partyId: finalPartyId || undefined,
       invoiceNo: invoiceNo.trim() || undefined,
-      taxAmount: parseFloat(taxAmount) || undefined
+      taxAmount: parseAmount(taxAmount) || undefined
     }, createdParty);
     onClose();
   };
@@ -311,7 +312,7 @@ function BudgetModal({ budget, currency, onSave, onClose }: { budget: number | n
   const insets = useSafeAreaInsets();
   const [value, setValue] = useState(budget ? String(budget) : '');
   const submit = () => {
-    const n = parseFloat(value.replace(/,/g, ''));
+    const n = parseAmount(value);
     onSave(Number.isFinite(n) && n > 0 ? n : null);
     onClose();
   };
@@ -486,7 +487,7 @@ export default function ExpensesApp() {
               newTx = {
                 id: Date.now().toString(),
                 type: data.type,
-                amount: parseFloat(data.amount) || 0,
+                amount: parseAmount(data.amount),
                 category: data.category || 'Other',
                 note: data.note || '',
                 date: new Date().toISOString(),
@@ -496,7 +497,7 @@ export default function ExpensesApp() {
           } catch (e) {
             // Fallback for older free-text voice inputs
             const numMatch = text.match(/\d[\d,.]*/);
-            const amount = numMatch ? parseFloat(numMatch[0].replace(/,/g, '')) : 0;
+            const amount = numMatch ? parseAmount(numMatch[0]) : 0;
             if (amount > 0) {
               const lower = text.toLowerCase();
               const isIncome = /\bincome|salary|freelance|gift\b|आय|वेतन|सैलरी|कमाई/.test(lower);

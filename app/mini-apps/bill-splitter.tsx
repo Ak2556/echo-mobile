@@ -11,6 +11,7 @@ import { useTheme } from '../../lib/ui/theme';
 import { showToast } from '../../components/ui/Toast';
 import { ttx } from '../../lib/i18n/i18n';
 import { defaultCurrency, getCurrencySymbol } from '../../lib/mini-apps/currency';
+import { parseAmount, splitAmounts } from '../../lib/mini-apps/amount';
 
 // Money shows in the device region's currency (INR fallback), not a hardcoded "$".
 const CUR = getCurrencySymbol(defaultCurrency());
@@ -44,9 +45,9 @@ export default function BillSplitterScreen() {
   const [mode, setMode] = useState<SplitMode>('even');
   const [people, setPeople] = useState<Person[]>(defaultPeople);
 
-  const billNum = parseFloat(bill) || 0;
-  const taxNum = parseFloat(tax) || 0;
-  const effectiveTip = customTip !== '' ? parseFloat(customTip) || 0 : tipPct;
+  const billNum = parseAmount(bill);
+  const taxNum = parseAmount(tax);
+  const effectiveTip = customTip !== '' ? parseAmount(customTip) : tipPct;
   const tipAmount = billNum * (effectiveTip / 100);
   const total = billNum + taxNum + tipAmount;
   const extras = taxNum + tipAmount;
@@ -66,14 +67,19 @@ export default function BillSplitterScreen() {
 
   // Per-person owed amounts
   const totalShares = people.reduce((s, p) => s + p.shares, 0) || 1;
-  const exactSum = people.reduce((s, p) => s + (parseFloat(p.exact) || 0), 0);
-  const owed = (p: Person): number => {
-    if (mode === 'even') return total / people.length;
-    if (mode === 'shares') return (p.shares / totalShares) * total;
-    const base = parseFloat(p.exact) || 0;
-    const scale = exactSum > 0 ? base / exactSum : 0;
-    return base + scale * extras;
-  };
+  const exactSum = people.reduce((s, p) => s + parseAmount(p.exact), 0);
+  // Whole cents that add up: 100 between three is 33.34 + 33.33 + 33.33. Each share used to be rounded alone,
+  // so three people paid 99.99 between them.
+  const amounts = (() => {
+    if (mode === 'even') return splitAmounts(total, people.map(() => 1));
+    if (mode === 'shares') return splitAmounts(total, people.map(p => p.shares));
+    const raw = people.map(p => {
+      const base = parseAmount(p.exact);
+      return base + (exactSum > 0 ? base / exactSum : 0) * extras;
+    });
+    return splitAmounts(raw.reduce((s, r) => s + r, 0), raw);
+  })();
+  const owed = (p: Person): number => amounts[people.indexOf(p)] ?? 0;
   const exactGap = billNum - exactSum;
 
   const shareSummary = () => {
