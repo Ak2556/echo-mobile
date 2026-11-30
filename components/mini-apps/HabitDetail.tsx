@@ -138,39 +138,43 @@ export function HabitDetail({ habit, onEdit, onToggleArchive, onDelete, onDayPre
                 <Text key={i} style={{ flex: 1, textAlign: 'center', color: colors.textMuted, fontSize: 10, fontWeight: '700' }}>{d}</Text>
               ))}
             </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-              {cells.map((date, i) => {
-                if (!date) return <View key={`x-${i}`} style={{ width: `${100 / 7}%`, aspectRatio: 1.15 }} />;
-                const isDone = done.has(date);
-                const scheduled = isScheduledOn(habit, date);
-                const future = date > today;
-                const isToday = date === today;
-                return (
-                  <Pressable
-                    key={date}
-                    onPress={!future ? () => onDayPress(date) : undefined}
-                    style={{ width: `${100 / 7}%`, aspectRatio: 1.15, alignItems: 'center', justifyContent: 'center' }}
-                  >
-                    <View style={{
-                      width: 32, height: 32, borderRadius: radius.md,
-                      alignItems: 'center', justifyContent: 'center',
-                      backgroundColor: isDone ? habit.color : 'transparent',
-                      borderWidth: isToday ? 1.5 : 0,
-                      borderColor: habit.color + '88',
-                      opacity: !scheduled || future ? 0.28 : 1,
-                    }}>
-                      <Text style={{
-                        color: isDone ? colors.bgPure : colors.textSecondary,
-                        fontSize: 12.5,
-                        fontWeight: isDone || isToday ? '700' : '400',
+            {/* One row per week, seven equal cells each. A wrapping row of 14.28%-wide cells wrapped after six on
+                iOS (the widths add up to 100.0000%), so every date sat under the wrong weekday and Saturday was empty. */}
+            {Array.from({ length: Math.ceil(cells.length / 7) }, (_, w) => cells.slice(w * 7, w * 7 + 7)).map((week, w) => (
+              <View key={`week-${w}`} style={{ flexDirection: 'row' }}>
+                {Array.from({ length: 7 }, (_, i) => week[i] ?? null).map((date, i) => {
+                  if (!date) return <View key={`x-${w}-${i}`} style={{ flex: 1, aspectRatio: 1.15 }} />;
+                  const isDone = done.has(date);
+                  const scheduled = isScheduledOn(habit, date);
+                  const future = date > today;
+                  const isToday = date === today;
+                  return (
+                    <Pressable
+                      key={date}
+                      onPress={!future ? () => onDayPress(date) : undefined}
+                      style={{ flex: 1, aspectRatio: 1.15, alignItems: 'center', justifyContent: 'center' }}
+                    >
+                      <View style={{
+                        width: 32, height: 32, borderRadius: radius.md,
+                        alignItems: 'center', justifyContent: 'center',
+                        backgroundColor: isDone ? habit.color : 'transparent',
+                        borderWidth: isToday ? 1.5 : 0,
+                        borderColor: habit.color + '88',
+                        opacity: !scheduled || future ? 0.28 : 1,
                       }}>
-                        {Number(date.slice(-2))}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
+                        <Text style={{
+                          color: isDone ? colors.bgPure : colors.textSecondary,
+                          fontSize: 12.5,
+                          fontWeight: isDone || isToday ? '700' : '400',
+                        }}>
+                          {Number(date.slice(-2))}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ))}
           </View>
 
           {/* Check-in log */}
