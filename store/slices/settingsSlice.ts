@@ -56,6 +56,8 @@ export interface SettingsSlice {
   onlineStatus: boolean; setOnlineStatus: (v: boolean) => void;
   /** DSA opt-in: behavioral profiling to personalize notification timing/content. Default off. */
   personalizedNotifications: boolean; setPersonalizedNotifications: (v: boolean) => void;
+  /** Share only a coarse mood tone (gentle/playful/hype, 36h) so push copy matches the day. Default off; asked on first check-in. */
+  moodToneSharing: boolean; setMoodToneSharing: (v: boolean) => void;
   dmPrivacy: 'everyone' | 'followers' | 'nobody';
   setDmPrivacy: (v: 'everyone' | 'followers' | 'nobody') => void;
   activityStatus: boolean; setActivityStatus: (v: boolean) => void;
@@ -219,6 +221,7 @@ export function createSettingsSlice(set: (partial: object) => void, _get: () => 
     allowDownloads: b('allowDownloads', true), setAllowDownloads: s(set, 'allowDownloads'),
     onlineStatus: b('onlineStatus', true), setOnlineStatus: s(set, 'onlineStatus'),
     personalizedNotifications: b('personalizedNotifications', true), setPersonalizedNotifications: s(set, 'personalizedNotifications'),
+    moodToneSharing: b('moodToneSharing', false), setMoodToneSharing: s(set, 'moodToneSharing'),
     dmPrivacy: persistGet<'everyone' | 'followers' | 'nobody'>('dmPrivacy', 'everyone'),
     setDmPrivacy: (v) => { persistSet('dmPrivacy', v); set({ dmPrivacy: v }); },
     activityStatus: b('activityStatus', true), setActivityStatus: s(set, 'activityStatus'),
