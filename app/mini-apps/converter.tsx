@@ -6,59 +6,8 @@ import { MiniAppShell } from '../../components/mini-apps/MiniAppShell';
 import { EdgeFeaturePanel } from '../../components/mini-apps/EdgeFeaturePanel';
 import { useTheme } from '../../lib/ui/theme';
 import { ttx } from '../../lib/i18n/i18n';
-
-interface Unit { label: string; toBase: number }
-interface Category { name: string; marker: string; units: Unit[] }
-
-const CATEGORIES: Category[] = [
-  { name: 'Length', marker: 'L', units: [
-    { label: 'Meter', toBase: 1 }, { label: 'Kilometer', toBase: 1000 }, { label: 'Mile', toBase: 1609.344 },
-    { label: 'Foot', toBase: 0.3048 }, { label: 'Inch', toBase: 0.0254 }, { label: 'Centimeter', toBase: 0.01 },
-    { label: 'Yard', toBase: 0.9144 }, { label: 'Millimeter', toBase: 0.001 },
-  ]},
-  { name: 'Weight', marker: 'W', units: [
-    { label: 'Kilogram', toBase: 1 }, { label: 'Gram', toBase: 0.001 }, { label: 'Pound', toBase: 0.453592 },
-    { label: 'Ounce', toBase: 0.0283495 }, { label: 'Ton', toBase: 1000 }, { label: 'Stone', toBase: 6.35029 },
-  ]},
-  { name: 'Temperature', marker: 'T', units: [
-    { label: '°Celsius', toBase: 1 }, { label: '°Fahrenheit', toBase: 1 }, { label: 'Kelvin', toBase: 1 },
-  ]},
-  { name: 'Volume', marker: 'V', units: [
-    { label: 'Liter', toBase: 1 }, { label: 'Milliliter', toBase: 0.001 }, { label: 'Gallon (US)', toBase: 3.78541 },
-    { label: 'Cup', toBase: 0.236588 }, { label: 'Fluid oz', toBase: 0.0295735 }, { label: 'Cubic m', toBase: 1000 },
-  ]},
-  { name: 'Speed', marker: 'S', units: [
-    { label: 'm/s', toBase: 1 }, { label: 'km/h', toBase: 0.277778 }, { label: 'mph', toBase: 0.44704 },
-    { label: 'knot', toBase: 0.514444 }, { label: 'ft/s', toBase: 0.3048 },
-  ]},
-  { name: 'Area', marker: 'A', units: [
-    { label: 'm²', toBase: 1 }, { label: 'km²', toBase: 1e6 }, { label: 'acre', toBase: 4046.86 },
-    { label: 'hectare', toBase: 10000 }, { label: 'ft²', toBase: 0.092903 },
-  ]},
-  { name: 'Time', marker: 'Ti', units: [
-    { label: 'Second', toBase: 1 }, { label: 'Minute', toBase: 60 }, { label: 'Hour', toBase: 3600 },
-    { label: 'Day', toBase: 86400 }, { label: 'Week', toBase: 604800 }, { label: 'Month (30d)', toBase: 2592000 },
-    { label: 'Year', toBase: 31536000 }, { label: 'Millisecond', toBase: 0.001 },
-  ]},
-  { name: 'Data', marker: 'D', units: [
-    { label: 'Megabyte', toBase: 1 }, { label: 'Kilobyte', toBase: 0.001 }, { label: 'Gigabyte', toBase: 1000 },
-    { label: 'Terabyte', toBase: 1e6 }, { label: 'Byte', toBase: 1e-6 }, { label: 'Mebibyte (MiB)', toBase: 1.048576 },
-    { label: 'Gibibyte (GiB)', toBase: 1073.741824 }, { label: 'Megabit', toBase: 0.125 },
-  ]},
-  { name: 'Energy', marker: 'E', units: [
-    { label: 'Joule', toBase: 1 }, { label: 'Kilojoule', toBase: 1000 }, { label: 'Calorie', toBase: 4.184 },
-    { label: 'kcal', toBase: 4184 }, { label: 'Watt-hour', toBase: 3600 }, { label: 'kWh', toBase: 3.6e6 },
-  ]},
-  { name: 'Pressure', marker: 'P', units: [
-    { label: 'Pascal', toBase: 1 }, { label: 'kPa', toBase: 1000 }, { label: 'Bar', toBase: 100000 },
-    { label: 'PSI', toBase: 6894.76 }, { label: 'Atmosphere', toBase: 101325 }, { label: 'mmHg', toBase: 133.322 },
-  ]},
-];
-
-function convertTemp(val: number, from: string, to: string): number {
-  const c = from === '°Fahrenheit' ? (val - 32) * 5 / 9 : from === 'Kelvin' ? val - 273.15 : val;
-  return to === '°Celsius' ? c : to === '°Fahrenheit' ? c * 9 / 5 + 32 : c + 273.15;
-}
+import { CATEGORIES, convertValue } from '../../lib/mini-apps/converterUnits';
+import { parseAmount } from '../../lib/mini-apps/amount';
 
 export default function ConverterScreen() {
   const { colors, radius, font, fontSizes } = useTheme();
@@ -71,10 +20,8 @@ export default function ConverterScreen() {
   const accent = colors.accent;
 
   const convert = (): string => {
-    const v = parseFloat(input);
-    if (isNaN(v)) return '-';
-    if (cat.name === 'Temperature') return String(+convertTemp(v, cat.units[fromIdx].label, cat.units[toIdx].label).toFixed(6));
-    return String(+(v * cat.units[fromIdx].toBase / cat.units[toIdx].toBase).toFixed(8));
+    if (input.trim() === '') return '-';
+    return convertValue(cat, fromIdx, toIdx, parseAmount(input));
   };
 
   const swap = () => { setFromIdx(toIdx); setToIdx(fromIdx); };

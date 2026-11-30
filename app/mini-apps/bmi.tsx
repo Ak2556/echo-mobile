@@ -10,6 +10,7 @@ import { AnimatedPressable } from '../../components/ui/AnimatedPressable';
 import { useTheme } from '../../lib/ui/theme';
 import { showToast } from '../../components/ui/Toast';
 import { loadFitness, saveFitness } from '../../lib/mini-apps/fitness';
+import { parseAmount } from '../../lib/mini-apps/amount';
 import { ttx } from '../../lib/i18n/i18n';
 
 type Unit = 'metric' | 'imperial';
@@ -75,13 +76,13 @@ export default function BmiScreen() {
   const [applying, setApplying] = useState(false);
 
   const bodyMetrics = (): { kg: number; cm: number } | null => {
-    const w = parseFloat(weight);
+    const w = parseAmount(weight);
     const kg = unit === 'imperial' ? w * 0.453592 : w;
     let cm: number;
-    if (unit === 'metric') cm = parseFloat(height);
+    if (unit === 'metric') cm = parseAmount(height);
     else {
-      const ft = parseFloat(heightFt) || 0;
-      const inch = parseFloat(heightIn) || 0;
+      const ft = parseAmount(heightFt) || 0;
+      const inch = parseAmount(heightIn) || 0;
       cm = (ft * 12 + inch) * 2.54;
     }
     if (!kg || !cm || kg <= 0 || cm <= 0) return null;
@@ -91,7 +92,7 @@ export default function BmiScreen() {
   // Mifflin-St Jeor — the standard clinical estimate.
   const energy = (): { bmr: number; tdee: number; protein: number; fat: number; carbs: number } | null => {
     const m = bodyMetrics();
-    const a = parseFloat(age);
+    const a = parseAmount(age);
     if (!m || !a || a < 10 || a > 100) return null;
     const bmr = 10 * m.kg + 6.25 * m.cm - 5 * a + (sex === 'male' ? 5 : -161);
     const tdee = bmr * ACTIVITY_LEVELS[activityIdx].factor;
@@ -122,14 +123,14 @@ export default function BmiScreen() {
   };
 
   const calcBmi = (): number | null => {
-    const w = parseFloat(weight);
+    const w = parseAmount(weight);
     const wKg = unit === 'imperial' ? w * 0.453592 : w;
     let hM: number;
     if (unit === 'metric') {
-      hM = parseFloat(height) / 100;
+      hM = parseAmount(height) / 100;
     } else {
-      const ft = parseFloat(heightFt) || 0;
-      const inch = parseFloat(heightIn) || 0;
+      const ft = parseAmount(heightFt) || 0;
+      const inch = parseAmount(heightIn) || 0;
       hM = (ft * 12 + inch) * 0.0254;
     }
     if (!wKg || !hM || hM <= 0) return null;
@@ -145,8 +146,8 @@ export default function BmiScreen() {
 
   const getIdealRange = (): string => {
     let hM: number;
-    if (unit === 'metric') hM = parseFloat(height) / 100;
-    else { const ft = parseFloat(heightFt)||0, inch = parseFloat(heightIn)||0; hM = (ft*12+inch)*0.0254; }
+    if (unit === 'metric') hM = parseAmount(height) / 100;
+    else { const ft = parseAmount(heightFt)||0, inch = parseAmount(heightIn)||0; hM = (ft*12+inch)*0.0254; }
     if (!hM) return '-';
     const minKg = 18.5*hM*hM, maxKg = 24.9*hM*hM;
     return unit === 'metric' ? `${minKg.toFixed(1)}–${maxKg.toFixed(1)} kg` : `${(minKg/0.453592).toFixed(1)}–${(maxKg/0.453592).toFixed(1)} lbs`;
