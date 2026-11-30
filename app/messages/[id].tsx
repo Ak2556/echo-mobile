@@ -1346,7 +1346,7 @@ function StickerSheet({ visible, onSelect, onClose }: {
                 onPress={() => pick(item)}
                 accessibilityRole="button"
                 accessibilityLabel={`Send ${item}`}
-                style={({ pressed }) => ({ width: `${100 / 7}%`, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1, transform: [{ scale: pressed ? 0.82 : 1 }] })}
+                style={({ pressed }) => ({ width: "14.2%", aspectRatio: 1, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1, transform: [{ scale: pressed ? 0.82 : 1 }] })}
               >
                 <Text style={{ fontSize: 30 }}>{item}</Text>
               </Pressable>
