@@ -29,6 +29,7 @@ import { defaultCurrency, getCurrencySymbol } from '../../lib/mini-apps/currency
 import { loadExpensesDoc } from '../../lib/mini-apps/expenses';
 import { BackButton } from '../../components/ui/BackButton';
 import { confirmAction } from '../../lib/ui/confirm';
+import { parseAmount } from '../../lib/mini-apps/amount';
 
 // Money shows in the currency chosen in Expenses, which is where checked-off
 // items are logged; the device region's (INR fallback) until that loads.
@@ -133,7 +134,7 @@ export default function ShoppingListScreen() {
       return;
     }
     tap('medium');
-    const parsedPrice = parseFloat(price) || 0;
+    const parsedPrice = parseAmount(price);
     
     updateItems([{
       id: `${Date.now()}`,
