@@ -23,6 +23,7 @@ import {
 } from '../lib/mini-apps/marketplaceApi';
 import { ttx } from '../lib/i18n/i18n';
 import { ON_MEDIA } from '../lib/ui/fixedColors';
+import { parseAmount } from '../lib/mini-apps/amount';
 
 const MAX_PHOTOS = 6;
 
@@ -91,7 +92,7 @@ export default function CreateListingScreen() {
   const [tagsText, setTagsText] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const price = parseFloat(priceText.replace(/,/g, '')) || 0;
+  const price = parseAmount(priceText);
   const canSubmit = title.trim().length >= 3 && price >= 0 && !saving;
 
   /**
