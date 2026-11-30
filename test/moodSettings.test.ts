@@ -37,3 +37,10 @@ describe('privacy policy discloses the mood tone', () => {
     expect(policy).toMatch(/\| Mood tone \(if shared\) \| 36 hours/);
   });
 });
+
+describe('mood data does not follow the phone to the next account', () => {
+  it('is wiped with the rest of the local user data, and the live switch is reset', () => {
+    expect(src('lib/core/localDataReset.ts')).toMatch(/clearMoodData\(\)/);
+    expect(src('lib/auth/listener.ts')).toMatch(/app\.setMoodToneSharing\(false\)/);
+  });
+});

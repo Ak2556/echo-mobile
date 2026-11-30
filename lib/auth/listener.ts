@@ -302,6 +302,7 @@ export function AuthListenerProvider(): null {
         app.setAvatarUrl('');
         app.setHasSeenOnboarding(false);
         app.setHasCompletedProductOnboarding(false);
+        app.setMoodToneSharing(false);
         app.setOnboardingDraftCreated(false);
         app.resetSocialData();
         app.clearChatHistory();

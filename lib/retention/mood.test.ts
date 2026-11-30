@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { persistDelete } from '../../store/persist';
 import {
   checkInDue, toneUpload, getMood, recordMood, currentTone, isCheckInDue, dismissCheckInToday,
-  hasAnsweredSharing, markSharingAnswered,
+  hasAnsweredSharing, markSharingAnswered, clearMoodData, isToneSharingOn,
 } from './mood';
+import { persistSet } from '../../store/persist';
 
 const H = 60 * 60 * 1000;
 const local = (iso: string) => new Date(iso);
@@ -75,5 +76,18 @@ describe('stored mood', () => {
     expect(hasAnsweredSharing()).toBe(false);
     markSharingAnswered();
     expect(hasAnsweredSharing()).toBe(true);
+  });
+
+  it('forgets everything about the person on sign-out, including the sharing answer', () => {
+    const now = local('2026-12-01T09:00:00');
+    recordMood(2, now);
+    dismissCheckInToday(now);
+    markSharingAnswered();
+    persistSet('moodToneSharing', true);
+    clearMoodData();
+    expect(getMood()).toBeNull();
+    expect(hasAnsweredSharing()).toBe(false);
+    expect(isToneSharingOn()).toBe(false);
+    expect(isCheckInDue(now)).toBe(true);
   });
 });

@@ -5,7 +5,7 @@
  * phone is a coarse tone (see toneUpload), and only with explicit consent.
  */
 
-import { persistGet, persistSet } from '../../store/persist';
+import { persistDelete, persistGet, persistSet } from '../../store/persist';
 import { localDayKey } from './engagementModel';
 import {
   type MoodLevel, type MoodReading, type MoodTone, toneForReading,
@@ -85,4 +85,17 @@ export function hasAnsweredSharing(): boolean {
 
 export function markSharingAnswered(): void {
   persistSet(SHARING_ANSWERED_KEY, true);
+}
+
+/**
+ * Forget the signed-out person's mood and their answer about sharing. These live
+ * in device storage, so without this the next account on a shared phone would
+ * inherit both: a tone derived from someone else's tap, uploaded under their id,
+ * on consent they never gave.
+ */
+export function clearMoodData(): void {
+  persistDelete(LATEST_KEY);
+  persistDelete(DISMISSED_KEY);
+  persistDelete(SHARING_ANSWERED_KEY);
+  persistSet(SHARING_KEY, false);
 }

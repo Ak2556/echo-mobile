@@ -97,7 +97,10 @@ describe('pools', () => {
     }
   });
   it('obey the copy rules', () => {
-    const banned = /feeling (down|low|sad)|we noticed|your mood|depress|anxi|therap|mental health|diagnos|waiting for you/i;
+    // Lock-screen text other people can read must never state or imply how the
+    // person feels, so "days like this", "be kind to yourself", "on a roll" and
+    // "in the mood" are as banned as "feeling down".
+    const banned = /feeling (down|low|sad)|we noticed|your mood|depress|anxi|therap|mental health|diagnos|waiting for you|days like this|slow day|today is a lot|in (the|a) mood|breather|go easy|be kind to yourself|on a roll|big energy|fully charged|good vibes|with this energy|you are (feeling|on|in)/i;
     const bodies = new Set<string>();
     for (const { tone, kind, lines } of allPools) {
       for (const l of lines) {

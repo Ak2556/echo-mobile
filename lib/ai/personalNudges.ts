@@ -27,7 +27,7 @@ import { supabase } from '../supabase';
 import {
   type EngagementModel, type Surface, type NudgePolicy,
   emptyModel, recordOpen, recordNudgeOpened, plannedNudgeHours,
-  topActiveHours, topSurface, DEFAULT_POLICY, reconcileSlots,
+  topActiveHours, topSurface, DEFAULT_POLICY, reconcileSlots, localDayKey,
 } from '../retention/engagementModel';
 import { type NudgeSignals, type Draw, buildPlannedNudges } from './nudgeContent';
 import { getRecentTools } from '../mini-apps/miniAppRecents';
@@ -43,6 +43,8 @@ const IDS_KEY = 'nudges:scheduledIds';
 const SLOTS_KEY = 'nudges:scheduledSlots';
 /** Shuffle-bag state, so a line is not repeated until its pool has been used. */
 const BAG_KEY = 'nudges:bag';
+/** The live signals of the last plan, with the day they were found, for a re-plan the chat tab did not make. */
+const SIGNALS_KEY = 'nudges:lastSignals';
 /** When the fatigue model was last brought up to date. */
 const RECONCILED_KEY = 'nudges:lastReconciledAt';
 /** When nudges were last scheduled, so a stale plan can be refreshed. */
@@ -148,6 +150,31 @@ async function cancelExisting(): Promise<void> {
     await Promise.all(prev.map((id) => Notifications.cancelScheduledNotificationAsync(id).catch(() => {})));
     persistSet(IDS_KEY, []);
   } catch { /* ignore */ }
+  // The stored ids only know what a finished run recorded. Ask the OS too, so a
+  // nudge left behind by an interrupted run, or an old repeating one from before
+  // the one-shot schedule, cannot keep firing for good.
+  try {
+    const all = await Notifications.getAllScheduledNotificationsAsync();
+    await Promise.all(
+      all
+        .filter((n) => (n.content?.data as { kind?: string } | undefined)?.kind === 'personal_nudge')
+        .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier).catch(() => {})),
+    );
+  } catch { /* ignore */ }
+}
+
+function hasSignals(signals: NudgeSignals): boolean {
+  return Boolean(
+    signals.streakAtRisk || signals.dailyUnanswered || (signals.habitsRemaining ?? 0) > 0 ||
+    (signals.unreadDMs ?? 0) > 0 || (signals.newFollowers ?? 0) > 0 ||
+    signals.focusGoal || (signals.bestStreak && signals.bestStreak.streak >= 5),
+  );
+}
+
+/** Today's signals from the last plan that had any, or none if they are from another day. */
+function todaysSignals(now: Date): NudgeSignals {
+  const saved = persistGet<{ day?: string; signals?: NudgeSignals } | null>(SIGNALS_KEY, null);
+  return saved && saved.day === localDayKey(now) && saved.signals ? saved.signals : {};
 }
 
 /**
@@ -162,10 +189,28 @@ async function cancelExisting(): Promise<void> {
  * whose whole job is to ask at the right moment (2026-09-30 release audit).
  * Once the user grants it there, the next launch schedules the plan.
  */
-export async function syncPersonalNudges(
+/**
+ * Plans run one at a time. Cancelling reads the ids a finished run stored, so
+ * two overlapping runs (a mood tap during the chat tab's sync, say) each saw an
+ * empty list, cancelled nothing, and left both plans pending: double the nudges
+ * for up to three days.
+ */
+let syncChain: Promise<void> = Promise.resolve();
+
+export function syncPersonalNudges(
   enabled: boolean,
   signals: NudgeSignals = {},
   policy: NudgePolicy = DEFAULT_POLICY,
+): Promise<void> {
+  const run = syncChain.then(() => runSync(enabled, signals, policy));
+  syncChain = run.catch(() => {});
+  return run;
+}
+
+async function runSync(
+  enabled: boolean,
+  signals: NudgeSignals,
+  policy: NudgePolicy,
 ): Promise<void> {
   await cancelExisting();
   if (!enabled) return;
@@ -180,8 +225,10 @@ export async function syncPersonalNudges(
     const now = new Date();
     const tone = currentTone(now);
     const hasLiveSignal = Boolean(
-      signals.streakAtRisk || signals.dailyUnanswered || (signals.habitsRemaining ?? 0) > 0,
+      signals.streakAtRisk || signals.dailyUnanswered || (signals.habitsRemaining ?? 0) > 0 ||
+      (signals.focusGoal && signals.focusGoal.done > 0 && signals.focusGoal.done < signals.focusGoal.goal),
     );
+    if (hasSignals(signals)) persistSet(SIGNALS_KEY, { day: localDayKey(now), signals });
     const slots = planSlots({ hours, tone, policy, now, rand: Math.random, hasLiveSignal });
 
     // Mini-apps the user actually opens drive the throughout-the-day nudges.
@@ -246,15 +293,16 @@ export async function syncPersonalNudges(
 /**
  * A mood was just tapped: send the new tone to the server (if shared) and
  * re-plan the coming days now, since the tone changes both words and
- * frequency. Re-planning uses no live signals; the chat tab restores those the
- * next time it opens.
+ * frequency. Today's live signals are reused from the last plan that had any.
  */
 export async function afterMoodRecorded(opts: {
   personalizedConsented: boolean;
   nudgesEnabled: boolean;
 }): Promise<void> {
   await syncNotificationProfile(opts.personalizedConsented);
-  await syncPersonalNudges(opts.nudgesEnabled);
+  // Today's signals from the last plan, so the daily check-in does not quietly
+  // swap a streak-at-risk nudge for a generic one.
+  await syncPersonalNudges(opts.nudgesEnabled, todaysSignals(new Date()));
 }
 
 /**
