@@ -56,6 +56,7 @@ import { getTopPerspectiveSummary } from '../../lib/ai/perspectives';
 import { track } from '../../lib/core/analytics';
 import { useResponsiveLayout } from '../../lib/ui/responsive';
 import { AnimatedPressable } from '../../components/ui/AnimatedPressable';
+import { MoodCheckInCard } from '../../components/mood/MoodCheckInCard';
 import { useTutorialTarget } from '../../hooks/useTutorialTarget';
 import { useTutorialStore } from '../../store/tutorialStore';
 import { ttx, useI18n, type TranslationKey } from '../../lib/i18n/i18n';
@@ -665,6 +666,9 @@ export default function DiscoverScreen() {
           </View>
         </Pressable>
       )}
+      {/* One tap a day; it shapes how Echo's notifications sound. Hides itself
+          once answered or dismissed. */}
+      {!focusedHome && <MoodCheckInCard />}
       {!focusedHome && (
         <View onLayout={e => { railYRef.current = e.nativeEvent.layout.y; }}>
           <FeedScopeRail feedScope={feedScope} setFeedScope={setFeedScope} t={t} />
