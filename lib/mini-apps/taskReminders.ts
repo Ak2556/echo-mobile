@@ -4,7 +4,7 @@
 // of the expo-notifications import. Never throws — reminders are best-effort.
 
 import * as Notifications from 'expo-notifications';
-import { type TaskItem, taskDueAt } from './tasks';
+import { type TaskItem, taskReminderAt } from './tasks';
 
 // Witty titles carry the personality; the body stays the real task text so the
 // user still knows exactly what's due at a glance.
@@ -31,7 +31,7 @@ export async function scheduleTaskReminder(task: TaskItem): Promise<string | nul
   try {
     await cancelTaskReminder(task.reminderId);
 
-    const when = taskDueAt(task);
+    const when = taskReminderAt(task);
     if (!when || when.getTime() <= Date.now()) return null;
 
     const perm = await Notifications.getPermissionsAsync();

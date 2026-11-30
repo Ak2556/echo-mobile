@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ICON_SIZE } from '../../lib/ui/icons';
 import { View, Text, TextInput, Pressable, Keyboard, Modal, ScrollView, Platform } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Bell, CheckCircle, CircleDashed, Flag, Plus, Trash, Tag, NotePencil, X, WarningCircle } from 'phosphor-react-native';
+import { ArrowsClockwise, Bell, CheckCircle, CircleDashed, Flag, Plus, Trash, Tag, NotePencil, X, WarningCircle } from 'phosphor-react-native';
 import { MiniAppShell } from '../../components/mini-apps/MiniAppShell';
 import { HeaderAddButton } from '../../components/ui/HeaderAddButton';
 import { GlassPanel } from '../../components/ui/GlassPanel';
@@ -12,9 +12,10 @@ import { useTheme } from '../../lib/ui/theme';
 import { useI18n, ttx } from '../../lib/i18n/i18n';
 import { showToast } from '../../components/ui/Toast';
 import {
-  TaskItem, TaskPriority, SubTask, loadTasks, saveTasks, taskStats,
-  todayTaskDate, tomorrowTaskDate,
+  TaskItem, TaskPriority, TaskRepeat, TaskSort, SubTask, loadTasks, saveTasks, taskStats,
+  todayTaskDate, tomorrowTaskDate, TASK_REPEATS, REMIND_BEFORE_OPTIONS, nextOccurrence, sortOpenTasks,
 } from '../../lib/mini-apps/tasks';
+import { parseTaskInput } from '../../lib/mini-apps/taskInput';
 import { scheduleTaskReminder, cancelTaskReminder } from '../../lib/mini-apps/taskReminders';
 import { parseVoiceTask, type AlarmTime, type VoiceTask } from '../../lib/mini-apps/voiceTask';
 import { ActionSheet } from '../../components/common/ActionSheet';
@@ -23,7 +24,7 @@ import { tap } from '../../lib/ui/haptics';
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown, Layout } from 'react-native-reanimated';
 import { DateTimePicker } from '../../components/ui/DateTimePicker';
 
-type Filter = 'any' | 'today' | 'upcoming' | 'someday';
+type Filter = 'any' | 'today' | 'upcoming' | 'someday' | 'done';
 
 function formatTaskTime(hhmm: string): string {
   const [h, m] = hhmm.split(':').map(Number);
@@ -38,15 +39,47 @@ function formatAlarmTime(alarm: { hour: number; minute: number }): string {
   return `${h12}:${String(alarm.minute).padStart(2, '0')} ${ampm}`;
 }
 
+// Lowest to highest, so the row reads as a scale.
 const PRIORITIES: { id: TaskPriority; label: string; tone: 'textSecondary' | 'warning' | 'danger' | 'success' }[] = [
+  { id: 'low', label: 'Low', tone: 'success' },
   { id: 'normal', label: 'Normal', tone: 'textSecondary' },
   { id: 'high', label: 'High', tone: 'warning' },
   { id: 'urgent', label: 'Urgent', tone: 'danger' },
-  { id: 'low', label: 'Low', tone: 'success' },
 ];
 
-export default function TasksScreen() {
+const REPEAT_LABEL: Record<TaskRepeat, string> = { daily: 'Daily', weekdays: 'Weekdays', weekly: 'Weekly', monthly: 'Monthly' };
+
+function remindLabel(minutes: number): string {
+  if (minutes === 0) return 'At time';
+  if (minutes === 1440) return '1 day before';
+  if (minutes === 60) return '1 hour before';
+  return `${minutes} min before`;
+}
+
+function OptionChips<T extends string | number | undefined>({ options, value, onSelect }: {
+  options: { value: T; label: string }[];
+  value: T;
+  onSelect: (value: T) => void;
+}) {
   const { colors, radius, fontSizes } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {options.map(option => {
+        const on = option.value === value;
+        return (
+          <Pressable key={String(option.value)} onPress={() => { tap('selection'); onSelect(option.value); }} accessibilityRole="button" accessibilityState={{ selected: on }}>
+            <View style={{ borderRadius: radius.full, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: on ? colors.accent : colors.surfaceHover, borderWidth: on ? 0 : 1, borderColor: colors.border }}>
+              <Text style={{ color: on ? colors.bg : colors.textSecondary, fontSize: fontSizes.small, fontWeight: '800' }}>{option.label}</Text>
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export default function TasksScreen() {
+  const { colors, radius, fontSizes, animation } = useTheme();
   const { tt } = useI18n();
   const accent = colors.accent; 
   const [tasks, setTasks] = useState<TaskItem[]>([]);
@@ -55,6 +88,9 @@ export default function TasksScreen() {
   const [priority, setPriority] = useState<TaskPriority>('normal');
   const [due, setDue] = useState<string | undefined>(todayTaskDate());
   const [alarmTime, setAlarmTime] = useState<{ hour: number, minute: number } | null>(null);
+  const [repeat, setRepeat] = useState<TaskRepeat | undefined>(undefined);
+  const [remindBefore, setRemindBefore] = useState(0);
+  const [sort, setSort] = useState<TaskSort>('date');
   const [showAddPicker, setShowAddPicker] = useState(false);
   const [filter, setFilter] = useState<Filter>('today');
   const { vAction, vValue } = useLocalSearchParams<{ vAction?: string; vValue?: string }>();
@@ -99,20 +135,28 @@ export default function TasksScreen() {
   const todayDate = todayTaskDate();
   
   const visible = useMemo(() => {
+    // Done tasks have their own tab, newest first.
+    if (filter === 'done') {
+      return tasks.filter(task => task.done).sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+    }
     let filtered = tasks.filter(task => !task.done);
-    if (filter === 'today') filtered = filtered.filter(task => task.due === todayDate);
+    // Today is what is due today and what was due before and is still open.
+    if (filter === 'today') filtered = filtered.filter(task => task.due && task.due <= todayDate);
     else if (filter === 'upcoming') filtered = filtered.filter(task => task.due && task.due > todayDate);
     else if (filter === 'someday') filtered = filtered.filter(task => !task.due);
-    return filtered;
-  }, [filter, tasks, todayDate]);
+    return sortOpenTasks(filtered, sort);
+  }, [filter, tasks, todayDate, sort]);
+
+  const typed = useMemo(() => (title.trim() ? parseTaskInput(title) : null), [title]);
 
   const update = (next: TaskItem[]) => {
     setTasks(next);
     void saveTasks(next);
   };
 
+  const shortDate = (due: string) => new Date(`${due}T12:00:00`).toLocaleDateString([], { month: 'short', day: 'numeric' });
   const dayLabel = (due: string) =>
-    due === todayTaskDate() ? tt('Today') : due === tomorrowTaskDate() ? tt('Tomorrow') : due;
+    due === todayTaskDate() ? tt('Today') : due === tomorrowTaskDate() ? tt('Tomorrow') : shortDate(due);
 
   const commitVoiceReminder = async (spoken: VoiceTask, alarm: AlarmTime) => {
     setPendingVoice(null);
@@ -127,16 +171,25 @@ export default function TasksScreen() {
   };
 
   const add = async () => {
-    const clean = title.trim();
-    if (!clean) return;
+    const raw = title.trim();
+    if (!raw) return;
+    // "Call mom tomorrow at 5pm" carries its own day, time and repeat. A schedule picked
+    // by hand wins over what was typed.
+    const parsed = parseTaskInput(raw);
+    const clean = parsed.matched ? parsed.title : raw;
+    const pickedByHand = !!alarmTime;
+    const effectiveDue = parsed.matched && !pickedByHand && (parsed.hadDay || parsed.alarmTime || parsed.repeat) ? parsed.due : due;
+    const effectiveAlarm = pickedByHand ? alarmTime : parsed.matched ? parsed.alarmTime : null;
+    const effectiveRepeat = repeat ?? parsed.repeat;
     const now = new Date().toISOString();
-    const effectiveDue = due;
     const base: TaskItem = {
       id: `${Date.now()}`,
       title: clean,
       notes: notes.trim() || undefined,
       due: effectiveDue,
-      alarmTime: alarmTime || undefined,
+      alarmTime: effectiveAlarm || undefined,
+      repeat: effectiveRepeat,
+      remindBefore: effectiveAlarm && remindBefore > 0 ? remindBefore : undefined,
       done: false,
       priority,
       createdAt: now,
@@ -144,12 +197,14 @@ export default function TasksScreen() {
       subtasks: [],
       tags: [],
     };
-    const reminderId = alarmTime ? (await scheduleTaskReminder(base)) ?? undefined : undefined;
+    const reminderId = effectiveAlarm ? (await scheduleTaskReminder(base)) ?? undefined : undefined;
     update([{ ...base, reminderId }, ...tasks]);
     setTitle('');
     setNotes('');
     setDue(todayTaskDate());
     setAlarmTime(null);
+    setRepeat(undefined);
+    setRemindBefore(0);
     setShowAddPicker(false);
     setShowAddSheet(false);
     tap('success');
@@ -167,21 +222,55 @@ export default function TasksScreen() {
     });
   };
 
-  // Done tasks leave every tab and there is no completed view, so a mis-tap
-  // used to make a task unreachable. Both offer Undo instead.
+  // A task put back (Undo, or ticked off the Done tab) gets its reminder back too: completing
+  // it cancelled the notification.
+  const reopened = async (task: TaskItem): Promise<TaskItem> => {
+    const restored: TaskItem = { ...task, done: false, updatedAt: new Date().toISOString() };
+    const reminderId = restored.alarmTime || restored.time ? (await scheduleTaskReminder(restored)) ?? undefined : undefined;
+    return { ...restored, reminderId };
+  };
+
   const toggle = (task: TaskItem) => {
     tap('light');
-    const done = !task.done;
-    if (done) void cancelTaskReminder(task.reminderId);
-    update(tasks.map(item => item.id === task.id
-      ? { ...item, done, reminderId: done ? undefined : item.reminderId, updatedAt: new Date().toISOString() }
-      : item));
-    if (done) {
-      showToast(tt('Task done'), '✓', {
-        label: tt('Undo'),
-        onPress: () => updateLatest(prev => prev.map(item => item.id === task.id ? { ...item, done: false, updatedAt: new Date().toISOString() } : item)),
+    if (task.done) {
+      void reopened(task).then(back => updateLatest(prev => prev.map(item => item.id === task.id ? back : item)));
+      return;
+    }
+    void cancelTaskReminder(task.reminderId);
+    // Finishing a repeating task creates the next one.
+    const nextId = `${Date.now()}-next`;
+    const next = nextOccurrence(task, nextId);
+    const spawned: { reminderId?: string } = {};
+    const stamp = new Date().toISOString();
+    update([
+      ...(next ? [next] : []),
+      ...tasks.map(item => item.id === task.id ? { ...item, done: true, reminderId: undefined, updatedAt: stamp } : item),
+    ]);
+    if (next && next.alarmTime) {
+      void scheduleTaskReminder(next).then(id => {
+        if (!id) return;
+        spawned.reminderId = id;
+        updateLatest(prev => prev.map(item => item.id === nextId ? { ...item, reminderId: id } : item));
       });
     }
+    showToast(next ? `${tt('Task done')} · ${tt('next')} ${dayLabel(next.due ?? todayTaskDate())}` : tt('Task done'), '✓', {
+      label: tt('Undo'),
+      onPress: () => {
+        void cancelTaskReminder(spawned.reminderId);
+        void reopened(task).then(back => updateLatest(prev =>
+          prev.filter(item => item.id !== nextId).map(item => item.id === task.id ? back : item)));
+      },
+    });
+  };
+
+  const clearDone = () => {
+    const gone = tasks.filter(task => task.done);
+    if (!gone.length) return;
+    update(tasks.filter(task => !task.done));
+    showToast(tt('Cleared completed tasks'), '', {
+      label: tt('Undo'),
+      onPress: () => updateLatest(prev => [...prev, ...gone.filter(g => !prev.some(p => p.id === g.id))]),
+    });
   };
 
   const remove = (task: TaskItem) => {
@@ -214,7 +303,8 @@ export default function TasksScreen() {
       
       const updated = { ...detailTask, ...partial };
       
-      if (detailAlarm && (!detailTask.alarmTime || detailTask.alarmTime.hour !== detailAlarm.hour || detailTask.alarmTime.minute !== detailAlarm.minute || detailTask.due !== detailNotes)) {
+      if (detailAlarm && !detailTask.done) {
+         // Rescheduling cancels the old one first, so this is safe to do on every close.
          updated.reminderId = await scheduleTaskReminder(updated as TaskItem) ?? undefined;
          partial.reminderId = updated.reminderId;
       } else if (!detailAlarm && detailTask.alarmTime) {
@@ -274,11 +364,11 @@ export default function TasksScreen() {
         
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginBottom: 14, paddingHorizontal: 4 }}>
           {/* "Someday" (no date) and "Any Time" (everything) read as the same thing. */}
-          {(['any', 'today', 'upcoming', 'someday'] as Filter[]).map(item => (
+          {(['today', 'upcoming', 'any', 'someday', 'done'] as Filter[]).map(item => (
             <MiniChip
               key={item}
               accent={accent}
-              label={tt({ any: 'All', today: 'Today', upcoming: 'Upcoming', someday: 'No date' }[item])}
+              label={tt({ any: 'All', today: 'Today', upcoming: 'Upcoming', someday: 'No date', done: 'Done' }[item])}
               active={filter === item}
               onPress={() => {
                 tap('selection');
@@ -286,14 +376,29 @@ export default function TasksScreen() {
               }}
             />
           ))}
+          {filter !== 'done' && (
+            <MiniChip
+              accent={accent}
+              label={sort === 'date' ? tt('Sort: Date') : tt('Sort: Priority')}
+              active={false}
+              onPress={() => { tap('selection'); setSort(sort === 'date' ? 'priority' : 'date'); }}
+            />
+          )}
         </ScrollView>
+
+        {filter === 'done' && visible.length > 0 && (
+          <Pressable onPress={clearDone} style={{ alignSelf: 'flex-end', paddingHorizontal: 8, paddingVertical: 6, marginBottom: 8 }}>
+            <Text style={{ color: colors.textMuted, fontSize: fontSizes.small, fontWeight: '700' }}>{tt('Clear completed')}</Text>
+          </Pressable>
+        )}
 
         <View style={{ gap: 10 }}>
           {visible.map(task => {
-            const priorityMeta = PRIORITIES.find(item => item.id === task.priority) ?? PRIORITIES[0];
+            const priorityMeta = PRIORITIES.find(item => item.id === task.priority) ?? PRIORITIES[1];
+            const overdue = !task.done && !!task.due && task.due < todayDate;
             const pColor = colors[priorityMeta.tone];
             return (
-              <Animated.View key={task.id} entering={FadeIn} exiting={FadeOut} layout={Layout.springify()}>
+              <Animated.View key={task.id} entering={animation(FadeIn.duration(160))} exiting={animation(FadeOut.duration(120))} layout={animation(Layout.duration(180))}>
                 <GlassPanel variant="light" borderRadius={radius.xl} contentStyle={{ padding: 14 }}>
                   <Pressable onPress={() => openDetail(task)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                     <Pressable onPress={() => toggle(task)} hitSlop={8}>
@@ -305,11 +410,13 @@ export default function TasksScreen() {
                       </Text>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4, flexWrap: 'wrap' }}>
                         {task.reminderId && !task.done && <Bell color={accent} size={ICON_SIZE.xs} weight="fill" />}
+                        {task.repeat && <ArrowsClockwise color={colors.textMuted} size={ICON_SIZE.xs} weight="bold" />}
                         {task.priority === 'urgent' && <WarningCircle color={pColor} size={ICON_SIZE.xs} weight="bold" />}
-                        <Text style={{ color: task.priority === 'urgent' ? pColor : colors.textMuted, fontSize: fontSizes.meta, fontWeight: task.priority === 'urgent' ? '700' : '500' }}>
-                          {task.due ? new Date(`${task.due}T12:00:00`).toLocaleDateString([], { month: 'short', day: 'numeric' }) : tt('No due date')}
+                        <Text style={{ color: overdue ? colors.danger : task.priority === 'urgent' ? pColor : colors.textMuted, fontSize: fontSizes.meta, fontWeight: overdue || task.priority === 'urgent' ? '700' : '500' }}>
+                          {task.due ? `${overdue ? `${tt('Overdue')} · ` : ''}${dayLabel(task.due)}` : tt('No due date')}
                         </Text>
-                        {task.time && <Text style={{ color: colors.textMuted, fontSize: fontSizes.meta }}>· {formatTaskTime(task.time)}</Text>}
+                        {task.alarmTime && <Text style={{ color: colors.textMuted, fontSize: fontSizes.meta }}>· {formatAlarmTime(task.alarmTime)}</Text>}
+                        {!task.alarmTime && task.time && <Text style={{ color: colors.textMuted, fontSize: fontSizes.meta }}>· {formatTaskTime(task.time)}</Text>}
                         {task.subtasks && task.subtasks.length > 0 && (
                           <Text style={{ color: colors.textMuted, fontSize: fontSizes.meta }}>· {task.subtasks.filter(s => s.done).length}/{task.subtasks.length} steps</Text>
                         )}
@@ -337,8 +444,8 @@ export default function TasksScreen() {
             <MiniEmptyState
               accent={accent}
               icon={<CheckCircle color={colors.textMuted} size={40} weight="duotone" />}
-              title={tt('Nothing here')}
-              subtitle={tt('Add the next task that actually moves something forward.')}
+              title={filter === 'done' ? tt('Nothing completed yet') : filter === 'today' ? tt('Nothing due today') : tt('Nothing here')}
+              subtitle={filter === 'done' ? tt('Tasks you finish show up here.') : tt('Add the next task that actually moves something forward.')}
             />
           )}
         </View>
@@ -442,6 +549,26 @@ export default function TasksScreen() {
                         </View>
                       </View>
                     </View>
+                  </View>
+
+                  {/* Repeat + reminder lead time */}
+                  <View style={{ gap: 12 }}>
+                    <Text style={{ fontSize: fontSizes.body, fontWeight: '700', color: colors.text }}>{tt('Repeat')}</Text>
+                    <OptionChips
+                      options={[{ value: undefined as TaskRepeat | undefined, label: tt('Never') }, ...TASK_REPEATS.map(r => ({ value: r as TaskRepeat | undefined, label: tt(REPEAT_LABEL[r]) }))]}
+                      value={detailTask.repeat}
+                      onSelect={(r) => updateTask(detailTask.id, r && !detailTask.due ? { repeat: r, due: todayTaskDate() } : { repeat: r })}
+                    />
+                    {detailAlarm && (
+                      <>
+                        <Text style={{ fontSize: fontSizes.body, fontWeight: '700', color: colors.text, marginTop: 4 }}>{tt('Remind me')}</Text>
+                        <OptionChips
+                          options={REMIND_BEFORE_OPTIONS.map(m => ({ value: m as number, label: tt(remindLabel(m)) }))}
+                          value={detailTask.remindBefore ?? 0}
+                          onSelect={(m) => updateTask(detailTask.id, { remindBefore: m > 0 ? m : undefined })}
+                        />
+                      </>
+                    )}
                   </View>
 
                   {/* Subtasks */}
@@ -552,10 +679,20 @@ export default function TasksScreen() {
         onChangeText={setTitle}
         placeholder={tt('What needs to be done?')}
         placeholderTextColor={colors.textMuted}
-        style={{ color: colors.text, fontSize: 24, fontWeight: '800', marginBottom: 24 }}
+        style={{ color: colors.text, fontSize: 24, fontWeight: '800', marginBottom: typed?.matched && !alarmTime ? 8 : 24 }}
         returnKeyType="done"
+        autoFocus
         onSubmitEditing={() => { add(); setShowAddSheet(false); }}
       />
+      {/* What was understood from the typed words, before it is saved. */}
+      {typed?.matched && !alarmTime && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 20 }}>
+          <Bell color={accent} size={ICON_SIZE.xs} weight="fill" />
+          <Text style={{ color: accent, fontSize: fontSizes.small, fontWeight: '700' }}>
+            {[dayLabel(typed.due), typed.alarmTime ? formatAlarmTime(typed.alarmTime) : null, typed.repeat ? tt(REPEAT_LABEL[typed.repeat]) : null].filter(Boolean).join(' · ')}
+          </Text>
+        </View>
+      )}
       
       <Text style={{ color: colors.textSecondary, fontSize: fontSizes.small, fontWeight: '700', marginBottom: 12, textTransform: 'uppercase', letterSpacing: 0.5 }}>{tt('Priority')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
@@ -606,6 +743,24 @@ export default function TasksScreen() {
             }} 
           />
         </View>
+      )}
+
+      <Text style={{ color: colors.textSecondary, fontSize: fontSizes.small, fontWeight: '700', marginBottom: 12, textTransform: 'uppercase', letterSpacing: 0.5 }}>{tt('Repeat')}</Text>
+      <View style={{ marginBottom: 24 }}>
+        <OptionChips
+          options={[{ value: undefined as TaskRepeat | undefined, label: tt('Never') }, ...TASK_REPEATS.map(r => ({ value: r as TaskRepeat | undefined, label: tt(REPEAT_LABEL[r]) }))]}
+          value={repeat ?? typed?.repeat}
+          onSelect={setRepeat}
+        />
+      </View>
+
+      {(alarmTime || typed?.alarmTime) && (
+        <>
+          <Text style={{ color: colors.textSecondary, fontSize: fontSizes.small, fontWeight: '700', marginBottom: 12, textTransform: 'uppercase', letterSpacing: 0.5 }}>{tt('Remind me')}</Text>
+          <View style={{ marginBottom: 32 }}>
+            <OptionChips options={REMIND_BEFORE_OPTIONS.map(m => ({ value: m as number, label: tt(remindLabel(m)) }))} value={remindBefore} onSelect={setRemindBefore} />
+          </View>
+        </>
       )}
 
       <Pressable onPress={() => { add(); setShowAddSheet(false); }}>

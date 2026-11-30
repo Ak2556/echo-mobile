@@ -145,7 +145,10 @@ export function parseVoiceTask(raw: string, now: Date = new Date()): VoiceTask {
     if (t.getTime() <= now.getTime()) due.setDate(due.getDate() + 1);
   }
 
-  for (const re of [DAY_AFTER, TOMORROW, TODAY, MORNING, AFTERNOON, EVENING]) text = text.replace(re, ' ');
+  // "morning" and "night" only hint at am or pm. Without a time they are part of the task
+  // ("Morning pages", "Night shift"), so they stay in the title.
+  const strip = alarm ? [DAY_AFTER, TOMORROW, TODAY, MORNING, AFTERNOON, EVENING] : [DAY_AFTER, TOMORROW, TODAY];
+  for (const re of strip) text = text.replace(re, ' ');
   const title = cleanTitle(text);
   const finalTitle = title ? title.charAt(0).toUpperCase() + title.slice(1) : original;
 
