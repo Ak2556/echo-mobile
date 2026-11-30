@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useFocusEffect, useRouter, useLocalSearchParams } from 'expo-router';
 import {
-  Archive, ArrowUpRight, BookOpenText, CheckSquare, Copy, DotsThree, Flask, FolderOpen,
+  Archive, ArrowUpRight, BookOpenText, CheckSquare, Square, Copy, DotsThree, Flask, FolderOpen,
   Lightbulb, ListBullets, MagnifyingGlass, NotePencil, PushPin, ShareNetwork,
   SortAscending, Star, Tag, TextH, Trash, UsersThree, X,
 } from 'phosphor-react-native';
@@ -17,7 +17,7 @@ import { HeaderAddButton } from '../../components/ui/HeaderAddButton';
 import { MiniChip, MiniEmptyState } from '../../components/mini-apps/MiniKit';
 import { ActionSheet, type ActionItem } from '../../components/common/ActionSheet';
 import { showToast } from '../../components/ui/Toast';
-import { NOTE_COLORS, Note, loadNotes, saveNotes } from '../../lib/mini-apps/notes';
+import { NOTE_COLORS, Note, loadNotes, saveNotes, continueList, previewLines, titleFromBody, toggleChecklistLine } from '../../lib/mini-apps/notes';
 import { countWords } from '../../lib/mini-apps/wordCount';
 import { confirmAction } from '../../lib/ui/confirm';
 
@@ -343,7 +343,7 @@ function NoteEditor({
 
             <TextInput
               value={body}
-              onChangeText={setBody}
+              onChangeText={text => setBody(prev => continueList(prev, text))}
               placeholder={tt('Start writing…')}
               placeholderTextColor={colors.textMuted}
               style={[font.body, { color: colors.text, fontSize: 16.5, lineHeight: 26, marginTop: 18, padding: 0, minHeight: 320, textAlignVertical: 'top' }]}
@@ -378,7 +378,7 @@ function NoteEditor({
   );
 }
 
-function NoteCard({ note, onOpen, onMore }: { note: Note; onOpen: () => void; onMore: () => void }) {
+function NoteCard({ note, onOpen, onMore, onToggleLine }: { note: Note; onOpen: () => void; onMore: () => void; onToggleLine: (index: number) => void }) {
   const { colors, radius, font, fontSizes } = useTheme();
   const { tt } = useI18n();
   const stats = checklistStats(note.body);
@@ -420,7 +420,38 @@ function NoteCard({ note, onOpen, onMore }: { note: Note; onOpen: () => void; on
             </Pressable>
           </View>
 
-          {preview ? (
+          {stats.total > 0 ? (
+            // A checklist's items are tappable right on the card, as in Keep and Apple Notes. They
+            // were plain text: the only way to tick one was to open the note and type an "x".
+            <View style={{ marginTop: 6, gap: 2, paddingRight: 14 }}>
+              {(() => {
+                const { lines, more } = previewLines(note.body, 5);
+                return (
+                  <>
+                    {lines.map((line, i) => line.check ? (
+                      <Pressable
+                        key={i}
+                        onPress={() => onToggleLine(line.check!.index)}
+                        hitSlop={{ top: 3, bottom: 3, left: 4, right: 12 }}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: line.check.done }}
+                        accessibilityLabel={line.text}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3 }}
+                      >
+                        {line.check.done
+                          ? <CheckSquare color={colors.accent} size={ICON_SIZE.sm} weight="fill" />
+                          : <Square color={colors.textMuted} size={ICON_SIZE.sm} />}
+                        <Text style={[font.body, { flex: 1, color: line.check.done ? colors.textMuted : colors.textSecondary, fontSize: fontSizes.label, textDecorationLine: line.check.done ? 'line-through' : 'none' }]} numberOfLines={1}>{line.text}</Text>
+                      </Pressable>
+                    ) : (
+                      <Text key={i} style={[font.body, { color: colors.textSecondary, fontSize: fontSizes.label, lineHeight: 20 }]} numberOfLines={1}>{line.text}</Text>
+                    ))}
+                    {more > 0 ? <Text style={[font.body, { color: colors.textMuted, fontSize: fontSizes.meta }]}>+{more}</Text> : null}
+                  </>
+                );
+              })()}
+            </View>
+          ) : preview ? (
             <Text style={[font.body, { color: colors.textSecondary, fontSize: fontSizes.label, lineHeight: 20, marginTop: 4, paddingRight: 14 }]} numberOfLines={3}>
               {preview}
             </Text>
@@ -468,7 +499,7 @@ export default function NotesApp() {
         if (!didVoiceRef.current && a === 'add' && text) {
           didVoiceRef.current = true;
           const nowIso = new Date().toISOString();
-          const note: Note = { id: `${Date.now()}`, title: '', body: text, color: NOTE_COLORS[0], createdAt: nowIso, updatedAt: nowIso };
+          const note: Note = { id: `${Date.now()}`, title: titleFromBody(text) || 'Untitled', body: text, color: NOTE_COLORS[0], createdAt: nowIso, updatedAt: nowIso };
           const next = [note, ...loaded];
           setNotes(next);
           void saveNotes(next);
@@ -540,6 +571,15 @@ export default function NotesApp() {
     const updated = notes.map(note => note.id === id ? update({ ...note, updatedAt: new Date().toISOString() }) : note);
     persist(updated);
     if (toast) showToast(toast);
+  };
+
+  // Ticking an item is not a rewrite: the note keeps its place in the list instead of jumping to the top.
+  const toggleLine = (id: string, index: number) => {
+    setNotes(prev => {
+      const next = prev.map(n => n.id === id ? { ...n, body: toggleChecklistLine(n.body, index) } : n);
+      void saveNotes(next);
+      return next;
+    });
   };
 
   const deleteNote = (id: string) => {
@@ -714,7 +754,7 @@ export default function NotesApp() {
               ) : null}
               {section.notes.map((note, i) => (
                 <Animated.View key={note.id} entering={FadeInDown.delay(Math.min(i * 30, 180)).duration(200)}>
-                  <NoteCard note={note} onOpen={() => openNote(note)} onMore={() => setMenuNote(note)} />
+                  <NoteCard note={note} onOpen={() => openNote(note)} onMore={() => setMenuNote(note)} onToggleLine={index => toggleLine(note.id, index)} />
                 </Animated.View>
               ))}
             </View>
