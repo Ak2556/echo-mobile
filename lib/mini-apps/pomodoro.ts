@@ -123,7 +123,10 @@ export function remainingSecondsForActive(timer: ActivePomodoroTimer, now = Date
   return Math.max(0, Math.ceil((Date.parse(timer.endAt) - now) / 1000));
 }
 
-const dayOf = (iso: string) => iso.slice(0, 10);
+// The local day a session belongs to. The first ten characters of a UTC timestamp put a session finished at
+// 1 am in India on yesterday (and one finished at 8 pm in New York on tomorrow), so today's count, the week
+// bars and the goal streak all missed it.
+const dayOf = (iso: string) => localDayKey(new Date(iso));
 const todayIso = () => localDayKey();
 
 export function sessionsOn(sessions: FocusSession[], day: string): FocusSession[] {

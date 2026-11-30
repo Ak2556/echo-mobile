@@ -14,6 +14,7 @@ import {
   savePomodoro,
   sessionsOn,
 } from './pomodoro';
+import { localDayKey } from '../core/localDate';
 
 export const POMODORO_CHANNEL_ID = 'pomodoro-timers';
 
@@ -141,7 +142,7 @@ async function completeExpiredTimerOnce(active: ActivePomodoroTimer): Promise<Ac
   };
   if (!alreadyLogged) await savePomodoro(nextDoc);
 
-  const doneToday = sessionsOn(nextDoc.sessions, new Date().toISOString().slice(0, 10)).length;
+  const doneToday = sessionsOn(nextDoc.sessions, localDayKey()).length;
   if (!nextDoc.settings.autoStartBreaks) return null;
   return saveBreakFromExpiredFocus(active, nextDoc, doneToday);
 }
