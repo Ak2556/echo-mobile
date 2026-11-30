@@ -53,7 +53,7 @@ export function emptyModel(): EngagementModel {
   };
 }
 
-function localDayKey(d: Date): string {
+export function localDayKey(d: Date): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
@@ -273,6 +273,40 @@ export function reconcileNudges(
       }
     }
     cursor.setDate(cursor.getDate() + 1);
+  }
+
+  let next = model;
+  for (let i = 0; i < fired; i++) next = recordNudgeSent(next, now);
+  return next;
+}
+
+/**
+ * Count one-shot nudges that fired while the app was closed.
+ *
+ * The counterpart of reconcileNudges for plans made of dated notifications
+ * rather than a repeating daily hour: each stored slot inside
+ * (lastReconciledAt, now] went out and was not tapped, because a tap would have
+ * recorded an open. Capped like reconcileNudges so a long absence backs off
+ * decisively but stays recoverable. A clock that moved backward counts nothing.
+ */
+export function reconcileSlots(
+  model: EngagementModel,
+  slots: Date[],
+  lastReconciledAt: Date | null,
+  now: Date,
+  policy: NudgePolicy = DEFAULT_POLICY,
+): EngagementModel {
+  if (!lastReconciledAt || !slots.length) return model;
+  const last = lastReconciledAt.getTime();
+  const end = now.getTime();
+  if (end <= last) return model;
+
+  const cap = policy.maxPerDay * 3;
+  let fired = 0;
+  for (const slot of slots) {
+    const t = slot.getTime();
+    if (t > last && t <= end) fired += 1;
+    if (fired >= cap) break;
   }
 
   let next = model;

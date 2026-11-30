@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  emptyModel, recordOpen, recordNudgeSent, recordNudgeOpened, reconcileNudges,
+  emptyModel, recordOpen, recordNudgeSent, recordNudgeOpened, reconcileNudges, reconcileSlots,
   topActiveHours, topSurface, isQuietHour, shouldSendNudge, plannedNudgeHours,
   DEFAULT_POLICY,
 } from './engagementModel';
@@ -174,5 +174,33 @@ describe('reconcileNudges — letting the fatigue model learn', () => {
     expect(m.ignoredStreak).toBeGreaterThan(0);
     m = recordNudgeOpened(m);
     expect(m.ignoredStreak).toBe(0);
+  });
+});
+
+describe('reconcileSlots — one-shot nudges that fired while closed', () => {
+  const d = (iso: string) => new Date(iso);
+  const slots = [d('2026-12-01T09:12:00'), d('2026-12-01T19:03:00'), d('2026-12-02T09:40:00')];
+
+  it('counts the slots between the last look and now', () => {
+    const after = reconcileSlots(emptyModel(), slots, d('2026-12-01T08:00:00'), d('2026-12-01T20:00:00'));
+    expect(after.notifSent).toBe(2);
+    expect(after.ignoredStreak).toBe(2);
+  });
+
+  it('does not count a slot exactly at the last look, or one still ahead', () => {
+    const after = reconcileSlots(emptyModel(), slots, d('2026-12-01T09:12:00'), d('2026-12-01T12:00:00'));
+    expect(after.notifSent).toBe(0);
+  });
+
+  it('caps a long absence so the feature can recover', () => {
+    const many = Array.from({ length: 12 }, (_, i) => d(`2026-12-01T${String(8 + i).padStart(2, '0')}:00:00`));
+    const after = reconcileSlots(emptyModel(), many, d('2026-12-01T07:00:00'), d('2026-12-02T07:00:00'));
+    expect(after.notifSent).toBe(DEFAULT_POLICY.maxPerDay * 3);
+  });
+
+  it('counts nothing when the clock moved backward or there was no previous look', () => {
+    const m = emptyModel();
+    expect(reconcileSlots(m, slots, d('2026-12-02T00:00:00'), d('2026-12-01T00:00:00'))).toBe(m);
+    expect(reconcileSlots(m, slots, null, d('2026-12-02T00:00:00'))).toBe(m);
   });
 });
