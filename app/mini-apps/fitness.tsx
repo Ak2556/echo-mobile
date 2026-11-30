@@ -35,6 +35,7 @@ import { FoodItem, FOOD_GROUPS, FoodGroupId, foodsForGroup, searchFoods, foodByI
 import { searchOnlineFoods } from '../../lib/mini-apps/foodApi';
 import { ttx } from '../../lib/i18n/i18n';
 import { confirmAction } from '../../lib/ui/confirm';
+import { parseAmount } from '../../lib/mini-apps/amount';
 
 type Tab = 'meals' | 'workouts' | 'progress' | 'library';
 
@@ -46,7 +47,7 @@ const TABS: { key: Tab; label: string }[] = [
 ];
 
 function num(v: string): number {
-  const n = parseFloat(v.replace(/,/g, ''));
+  const n = parseAmount(v);
   return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 
@@ -379,7 +380,7 @@ function AddMealModal({ customFoods, recentMeals, favoriteIds, onToggleFavorite,
                   key={`qty-${picked.id}-${qty}`}
                   defaultValue={String(qty)}
                   onEndEditing={(e) => {
-                    const n = parseFloat(e.nativeEvent.text.replace(/[^0-9.]/g, ''));
+                    const n = parseAmount(e.nativeEvent.text.replace(/[^0-9.,]/g, ''));
                     applyFood(picked, Number.isFinite(n) && n > 0 ? n : 1);
                   }}
                   keyboardType="decimal-pad"

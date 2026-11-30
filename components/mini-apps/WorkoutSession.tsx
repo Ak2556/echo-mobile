@@ -15,6 +15,7 @@ import {
 } from '../../lib/mini-apps/fitness';
 import { ttx } from '../../lib/i18n/i18n';
 import { confirmAction } from '../../lib/ui/confirm';
+import { parseAmount } from '../../lib/mini-apps/amount';
 
 interface ExerciseState {
   weight: string;
@@ -135,8 +136,8 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
       .map((e, i) => ({
         name: e.name,
         sets: states[i].setsDone,
-        reps: Math.max(1, Math.round(parseFloat(states[i].reps) || e.reps)),
-        weight: Math.max(0, parseFloat(states[i].weight) || 0),
+        reps: Math.max(1, Math.round(parseAmount(states[i].reps) || e.reps)),
+        weight: Math.max(0, parseAmount(states[i].weight)),
       }))
       .filter(e => e.sets > 0);
     if (exercises.length === 0) {
