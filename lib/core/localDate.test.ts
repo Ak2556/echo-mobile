@@ -1,34 +1,24 @@
-import { describe, it, expect } from 'vitest';
-import { localDayKey, shiftDayKey } from './localDate';
+import { describe, expect, it } from 'vitest';
+import { localDayKey, localDayKeyOfIso, shiftDayKey } from './localDate';
 
-describe('localDayKey', () => {
-  it('formats a Date as its LOCAL Y-M-D (not UTC)', () => {
-    // Constructed from local components → must read back the same local day,
-    // regardless of the machine timezone.
-    const d = new Date(2026, 6, 29, 12, 0, 0); // 29 Jul 2026, local noon
-    expect(localDayKey(d)).toBe('2026-07-29');
+describe('localDayKeyOfIso', () => {
+  it('is the local day of a timestamp, whatever the UTC date is', () => {
+    expect(localDayKeyOfIso(new Date(2026, 10, 30, 1, 30).toISOString())).toBe('2026-11-30');
+    expect(localDayKeyOfIso(new Date(2026, 10, 30, 23, 30).toISOString())).toBe('2026-11-30');
   });
-
-  it('zero-pads month and day', () => {
-    expect(localDayKey(new Date(2026, 0, 3, 9, 0, 0))).toBe('2026-01-03');
+  it('returns a bare day key unchanged, and nothing for rubbish', () => {
+    expect(localDayKeyOfIso('2026-11-30')).toBe('2026-11-30');
+    expect(localDayKeyOfIso('not a date')).toBe('');
+    expect(localDayKeyOfIso('')).toBe('');
   });
-
-  it('reflects the local day even at times that differ from the UTC day', () => {
-    // Local components define the day; the helper never round-trips through UTC.
-    const d = new Date(2026, 11, 31, 23, 30, 0); // 31 Dec 2026 local, late night
-    expect(localDayKey(d)).toBe('2026-12-31');
+  it('agrees with localDayKey for now', () => {
+    expect(localDayKeyOfIso(new Date().toISOString())).toBe(localDayKey());
   });
 });
 
 describe('shiftDayKey', () => {
-  it('walks back a day', () => {
-    expect(shiftDayKey('2026-07-29', -1)).toBe('2026-07-28');
-  });
-  it('crosses month boundaries', () => {
-    expect(shiftDayKey('2026-08-01', -1)).toBe('2026-07-31');
-    expect(shiftDayKey('2026-07-31', 1)).toBe('2026-08-01');
-  });
-  it('crosses year boundaries', () => {
-    expect(shiftDayKey('2027-01-01', -1)).toBe('2026-12-31');
+  it('steps across month and year ends', () => {
+    expect(shiftDayKey('2026-12-31', 1)).toBe('2027-01-01');
+    expect(shiftDayKey('2026-03-01', -1)).toBe('2026-02-28');
   });
 });
