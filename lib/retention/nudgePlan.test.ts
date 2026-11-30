@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { jitterTime, planSlots, HORIZON_DAYS, JITTER_MINUTES, SKIP_DAY_PROB } from './nudgePlan';
+import { jitterTime, planSlots, HORIZON_DAYS, JITTER_MINUTES, SKIP_DAY_PROB, MIN_GAP_MINUTES } from './nudgePlan';
 import { DEFAULT_POLICY, isQuietHour } from './engagementModel';
 
 const MIN = 60_000;
@@ -17,6 +17,7 @@ describe('constants', () => {
     expect(HORIZON_DAYS).toBe(3);
     expect(JITTER_MINUTES).toBe(45);
     expect(SKIP_DAY_PROB).toBe(0.15);
+    expect(MIN_GAP_MINUTES).toBe(90);
   });
 });
 
@@ -89,5 +90,50 @@ describe('planSlots', () => {
   });
   it('plans nothing without hours', () => {
     expect(plan({ hours: [] })).toEqual([]);
+  });
+});
+
+describe('planSlots — spacing within a day', () => {
+  const hm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const day0 = (slots: ReturnType<typeof plan>) => slots.filter(x => x.dayOffset === 0).map(x => hm(x.at));
+
+  it('pushes the later of two neighbouring hours so the pings are 90 minutes apart', () => {
+    // 08:00 and 09:00 are only an hour apart before any jitter.
+    expect(day0(plan({ hours: [8, 9] }))).toEqual(['08:00', '09:30']);
+  });
+
+  it('drops a push that would land in quiet hours instead of breaking the quiet window', () => {
+    // 20:45 and 21:45 are an hour apart; 90 minutes after 20:45 is 22:15, which is quiet.
+    const slots = plan({ hours: [20, 21], now: at(6), rand: () => 0.999 });
+    expect(day0(slots)).toEqual(['20:45']);
+  });
+
+  it('leaves well-separated hours exactly as they were', () => {
+    expect(day0(plan({ hours: [9, 19] }))).toEqual(['09:00', '19:00']);
+  });
+
+  it('never puts two slots in a day closer than 90 minutes, whatever the dice say', () => {
+    let seed = 7;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+    for (const hours of [[8, 9], [9, 19], [12, 13], [12, 13, 14], [18, 19, 20, 21]]) {
+      for (let trial = 0; trial < 300; trial++) {
+        const slots = plan({ hours, rand });
+        for (let d = 0; d < HORIZON_DAYS; d++) {
+          const times = slots.filter(x => x.dayOffset === d).map(x => x.at.getTime());
+          for (let i = 1; i < times.length; i++) {
+            expect(times[i] - times[i - 1], `hours=${hours} day=${d}`).toBeGreaterThanOrEqual(90 * 60_000);
+          }
+        }
+        for (const x of slots) {
+          expect(isQuietHour(x.at.getHours(), DEFAULT_POLICY)).toBe(false);
+          expect(x.at.getTime()).toBeGreaterThan(at(6).getTime());
+        }
+      }
+    }
+  });
+
+  it('spaces from the slots that will actually fire, not from ones already past', () => {
+    // 08:30 is gone by 08:45; 09:00 must stay at 09:00 rather than being pushed from it.
+    expect(day0(plan({ hours: [8, 9], now: at(8, 45) }))).toEqual(['09:00']);
   });
 });
