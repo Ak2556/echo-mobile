@@ -19,3 +19,21 @@ describe('mood tone sharing switch', () => {
     expect(body).toMatch(/syncNotificationProfile\(s\.personalizedNotifications\)/);
   });
 });
+
+describe('privacy policy discloses the mood tone', () => {
+  const policy = src('constants/legal/privacyPolicy.ts');
+
+  it('is version 3.4 so everyone is asked to agree again to the new processing', () => {
+    expect(policy).toMatch(/PRIVACY_VERSION = '3\.4'/);
+    expect(policy).toMatch(/PRIVACY_UPDATED = 'November 30, 2026'/);
+  });
+
+  it('says what is sent, for how long, and where to turn it off', () => {
+    expect(policy).toMatch(/\*\*Mood tone\*\*[^\n]*stays on your phone[^\n]*gentle, playful or hype[^\n]*36 hours[^\n]*Settings → Privacy → Mood-based notification tone/);
+  });
+
+  it('lists the lawful basis and the retention period', () => {
+    expect(policy).toMatch(/\| Mood-based notification tone \|[^\n]*Consent/);
+    expect(policy).toMatch(/\| Mood tone \(if shared\) \| 36 hours/);
+  });
+});
