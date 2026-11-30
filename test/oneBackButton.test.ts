@@ -18,6 +18,7 @@ const walk = (dir: string): string[] =>
 /** A left arrow that means "previous", not "back". Adding to this list is a decision, with a reason. */
 const PREVIOUS_NOT_BACK: Record<string, string> = {
   'app/mini-apps/planner.tsx': 'previous day',
+  'app/mini-apps/expenses.tsx': 'previous day and previous month',
   'components/mini-apps/HabitDetail.tsx': 'previous month',
   'components/ui/ZoomableImageViewer.tsx': 'previous photo',
 };
