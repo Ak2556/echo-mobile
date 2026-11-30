@@ -6,7 +6,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { localDayKey } from '../core/localDate';
 import * as Notifications from 'expo-notifications';
-import { STREAK_MILESTONES, getHabitStreak, type Habit } from '../mini-apps/habits';
+import { STREAK_MILESTONES, getHabitStreak, isWeeklyGoalHabit, type Habit } from '../mini-apps/habits';
 import type { FitnessDoc } from '../mini-apps/fitness';
 
 const CELEB_KEY = 'mini:milestonesCelebrated';
@@ -67,7 +67,8 @@ export function celebrateHabitMilestones(habits: Habit[]): void {
       const celebrated = await loadCelebrated();
       let changed = false;
       for (const h of habits) {
-        if (h.archived) continue;
+        // Weekly-goal habits count weeks; the copy below says days.
+        if (h.archived || isWeeklyGoalHabit(h)) continue;
         const streak = getHabitStreak(h);
         const milestone = [...STREAK_MILESTONES].reverse().find(m => streak >= m);
         if (!milestone) continue;

@@ -8,8 +8,6 @@ import Animated, { FadeInDown, SlideInDown, SlideOutDown, FadeIn, FadeOut } from
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
-import * as Notifications from 'expo-notifications';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Plus, Minus, CheckCircle, CircleDashed, Fire, X, Camera, Images, Clock, NotePencil, Bell } from 'phosphor-react-native';
 import { GlassPanel } from '../../components/ui/GlassPanel';
 import { HabitMarkerIcon, habitMarkerLabel } from '../../components/mini-apps/HabitMarkerIcon';
@@ -24,15 +22,16 @@ import { showToast } from '../../components/ui/Toast';
 import {
   HABIT_COLORS, HABIT_MARKERS, Habit, HabitCheckIn, checkInFor, formatCheckInTime,
   getHabitStreak, isScheduledOn, dayCountFor, STREAK_MILESTONES,
-  loadHabits, saveHabits, setCheckInDetails, thisWeekCount, todayStr,
+  loadHabits, saveHabits, setCheckInDetails, thisWeekCount, todayStr, withCompletion, isWeeklyGoalHabit,
 } from '../../lib/mini-apps/habits';
+import { syncHabitReminders, cancelHabitReminders } from '../../lib/mini-apps/habitReminders';
 import { localDayKey } from '../../lib/core/localDate';
 import { HabitDetail } from '../../components/mini-apps/HabitDetail';
 import { TimePicker } from '../../components/ui/TimePicker';
 import { DateTimePicker } from '../../components/ui/DateTimePicker';
 
 const DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-const GOAL_OPTIONS = [3, 4, 5, 6, 7];
+const GOAL_OPTIONS = [1, 2, 3, 4, 5, 6, 7];
 const REMINDER_OPTIONS: { label: string; value: { hour: number; minute: number } | null }[] = [
   { label: 'None', value: null },
   { label: '8:00', value: { hour: 8, minute: 0 } },
@@ -40,85 +39,6 @@ const REMINDER_OPTIONS: { label: string; value: { hour: number; minute: number }
   { label: '18:00', value: { hour: 18, minute: 0 } },
   { label: '21:00', value: { hour: 21, minute: 0 } },
 ];
-
-// Reminder notification ids are per-device: kept in AsyncStorage, never in
-// the synced habit doc — another device schedules (and cancels) its own.
-const notifKey = (habitId: string) => `mini:habits:notif:${habitId}`;
-
-async function syncReminder(habit: Habit): Promise<void> {
-  try {
-    const existing = await AsyncStorage.getItem(notifKey(habit.id));
-    if (existing) {
-      await Notifications.cancelScheduledNotificationAsync(existing).catch(() => {});
-      await AsyncStorage.removeItem(notifKey(habit.id));
-    }
-    if (!habit.reminder) return;
-    const perm = await Notifications.requestPermissionsAsync();
-    if (!perm.granted) return;
-    const id = await Notifications.scheduleNotificationAsync({
-      content: {
-        title: habit.name,
-        body: 'Time to keep the streak going.',
-        sound: true,
-        data: { kind: 'habit_reminder' },
-      },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DAILY,
-        hour: habit.reminder.hour,
-        minute: habit.reminder.minute,
-      },
-    });
-    await AsyncStorage.setItem(notifKey(habit.id), id);
-  } catch {
-    // Notifications unavailable (old build, denied) — habit still works.
-  }
-}
-
-async function syncAlarm(habit: Habit): Promise<void> {
-  try {
-    const alarmKey = `mini:habits:alarm:${habit.id}`;
-    const existing = await AsyncStorage.getItem(alarmKey);
-    if (existing) {
-      await Notifications.cancelScheduledNotificationAsync(existing).catch(() => {});
-      await AsyncStorage.removeItem(alarmKey);
-    }
-    if (!habit.alarmTime) return;
-    const perm = await Notifications.requestPermissionsAsync();
-    if (!perm.granted) return;
-    const id = await Notifications.scheduleNotificationAsync({
-      content: {
-        title: habit.name,
-        body: 'Custom alarm',
-        sound: true,
-        data: { kind: 'habit_reminder' },
-      },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DAILY,
-        hour: habit.alarmTime.hour,
-        minute: habit.alarmTime.minute,
-      },
-    });
-    await AsyncStorage.setItem(alarmKey, id);
-  } catch {
-  }
-}
-
-async function cancelReminder(habitId: string): Promise<void> {
-  try {
-    const existing = await AsyncStorage.getItem(notifKey(habitId));
-    if (existing) {
-      await Notifications.cancelScheduledNotificationAsync(existing).catch(() => {});
-      await AsyncStorage.removeItem(notifKey(habitId));
-    }
-    
-    const alarmKey = `mini:habits:alarm:${habitId}`;
-    const existingAlarm = await AsyncStorage.getItem(alarmKey);
-    if (existingAlarm) {
-      await Notifications.cancelScheduledNotificationAsync(existingAlarm).catch(() => {});
-      await AsyncStorage.removeItem(alarmKey);
-    }
-  } catch {}
-}
 
 /** 12-week completion heatmap, GitHub style: columns = weeks, rows = days. */
 function Heatmap({ habit, colors }: { habit: Habit; colors: any }) {
@@ -176,7 +96,7 @@ function WeekRow({ habit, colors, onDayPress }: { habit: Habit; colors: any; onD
         const hasProof = !!(entry?.note || entry?.photoUri);
         const scheduled = isScheduledOn(habit, dateStr);
         return (
-          <Pressable key={i} onPress={done ? () => onDayPress(dateStr) : undefined} style={{ flex: 1 }}>
+          <Pressable key={i} onPress={dateStr <= todayStr() ? () => onDayPress(dateStr) : undefined} style={{ flex: 1 }}>
             <View style={{ alignItems: 'center', gap: 4, opacity: scheduled ? 1 : 0.3 }}>
               <Text style={{ color: isToday ? habit.color : colors.textMuted, fontSize: 10, fontWeight: isToday ? '700' : '400' }}>
                 {DAYS[new Date(dateStr + 'T12:00:00').getDay()]}
@@ -202,8 +122,8 @@ async function stashProofPhoto(habitId: string, date: string, srcUri: string): P
   return dest;
 }
 
-function ProofModal({ habit, date, onSaved, onClose }: {
-  habit: Habit; date: string; onSaved: (h: Habit) => void; onClose: () => void;
+function ProofModal({ habit, date, onSaved, onClose, onMarkNotDone }: {
+  habit: Habit; date: string; onSaved: (h: Habit) => void; onClose: () => void; onMarkNotDone: () => void;
 }) {
   const { colors, radius, fontSizes } = useTheme();
   const { tt } = useI18n();
@@ -316,6 +236,9 @@ function ProofModal({ habit, date, onSaved, onClose }: {
           <AnimatedPressable onPress={save} scaleValue={0.96} haptic="medium" style={{ backgroundColor: habit.color, borderRadius: radius.card, paddingVertical: 16, alignItems: 'center', shadowColor: habit.color, shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>
             <Text style={{ color: colors.bgPure, fontWeight: '800', fontSize: fontSizes.body }}>{tt('Save')}</Text>
           </AnimatedPressable>
+          <Pressable onPress={onMarkNotDone} accessibilityRole="button" style={{ alignItems: 'center', paddingVertical: 8 }}>
+            <Text style={{ color: colors.textMuted, fontSize: fontSizes.small, fontWeight: '700' }}>{tt('Mark as not done')}</Text>
+          </Pressable>
         </ScrollView>
       </View>
     </Modal>
@@ -580,10 +503,14 @@ export default function HabitsApp() {
   const active = habits.filter(h => !h.archived);
   const archived = habits.filter(h => h.archived);
   const dueToday = active.filter(h => isScheduledOn(h, today));
-  const habitsMorning = dueToday.filter(h => h.timeOfDay === 'morning');
-  const habitsAfternoon = dueToday.filter(h => h.timeOfDay === 'afternoon');
-  const habitsEvening = dueToday.filter(h => h.timeOfDay === 'evening');
-  const habitsAny = dueToday.filter(h => h.timeOfDay === 'any' || !h.timeOfDay);
+  // Every active habit stays on screen. A habit set for Mon/Wed/Fri used to vanish on Tuesday (and
+  // the whole screen went blank if nothing was due); now it shows greyed as a rest day, after the
+  // ones due today.
+  const dueFirst = (list: Habit[]) => [...list].sort((a, b) => Number(isScheduledOn(b, today)) - Number(isScheduledOn(a, today)));
+  const habitsMorning = dueFirst(active.filter(h => h.timeOfDay === 'morning'));
+  const habitsAfternoon = dueFirst(active.filter(h => h.timeOfDay === 'afternoon'));
+  const habitsEvening = dueFirst(active.filter(h => h.timeOfDay === 'evening'));
+  const habitsAny = dueFirst(active.filter(h => h.timeOfDay === 'any' || !h.timeOfDay));
   const doneToday = dueToday.filter(h => h.completedDates.includes(today)).length;
   const pct = dueToday.length > 0 ? Math.round((doneToday / dueToday.length) * 100) : 0;
   const bestStreak = active.reduce((max, habit) => Math.max(max, getHabitStreak(habit)), 0);
@@ -591,13 +518,43 @@ export default function HabitsApp() {
 
   // One tap = one increment; quantity habits complete at their target, and a
   // tap on a completed day unchecks/resets it.
+  const restoreHabit = (before: Habit) => {
+    setHabits(prev => {
+      const next = prev.map(h => h.id === before.id ? before : h);
+      void saveHabits(next);
+      return next;
+    });
+  };
+
+  // Tick off, or take back, any past day (a missed check-in was impossible to fix before).
+  const tapDay = (habitId: string, date: string) => {
+    const habit = habits.find(h => h.id === habitId);
+    if (!habit || date > today) return;
+    if (habit.completedDates.includes(date)) { setProof({ habitId, date }); return; }
+    const updated = habits.map(h => h.id === habitId ? withCompletion(h, date, true) : h);
+    setHabits(updated); void saveHabits(updated);
+    const label = date === today ? tt('Today') : new Date(`${date}T12:00:00`).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+    showToast(`${habit.name} · ${label} ${tt('marked done')}`, '✓', { label: tt('Undo'), onPress: () => restoreHabit(habit) });
+  };
+
+  const markNotDone = (habitId: string, date: string) => {
+    const habit = habits.find(h => h.id === habitId);
+    if (!habit) return;
+    const updated = habits.map(h => h.id === habitId ? withCompletion(h, date, false) : h);
+    setHabits(updated); void saveHabits(updated);
+    setProof(null);
+    showToast(tt('Check-in removed'), '', { label: tt('Undo'), onPress: () => restoreHabit(habit) });
+  };
+
   const bumpHabit = (id: string) => {
     let milestone: { streak: number; name: string } | null = null;
+    let unchecked: Habit | null = null;
     const updated = habits.map(h => {
       if (h.id !== id) return h;
       const target = h.dailyTarget ?? 1;
       const cur = dayCountFor(h, today);
       if (cur >= target) {
+        unchecked = h;
         return {
           ...h,
           completedDates: h.completedDates.filter(d => d !== today),
@@ -622,6 +579,11 @@ export default function HabitsApp() {
       return result;
     });
     setHabits(updated); saveHabits(updated);
+    // Tapping a finished habit un-checks it (and zeroes a quantity habit's count). Easy to do by accident.
+    if (unchecked) {
+      const before = unchecked as Habit;
+      showToast(`${before.name} ${tt('unchecked')}`, '', { label: tt('Undo'), onPress: () => restoreHabit(before) });
+    }
     if (milestone) {
       const m = milestone as { streak: number; name: string };
       showToast(`🎉 ${m.streak}-day streak — ${m.name}!`, 'Streak');
@@ -636,21 +598,23 @@ export default function HabitsApp() {
     const exists = habits.some(x => x.id === h.id);
     const updated = exists ? habits.map(x => x.id === h.id ? h : x) : [h, ...habits];
     setHabits(updated); saveHabits(updated);
-    void syncReminder(h);
-    void syncAlarm(h);
+    void syncHabitReminders(h);
     showToast(exists ? tt('Habit updated') : `${h.name} ${tt('added')}`, tt('Saved'));
   };
 
   const deleteHabit = (id: string) => {
     const updated = habits.filter(h => h.id !== id);
     setHabits(updated); saveHabits(updated);
-    void cancelReminder(id);
+    void cancelHabitReminders(id);
     setDetailId(null);
   };
 
   const toggleArchive = (id: string) => {
     const updated = habits.map(h => h.id === id ? { ...h, archived: !h.archived } : h);
     setHabits(updated); saveHabits(updated);
+    // An archived habit must stop reminding; unarchiving brings the reminders back.
+    const changed = updated.find(h => h.id === id);
+    if (changed) void syncHabitReminders(changed);
   };
 
   const [heatmapFor, setHeatmapFor] = useState<string | null>(null);
@@ -728,7 +692,7 @@ export default function HabitsApp() {
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 }}>
                     <Fire color={streak > 0 ? colors.warning : colors.textMuted} size={ICON_SIZE.xs} weight={streak > 0 ? 'fill' : 'regular'} />
-                    <Text style={{ color: streak > 0 ? colors.warning : colors.textMuted, fontSize: fontSizes.meta, fontWeight: '600' }}>{streak} {tt('day streak')}</Text>
+                    <Text style={{ color: streak > 0 ? colors.warning : colors.textMuted, fontSize: fontSizes.meta, fontWeight: '600' }}>{streak} {isWeeklyGoalHabit(habit) ? tt('week streak') : tt('day streak')}</Text>
                     {restDay ? (
                       <Text style={{ color: colors.textMuted, fontSize: fontSizes.meta, fontWeight: '600' }}>· {tt('rest day')}</Text>
                     ) : habit.weeklyGoal ? (
@@ -761,7 +725,7 @@ export default function HabitsApp() {
                   )}
                 </AnimatedPressable>
               </View>
-              <WeekRow habit={habit} colors={colors} onDayPress={date => setProof({ habitId: habit.id, date })} />
+              <WeekRow habit={habit} colors={colors} onDayPress={date => tapDay(habit.id, date)} />
               {heatmapFor === habit.id && <Heatmap habit={habit} colors={colors} />}
               {done && (
                 <Pressable onPress={() => setProof({ habitId: habit.id, date: today })}>
@@ -830,14 +794,14 @@ export default function HabitsApp() {
           onEdit={() => setEditHabit(detailHabit)}
           onToggleArchive={() => toggleArchive(detailHabit.id)}
           onDelete={() => deleteHabit(detailHabit.id)}
-          onDayPress={date => setProof({ habitId: detailHabit.id, date })}
+          onDayPress={date => tapDay(detailHabit.id, date)}
           onClose={() => setDetailId(null)}
         />
       )}
       {proof && (() => {
         const habit = habits.find(h => h.id === proof.habitId);
         if (!habit) return null;
-        return <ProofModal habit={habit} date={proof.date} onSaved={onProofSaved} onClose={() => setProof(null)} />;
+        return <ProofModal habit={habit} date={proof.date} onSaved={onProofSaved} onClose={() => setProof(null)} onMarkNotDone={() => markNotDone(habit.id, proof.date)} />;
       })()}
     </MiniAppShell>
 
