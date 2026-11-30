@@ -16,6 +16,8 @@ import { type NudgePolicy, isQuietHour } from './engagementModel';
 export const HORIZON_DAYS = 3;
 export const JITTER_MINUTES = 45;
 export const SKIP_DAY_PROB = 0.15;
+/** Two nudges on the same day are never closer than this. */
+export const MIN_GAP_MINUTES = 90;
 
 export interface PlannedSlot {
   at: Date;
@@ -40,6 +42,27 @@ export function jitterTime(day: Date, hour: number, rand: () => number, policy: 
 /** A slot this close to now would be in the past by the time the OS sees it. */
 const MIN_LEAD_MS = 60_000;
 
+/**
+ * Space one day's slots at least MIN_GAP_MINUTES apart. Neighbouring learned
+ * hours (8 and 9) are an hour apart before any jitter, and jitter alone once
+ * produced pings 8 minutes apart. The later slot is pushed back; a push that
+ * would leave the day or enter quiet hours drops that slot instead, since fewer
+ * pings is the safe direction.
+ */
+function spaceOut(times: Date[], policy: NudgePolicy): Date[] {
+  const out: Date[] = [];
+  for (const t of [...times].sort((a, b) => a.getTime() - b.getTime())) {
+    const prev = out[out.length - 1];
+    let at = t;
+    if (prev && at.getTime() - prev.getTime() < MIN_GAP_MINUTES * 60_000) {
+      at = new Date(prev.getTime() + MIN_GAP_MINUTES * 60_000);
+    }
+    if (isQuietHour(at.getHours(), policy) || at.getDate() !== t.getDate()) continue;
+    out.push(at);
+  }
+  return out;
+}
+
 export function planSlots(input: {
   hours: number[];
   tone: MoodTone | null;
@@ -61,9 +84,11 @@ export function planSlots(input: {
     const day = new Date(now);
     day.setDate(day.getDate() + d);
     day.setHours(0, 0, 0, 0);
-    perDay.push(
+    // Drop what is already past first, then space what will actually fire.
+    perDay.push(spaceOut(
       dayHours.map(h => jitterTime(day, h, rand, policy)).filter(t => t.getTime() > cutoff),
-    );
+      policy,
+    ));
   }
 
   // A live reason (streak at risk, unanswered daily question) protects today,
