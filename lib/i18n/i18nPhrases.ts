@@ -127,6 +127,7 @@ export const TT_PHRASES: Partial<Record<AppLanguageCode, Record<string, string>>
     'Projected': 'अनुमानित', 'month end': 'महीने का अंत', 'Save rate': 'बचत दर', 'positive': 'सकारात्मक',
     'negative': 'नकारात्मक', 'Monthly Budget': 'मासिक बजट',
     'How much do you plan to spend per month? Leave empty to remove the budget.': 'आप हर महीने कितना खर्च करना चाहते हैं? बजट हटाने के लिए खाली छोड़ें।',
+    'Plan deleted': 'योजना हटाई गई', 'Moved to tomorrow': 'कल पर ले गए', 'moved to today': 'आज पर लाए गए', 'unfinished from yesterday': 'कल के अधूरे', 'Move to today': 'आज पर लाएं', 'Move to tomorrow': 'कल पर ले जाएं',
     'Edit Entry': 'एंट्री बदलें', 'Entry updated': 'एंट्री अपडेट हुई', 'DATE': 'तारीख', 'Yesterday': 'कल (बीता)',
     'Previous day': 'पिछला दिन', 'Next day': 'अगला दिन', 'Previous month': 'पिछला महीना', 'Next month': 'अगला महीना',
     'a day for': 'रोज़ के लिए', 'day': 'दिन', 'Set a monthly budget': 'मासिक बजट तय करें', 'Edit': 'बदलें', 'Farmer': 'किसान',
