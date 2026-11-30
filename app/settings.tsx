@@ -783,6 +783,13 @@ export default function SettingsScreen() {
     }
   };
 
+  const handleMoodToneSharing = (enabled: boolean) => {
+    s.setMoodToneSharing(enabled);
+    // Re-syncing writes the tone when sharing is on and explicit nulls when it is
+    // off, which is what removes a tone already stored on the server.
+    void syncNotificationProfile(s.personalizedNotifications);
+  };
+
   const handleDmPrivacy = async (v: 'everyone' | 'followers' | 'nobody') => {
     const prev = s.dmPrivacy;
     s.setDmPrivacy(v);
@@ -1026,6 +1033,7 @@ export default function SettingsScreen() {
             <SettingsRow theme={theme} icon={DownloadSimple} label={ttx("Allow downloads")} subtitle={ttx("Let others save your photos and videos to their device. Turning this off hides the save option on everything you have posted.")} right={SwitchEl(s.allowDownloads, handleAllowDownloads)} />
             {divider}
             <SettingsRow theme={theme} icon={BellRinging} iconColor={colors.accent} label={ttx("Personalized notifications")} subtitle={ttx("EchoX learns when you usually open the app, and what you use most, to time reminders. Turn off anytime.")} right={SwitchEl(s.personalizedNotifications, handlePersonalizedNotifications)} />
+            <SettingsRow theme={theme} icon={BellRinging} iconColor={colors.accent} label={ttx("Mood-based notification tone")} subtitle={ttx("Share only a tone (gentle, playful or hype) from your daily check-in so push notifications match your day. It expires in 36 hours. Turn off anytime.")} right={SwitchEl(s.moodToneSharing, handleMoodToneSharing)} />
             {divider}
             <SettingsRow theme={theme} icon={Heartbeat} iconColor={colors.accent} label={ttx("Back up health data")} subtitle={ttx("Store Fitness data (weight, meals, water, workouts) on EchoX's servers for sync and coaching. Off keeps it on this device only.")} right={SwitchEl(healthConsentGranted, handleHealthConsent)} />
             {divider}
