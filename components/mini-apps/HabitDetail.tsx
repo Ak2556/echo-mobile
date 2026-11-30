@@ -12,6 +12,7 @@ import {
 import { ttx } from '../../lib/i18n/i18n';
 import { HabitMarkerIcon } from './HabitMarkerIcon';
 import { confirmAction } from '../../lib/ui/confirm';
+import { ConfirmHost } from '../common/ConfirmSheet';
 
 function monthDays(year: number, month: number): (string | null)[] {
   const first = new Date(year, month, 1);
@@ -74,6 +75,8 @@ export function HabitDetail({ habit, onEdit, onToggleArchive, onDelete, onDayPre
   return (
     <Modal animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
+        {/* "Delete habit?" is asked from in here; from the root it never showed on iOS. */}
+        <ConfirmHost inModal />
         {/* Header */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingTop: insets.top + 8, paddingBottom: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.glassBorder }}>
           <View style={{ width: 42, height: 42, borderRadius: radius.lg, backgroundColor: habit.color + '18', borderWidth: 1, borderColor: habit.color + '33', alignItems: 'center', justifyContent: 'center' }}>

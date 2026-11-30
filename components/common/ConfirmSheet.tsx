@@ -26,11 +26,27 @@ export function ConfirmSheet({ visible, title, message, confirmLabel, destructiv
   );
 }
 
-/** Mounted once in the root layout. Shows whatever `confirmAction` has asked. */
-export function ConfirmHost() {
+/**
+ * Shows whatever `confirmAction` has asked. Mounted once in the root layout; a screen that asks from inside a
+ * modal also mounts `<ConfirmHost inModal />` in that modal, because on iOS a sheet presented from the root
+ * is dropped while another modal is on screen (the question never appeared and the action did nothing).
+ * Only one host shows it: the innermost modal's, else the root's.
+ */
+export function ConfirmHost({ inModal = false }: { inModal?: boolean }) {
+  const idRef = React.useRef(`host-${Math.random().toString(36).slice(2)}`);
   const pending = useConfirmStore(s => s.pending);
   const settle = useConfirmStore(s => s.settle);
-  if (!pending) return null;
+  const hosts = useConfirmStore(s => s.hosts);
+  const registerHost = useConfirmStore(s => s.registerHost);
+  const unregisterHost = useConfirmStore(s => s.unregisterHost);
+  React.useEffect(() => {
+    if (!inModal) return undefined;
+    const id = idRef.current;
+    registerHost(id);
+    return () => unregisterHost(id);
+  }, [inModal, registerHost, unregisterHost]);
+  const active = inModal ? hosts[hosts.length - 1] === idRef.current : hosts.length === 0;
+  if (!pending || !active) return null;
   return (
     <ConfirmSheet
       visible
