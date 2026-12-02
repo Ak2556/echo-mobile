@@ -10,7 +10,11 @@ const h = vi.hoisted(() => ({
 const { push, setTheme, setDarkMode, setFeedScope, setAppLanguage,
   setNotificationsEnabled, setHapticEnabled, setPrivateAccount } = h;
 
-vi.mock('expo-router', () => ({ router: { push: h.push, dismissTo: h.dismissTo, back: h.back, canGoBack: () => true } }));
+// canDismiss is true: a screen sits over the tabs, so openRoute goes back to the tab bar with dismissTo,
+// which is what the tab assertions below check. (Already on a tab it switches with navigate instead.)
+vi.mock('expo-router', () => ({
+  router: { push: h.push, dismissTo: h.dismissTo, back: h.back, canGoBack: () => true, canDismiss: () => true },
+}));
 vi.mock('../../store/useAppStore', () => ({
   useAppStore: {
     getState: () => ({

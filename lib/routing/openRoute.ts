@@ -17,6 +17,17 @@ export function isTabHref(href: Href): boolean {
  * Every other screen is pushed as before.
  */
 export function openRoute(href: Href): void {
-  if (isTabHref(href)) router.dismissTo(href);
-  else router.push(href);
+  if (!isTabHref(href)) {
+    router.push(href);
+    return;
+  }
+  // A screen on top of the tab bar goes back to the bar already in the stack.
+  if (router.canDismiss()) {
+    router.dismissTo(href);
+    return;
+  }
+  // Already on a tab there is no screen to go back from. dismissTo aims its POP_TO at the tab
+  // navigator, which has no such action, so the call was dropped without a sound: the video tile,
+  // a hashtag on a feed post and the empty-state buttons did nothing. Switch tabs instead.
+  router.navigate(href);
 }
