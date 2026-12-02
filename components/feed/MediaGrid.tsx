@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { ICON_SIZE } from '../../lib/ui/icons';
 import {
-  View, Pressable, Text, StyleSheet, useWindowDimensions,
+  View, Pressable, Text, ScrollView, useWindowDimensions,
+  type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { ImageSquare, MagnifyingGlassPlus } from 'phosphor-react-native';
@@ -14,6 +15,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { ttx } from '../../lib/i18n/i18n';
 import { useA11ySignals } from '../../lib/ui/a11ySignals';
 import { photoLabel } from '../../lib/media/altText';
+import { isPhotoCarousel, pageIndexFromOffset } from '../../lib/media/carouselPage';
 import { useEchoAltTexts } from '../../hooks/queries/useEchoAltTexts';
 
 interface MediaGridProps {
@@ -37,7 +39,7 @@ interface MediaGridProps {
  * the new one decodes, and without a tint and a `transition` the image pops in
  * against grey.
  */
-function GridImage({ uri, onSize }: { uri: string; onSize?: (width: number, height: number) => void }) {
+function GridImage({ uri, onSize, centered = false }: { uri: string; onSize?: (width: number, height: number) => void; centered?: boolean }) {
   const dataSaver = useAppStore(s => s.dataSaver);
   const { held, load } = useDataSaverPhoto(uri, dataSaver);
   // Data Saver: nothing is downloaded until the person asks for this photo.
@@ -48,7 +50,10 @@ function GridImage({ uri, onSize }: { uri: string; onSize?: (width: number, heig
       style={{ width: '100%', height: '100%', backgroundColor: mediaPlaceholderTint(uri) }}
       contentFit="cover"
       // Upper-third crop, so a portrait photo keeps the face rather than the chest.
-      contentPosition={PHOTO_CROP_POSITION}
+      // Not for carousel pages: a page whose photo is a different shape from the
+      // frame gets that percentage applied to free space of either sign, which
+      // pushed it down and left a band of tint along its top. Those centre.
+      contentPosition={centered ? undefined : PHOTO_CROP_POSITION}
       onLoad={onSize ? e => onSize(e.source.width, e.source.height) : undefined}
       cachePolicy="memory-disk"
       // Ties the decoded bitmap to this URI rather than to the recycled view,
@@ -124,11 +129,7 @@ function MediaGridView({ uris, height, allowDownloads = false, alts }: MediaGrid
     if (aspect !== undefined && (loaded?.uri !== uri || loaded.aspect !== aspect)) setLoaded({ uri, aspect });
   };
 
-  const r = radius.md;
-  // When a fixed height is requested, drop the per-image border radius so the
-  // media reads as one full-bleed surface (the card supplies the rounding).
-  const rowRadius = height ? 0 : r;
-  const rowH2 = height ? (height - 3) / 2 : 160;
+  const frame = height ? { height } : singlePhotoFrame(winW, winH, singleAspect);
 
   return (
     <>
@@ -137,7 +138,7 @@ function MediaGridView({ uris, height, allowDownloads = false, alts }: MediaGrid
         <Pressable {...photoProps(0)} onPress={() => open(0)}
           style={[
             { borderRadius: height ? 0 : radius.card, overflow: 'hidden' },
-            height ? { height } : singlePhotoFrame(winW, winH, singleAspect),
+            frame,
           ]}
         >
           <GridImage uri={uris[0]} onSize={height ? undefined : learnSize} />
@@ -145,56 +146,18 @@ function MediaGridView({ uris, height, allowDownloads = false, alts }: MediaGrid
         </Pressable>
       )}
 
-      {/* 2 images */}
-      {count === 2 && (
-        <View style={{ flexDirection: 'row', gap: 3, height: height ?? 200 }}>
-          {uris.map((uri, i) => (
-            <Pressable key={i} {...photoProps(i)} onPress={() => open(i)} style={{ flex: 1, borderRadius: rowRadius, overflow: 'hidden' }}>
-              <GridImage uri={uri} />
-            </Pressable>
-          ))}
-        </View>
-      )}
-
-      {/* 3 images */}
-      {count === 3 && (
-        <View style={{ flexDirection: 'row', gap: 3, height: height ?? 220 }}>
-          <Pressable {...photoProps(0)} onPress={() => open(0)} style={{ flex: 1.4, borderRadius: rowRadius, overflow: 'hidden' }}>
-            <GridImage uri={uris[0]} />
-          </Pressable>
-          <View style={{ flex: 1, gap: 3 }}>
-            {uris.slice(1).map((uri, i) => (
-              <Pressable key={i} {...photoProps(i + 1)} onPress={() => open(i + 1)} style={{ flex: 1, borderRadius: rowRadius, overflow: 'hidden' }}>
-                <GridImage uri={uri} />
-              </Pressable>
-            ))}
-          </View>
-        </View>
-      )}
-
-      {/* 4 images */}
-      {count >= 4 && (
-        <View style={{ gap: 3 }}>
-          <View style={{ flexDirection: 'row', gap: 3, height: rowH2 }}>
-            {uris.slice(0, 2).map((uri, i) => (
-              <Pressable key={i} {...photoProps(i)} onPress={() => open(i)} style={{ flex: 1, borderRadius: rowRadius, overflow: 'hidden' }}>
-                <GridImage uri={uri} />
-              </Pressable>
-            ))}
-          </View>
-          <View style={{ flexDirection: 'row', gap: 3, height: rowH2 }}>
-            {uris.slice(2, 4).map((uri, i) => (
-              <Pressable key={i} {...photoProps(i + 2)} onPress={() => open(i + 2)} style={{ flex: 1, borderRadius: rowRadius, overflow: 'hidden' }}>
-                <GridImage uri={uri} />
-                {i === 1 && count > 4 && (
-                  <View style={{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ color: '#fff', fontSize: 22, fontWeight: '700' }}>+{count - 4}</Text>
-                  </View>
-                )}
-              </Pressable>
-            ))}
-          </View>
-        </View>
+      {/* 2 or more: one page per photo, swiped sideways. It takes the first photo's
+          frame, as a single photo does, so a post is the same height either way. */}
+      {isPhotoCarousel(count) && (
+        <PhotoCarousel
+          uris={uris}
+          frame={frame}
+          borderRadius={height ? 0 : radius.card}
+          fallbackWidth={winW}
+          onOpen={open}
+          photoProps={photoProps}
+          onFirstSize={height ? undefined : learnSize}
+        />
       )}
 
       <ZoomableImageViewer
@@ -206,6 +169,93 @@ function MediaGridView({ uris, height, allowDownloads = false, alts }: MediaGrid
         onClose={close}
       />
     </>
+  );
+}
+
+type PhotoPressProps = {
+  accessibilityRole: 'imagebutton';
+  accessibilityLabel: string;
+  accessibilityHint: string;
+};
+
+/**
+ * The photos of a post as pages you swipe through, not a collage laid out by how
+ * many there are. The card around it must not also slide under the same drag:
+ * FeedCard turns its own swipe off for these posts (see isPhotoCarousel).
+ */
+function PhotoCarousel({ uris, frame, borderRadius, fallbackWidth, onOpen, photoProps, onFirstSize }: {
+  uris: string[];
+  frame: object;
+  borderRadius: number;
+  fallbackWidth: number;
+  onOpen: (index: number) => void;
+  photoProps: (index: number) => PhotoPressProps;
+  onFirstSize?: (width: number, height: number) => void;
+}) {
+  const count = uris.length;
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const [page, setPage] = useState(0);
+  // Until the first layout the window width is a close guess (a card is nearly
+  // full width), so the first frame already draws photos rather than nothing.
+  const pageW = size?.w ?? fallbackWidth;
+
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    if (width > 0 && height > 0 && (size?.w !== width || size.h !== height)) setSize({ w: width, h: height });
+  };
+  const onSettle = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    setPage(pageIndexFromOffset(e.nativeEvent.contentOffset.x, pageW, count));
+  };
+
+  return (
+    <View onLayout={onLayout} style={[frame, { borderRadius, overflow: 'hidden' }]}>
+      <ScrollView
+        testID="photo-carousel"
+        horizontal
+        pagingEnabled
+        nestedScrollEnabled
+        showsHorizontalScrollIndicator={false}
+        decelerationRate="fast"
+        onMomentumScrollEnd={onSettle}
+        style={{ flex: 1 }}
+      >
+        {uris.map((uri, i) => (
+          <Pressable
+            key={`${uri}-${i}`}
+            {...photoProps(i)}
+            onPress={() => onOpen(i)}
+            style={{ width: pageW, height: size?.h ?? '100%' }}
+          >
+            <GridImage uri={uri} onSize={i === 0 ? onFirstSize : undefined} centered />
+          </Pressable>
+        ))}
+      </ScrollView>
+
+      {/* Where you are in the post. Decoration: each photo already tells a screen
+          reader which one of how many it is. */}
+      <View
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{ position: 'absolute', top: 10, right: 10, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 12, paddingHorizontal: 9, paddingVertical: 4 }}
+      >
+        <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{`${page + 1}/${count}`}</Text>
+      </View>
+      <View
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{ position: 'absolute', left: 0, right: 0, bottom: 10, flexDirection: 'row', justifyContent: 'center', gap: 6 }}
+      >
+        {uris.map((uri, i) => (
+          <View
+            key={`${uri}-${i}`}
+            testID="photo-dot"
+            style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: i === page ? '#fff' : 'rgba(255,255,255,0.5)' }}
+          />
+        ))}
+      </View>
+    </View>
   );
 }
 
