@@ -13,6 +13,7 @@ import { getDeviceTier } from '../../lib/ui/deviceTier';
 import { useInfiniteVideoFeed, type FlowSort } from '../../hooks/useFeed';
 import { useI18n } from '../../lib/i18n/i18n';
 import { useResponsiveLayout } from '../../lib/ui/responsive';
+import { useTabBarScrollEvent } from '../../lib/ui/tabBarCollapse';
 import { reverbColumnWidth } from '../../lib/media/reverbColumn';
 import { useTheme } from '../../lib/ui/theme';
 import { ON_MEDIA, STAGE } from '../../lib/ui/fixedColors';
@@ -109,6 +110,8 @@ export default function WatchScreen() {
     const h = Math.round(e.nativeEvent.layout.height);
     setListHeight(prev => (Math.abs(prev - h) < 1 ? prev : h));
   }, []);
+  // The tab pill gets a little smaller as the videos are paged down and returns on the way back up.
+  const onListScroll = useTabBarScrollEvent();
 
   const setActiveEchoId = useActiveVideoStore(s => s.setActiveEchoId);
   const setWarmEchoIds = useActiveVideoStore(s => s.setWarmEchoIds);
@@ -230,6 +233,8 @@ export default function WatchScreen() {
         data={feed}
         style={{ width: '100%', height: '100%' }}
         onLayout={onListLayout}
+        onScroll={onListScroll}
+        scrollEventThrottle={32}
         // iOS pages natively. On Android pagingEnabled and snapToInterval both snap, to two different
         // idea of a page, which is what made the list settle, jump and settle again.
         pagingEnabled={Platform.OS === 'ios'}
