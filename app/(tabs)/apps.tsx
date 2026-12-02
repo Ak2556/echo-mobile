@@ -10,6 +10,7 @@ import { MagnifyingGlass } from 'phosphor-react-native';
 import { useTheme } from '../../lib/ui/theme';
 import { useTracking } from '../../lib/ui/tracking';
 import { noteScroll } from '../../lib/ui/scrollActivity';
+import { useTabBarScroll } from '../../lib/ui/tabBarCollapse';
 import { getTodayProductivity, LocalSearchResult, searchLocalProductivity, TodayProductivity } from '../../lib/core/localSearch';
 import { formatMoney } from '../../lib/mini-apps/expenses';
 import { MOTION } from '../../lib/ui/motion';
@@ -169,10 +170,12 @@ export default function AppsScreen() {
     () => interpolate(scrollY.value, [12, 80], [0, 1], Extrapolation.CLAMP),
     target => { borderOpacity.value = reduceAnimations ? target : withSpring(target, MOTION.settle); },
   );
+  const onTabBarScroll = useTabBarScroll();
   const handleScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     scrollY.value = event.nativeEvent.contentOffset.y;
     noteScroll();
-  }, [scrollY]);
+    onTabBarScroll(event.nativeEvent.contentOffset.y);
+  }, [scrollY, onTabBarScroll]);
 
   const appById = useMemo(() => new Map<string, MiniApp>(APPS.map(app => [app.id, app])), []);
 
