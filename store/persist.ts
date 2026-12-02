@@ -170,13 +170,28 @@ export function createPersist(deps: PersistDeps) {
   return { storage, storageIsAsyncFallback, storageHydrate, persistGet, persistSet, persistDelete };
 }
 
+/** One thing openMMKV tried, kept so the reason MMKV did or did not start can be read back. */
+export interface MMKVOpenStep {
+  step: 'default' | 'path' | 'documents';
+  ok: boolean;
+  detail?: string;
+}
+
 export interface MMKVOpenDeps {
   /** react-native-mmkv's createMMKV. May throw. Mutates the config it is given. */
   createMMKV: (config: { id: string; path?: string }) => MMKVInstance;
-  /** A folder inside this app to keep the file in when the default one is unusable. */
+  /** A folder inside this app to keep the file in when the default one is unusable. May throw. */
   fallbackPath: () => string | null;
   /** Told once when the default location failed, so the fallback is never silent. */
   onFallback?: (reason: unknown) => void;
+  /** Handed every step, and the instance (null when none opened), once opening is over. */
+  report?: (steps: MMKVOpenStep[], instance: MMKVInstance | null) => void;
+}
+
+const MAX_DETAIL = 240;
+function errorText(e: unknown): string {
+  const message = typeof e === 'object' && e !== null && 'message' in e ? (e as { message: unknown }).message : e;
+  return String(message).slice(0, MAX_DETAIL);
 }
 
 /**
@@ -193,8 +208,17 @@ export interface MMKVOpenDeps {
  * an explicit folder inside the app, which skips the app-group lookup entirely.
  * Each attempt gets its own config object because createMMKV writes the app-group
  * path into the one it is given before it throws.
+ *
+ * A release build prints no JS logs and a device build cannot be attached to, so
+ * every step is reported with its real error: the retry also left no file on the
+ * phone, and with nothing recorded there was no way to tell why.
  */
 export function openMMKV(deps: MMKVOpenDeps): MMKVInstance | null {
+  const steps: MMKVOpenStep[] = [];
+  const finish = (result: MMKVInstance | null): MMKVInstance | null => {
+    try { deps.report?.(steps, result); } catch { /* reporting is best effort */ }
+    return result;
+  };
   const attempt = (config: { id: string; path?: string }): MMKVInstance => {
     const instance = deps.createMMKV(config);
     // Touch it once so a lazy/broken native binding fails here (-> fallback)
@@ -205,21 +229,35 @@ export function openMMKV(deps: MMKVOpenDeps): MMKVInstance | null {
 
   let firstError: unknown;
   try {
-    return attempt({ id: 'echo' });
+    const instance = attempt({ id: 'echo' });
+    steps.push({ step: 'default', ok: true });
+    return finish(instance);
   } catch (e) {
     firstError = e;
+    steps.push({ step: 'default', ok: false, detail: errorText(e) });
   }
 
   let path: string | null = null;
-  try { path = deps.fallbackPath(); } catch { path = null; }
-  if (!path) return null;
+  try {
+    path = deps.fallbackPath();
+  } catch (e) {
+    steps.push({ step: 'path', ok: false, detail: errorText(e) });
+    return finish(null);
+  }
+  if (!path) {
+    steps.push({ step: 'path', ok: false, detail: 'no folder' });
+    return finish(null);
+  }
+  steps.push({ step: 'path', ok: true, detail: path.slice(0, MAX_DETAIL) });
 
   try {
     const instance = attempt({ id: 'echo', path });
+    steps.push({ step: 'documents', ok: true });
     try { deps.onFallback?.(firstError); } catch { /* reporting is best effort */ }
-    return instance;
-  } catch {
-    return null;
+    return finish(instance);
+  } catch (e) {
+    steps.push({ step: 'documents', ok: false, detail: errorText(e) });
+    return finish(null);
   }
 }
 
@@ -237,13 +275,38 @@ export function mmkvFolderFromDocumentUri(uri: string): string | null {
 }
 
 function documentsMmkvPath(): string | null {
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { Paths } = require('expo-file-system');
-    return mmkvFolderFromDocumentUri(Paths.document.uri);
-  } catch {
-    return null;
-  }
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Paths } = require('expo-file-system');
+  const uri = Paths.document.uri;
+  const folder = mmkvFolderFromDocumentUri(uri);
+  if (!folder) throw new Error(`document uri not usable: ${String(uri)}`);
+  return folder;
+}
+
+/** Where the outcome is kept, outside the `echo:` keys so hydration never copies it into MMKV. */
+export const MMKV_OPEN_DIAG_KEY = '__echo_diag_mmkv_open__';
+
+/** Set inside MMKV once an outcome has been recorded, so a working start records itself once, not every launch. */
+export const MMKV_OPEN_RECORDED_KEY = '__echo_diag_mmkv_open_recorded__';
+
+/**
+ * What to keep of an open attempt, or null when it is already on record.
+ *
+ * Recording only failures would make "opened fine" indistinguishable from "this
+ * code never ran", so a start that works is recorded once too. The flag for that
+ * lives inside MMKV itself, so a healthy cold start makes no AsyncStorage call at
+ * all after the first; a start that did not open MMKV has no flag and records
+ * every time, but is on AsyncStorage anyway. The result is a small JSON string,
+ * short enough to sit inline in AsyncStorage's manifest so it can be read back
+ * from the device.
+ */
+export function mmkvOpenDiagnostic(
+  steps: readonly MMKVOpenStep[],
+  alreadyRecorded: boolean,
+  now: number = Date.now(),
+): string | null {
+  if (alreadyRecorded) return null;
+  return JSON.stringify({ at: now, steps });
 }
 
 function loadMMKV(): MMKVInstance | null {
@@ -253,6 +316,14 @@ function loadMMKV(): MMKVInstance | null {
     fallbackPath: documentsMmkvPath,
     onFallback: (reason) => {
       console.warn('[persist] MMKV could not use its default location; using Documents/mmkv instead:', reason);
+    },
+    report: (steps, instance) => {
+      let recorded = false;
+      try { recorded = !!instance && instance.getString(MMKV_OPEN_RECORDED_KEY) === '1'; } catch { recorded = false; }
+      const diagnostic = mmkvOpenDiagnostic(steps, recorded);
+      if (!diagnostic) return;
+      try { instance?.set(MMKV_OPEN_RECORDED_KEY, '1'); } catch { /* best effort */ }
+      void loadAsyncStorage()?.setItem(MMKV_OPEN_DIAG_KEY, diagnostic).catch(() => {});
     },
   });
 }

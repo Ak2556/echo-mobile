@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createPersist, mmkvFolderFromDocumentUri, openMMKV } from './persist';
+import { createPersist, MMKV_OPEN_DIAG_KEY, MMKV_OPEN_RECORDED_KEY, mmkvFolderFromDocumentUri, mmkvOpenDiagnostic, openMMKV } from './persist';
 
 // react-native-mmkv 4 has no `MMKV` class (only createMMKV), so the v3 call
 // `new MMKV()` always threw, the try/catch swallowed it, and the whole app ran on
@@ -287,5 +287,105 @@ describe('mmkvFolderFromDocumentUri', () => {
     expect(mmkvFolderFromDocumentUri('file://')).toBeNull();
     expect(mmkvFolderFromDocumentUri('Documents/')).toBeNull();
     expect(mmkvFolderFromDocumentUri(undefined as unknown as string)).toBeNull();
+  });
+});
+
+// A release build prints no JS logs, and a TestFlight/device build cannot be debugged,
+// so when MMKV did not start on the owner's iPhone there was nothing to read: the file
+// was missing and the reason was not recorded anywhere. openMMKV now says what each
+// step did, so the real error can be read back from the device.
+describe('openMMKV: records what happened', () => {
+  it('reports one ok step when the default location works', () => {
+    const seen: unknown[] = [];
+    openMMKV({
+      createMMKV: () => fakeMMKV(),
+      fallbackPath: () => '/docs/mmkv',
+      report: (steps) => seen.push(steps),
+    });
+    expect(seen).toEqual([[{ step: 'default', ok: true }]]);
+  });
+
+  it('reports the real error of the default attempt and of the retry', () => {
+    const seen: unknown[] = [];
+    openMMKV({
+      createMMKV: (c) => { throw new Error(c.path ? 'cannot create file in /docs/mmkv' : 'Container for AppGroup "g" not accessible'); },
+      fallbackPath: () => '/docs/mmkv',
+      report: (steps) => seen.push(steps),
+    });
+    expect(seen).toEqual([[
+      { step: 'default', ok: false, detail: 'Container for AppGroup "g" not accessible' },
+      { step: 'path', ok: true, detail: '/docs/mmkv' },
+      { step: 'documents', ok: false, detail: 'cannot create file in /docs/mmkv' },
+    ]]);
+  });
+
+  it('says so when there was no folder to retry with, and why', () => {
+    const seen: unknown[] = [];
+    openMMKV({
+      createMMKV: () => { throw new Error('nope'); },
+      fallbackPath: () => { throw new Error('Cannot read property document of undefined'); },
+      report: (steps) => seen.push(steps),
+    });
+    expect(seen).toEqual([[
+      { step: 'default', ok: false, detail: 'nope' },
+      { step: 'path', ok: false, detail: 'Cannot read property document of undefined' },
+    ]]);
+    const none: unknown[] = [];
+    openMMKV({ createMMKV: () => { throw new Error('nope'); }, fallbackPath: () => null, report: (s) => none.push(s) });
+    expect(none).toEqual([[{ step: 'default', ok: false, detail: 'nope' }, { step: 'path', ok: false, detail: 'no folder' }]]);
+  });
+
+  it('keeps each error short and copes with a thrown non-Error', () => {
+    const seen: { detail?: string }[][] = [];
+    openMMKV({
+      createMMKV: () => { throw 'x'.repeat(5000); },
+      fallbackPath: () => null,
+      report: (steps) => seen.push(steps),
+    });
+    expect(seen[0][0].detail).toHaveLength(240);
+  });
+
+  it('a report that throws never breaks opening', () => {
+    const m = openMMKV({
+      createMMKV: () => fakeMMKV(),
+      fallbackPath: () => '/docs/mmkv',
+      report: () => { throw new Error('boom'); },
+    });
+    expect(m).not.toBeNull();
+  });
+});
+
+describe('mmkvOpenDiagnostic', () => {
+  const ok = [{ step: 'default' as const, ok: true }];
+  it('records a start that worked, once, so "opened fine" can be told from "never ran"', () => {
+    expect(JSON.parse(mmkvOpenDiagnostic(ok, false, 1700000000000)!)).toEqual({ at: 1700000000000, steps: ok });
+  });
+  it('keeps nothing once it is on record, so a healthy cold start makes no extra AsyncStorage call', () => {
+    expect(mmkvOpenDiagnostic(ok, true)).toBeNull();
+    expect(mmkvOpenDiagnostic([{ step: 'default', ok: false, detail: 'x' }], true)).toBeNull();
+  });
+  it('keeps every step, small enough for AsyncStorage to store it inline', () => {
+    const steps = [
+      { step: 'default' as const, ok: false, detail: 'x'.repeat(240) },
+      { step: 'path' as const, ok: true, detail: 'p'.repeat(240) },
+      { step: 'documents' as const, ok: false, detail: 'y'.repeat(240) },
+    ];
+    const text = mmkvOpenDiagnostic(steps, false, 1700000000000)!;
+    expect(JSON.parse(text)).toEqual({ at: 1700000000000, steps });
+    expect(text.length).toBeLessThan(1024); // react-native-async-storage keeps values under 1024 chars in manifest.json
+  });
+  it('lives outside the echo: keys, which are the only ones hydration copies into MMKV', () => {
+    expect(MMKV_OPEN_DIAG_KEY.startsWith('echo:')).toBe(false);
+    expect(MMKV_OPEN_RECORDED_KEY.startsWith('echo:')).toBe(false);
+  });
+});
+
+describe('openMMKV: report hands over the instance', () => {
+  it('the instance on success, null when nothing opened', () => {
+    const got: unknown[] = [];
+    const inst = fakeMMKV();
+    openMMKV({ createMMKV: () => inst, fallbackPath: () => null, report: (_s, i) => got.push(i) });
+    openMMKV({ createMMKV: () => { throw new Error('x'); }, fallbackPath: () => null, report: (_s, i) => got.push(i) });
+    expect(got).toEqual([inst, null]);
   });
 });
