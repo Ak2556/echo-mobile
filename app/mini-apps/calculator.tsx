@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { ICON_SIZE } from '../../lib/ui/icons';
 import { View, Text, ScrollView, StyleSheet, Share, Clipboard } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Backspace, ClockCounterClockwise, Copy, Equals, Function as FunctionIcon, ShareNetwork } from 'phosphor-react-native';
 import { MiniAppShell } from '../../components/mini-apps/MiniAppShell';
 import { HeaderActionButton } from '../../components/ui/HeaderActionButton';
@@ -11,6 +10,8 @@ import { useTheme } from '../../lib/ui/theme';
 import { useResponsiveLayout } from '../../lib/ui/responsive';
 import { showToast } from '../../components/ui/Toast';
 import { ttx } from '../../lib/i18n/i18n';
+import { calculatorSizing } from '../../lib/mini-apps/calculatorLayout';
+import { useMiniAppEmbedded } from '../../lib/mini-apps/miniAppEmbed';
 
 type KeyKind = 'number' | 'operator' | 'utility' | 'science' | 'equals';
 type KeySpec = { label: string; kind: KeyKind; wide?: boolean; action?: string };
@@ -176,7 +177,12 @@ function ScienceKey({ item, active, accent, colors, onPress }: { item: KeySpec; 
 export default function CalculatorScreen() {
   const { colors, radius, fontSizes } = useTheme();
   const layout = useResponsiveLayout();
-  const insets = useSafeAreaInsets();
+  const embedded = useMiniAppEmbedded();
+  // The space this screen really has, as measured. It is smaller in the floating panel
+  // than the window, which is what the sizing used to assume: the content overflowed
+  // upward over the panel's header. Content that still cannot fit scrolls instead.
+  const [viewportHeight, setViewportHeight] = useState<number | null>(null);
+  const [contentHeight, setContentHeight] = useState(0);
   const accent = colors.accent;
 
   const [display, setDisplay] = useState('0');
@@ -302,21 +308,27 @@ export default function CalculatorScreen() {
     </View>
   );
 
-  const headerEstimate = insets.top + 78;
-  const availableHeight = Math.max(540, layout.height - headerEstimate - 18);
+  // Only the first frame, before the container has been measured, uses this guess.
+  const guessedViewport = embedded ? Math.round(layout.height * 0.72) - 97 : layout.height - 130;
+  const viewport = viewportHeight ?? guessedViewport;
+  const { keyHeight, gap, displayHeight } = calculatorSizing(viewport, history.length > 0);
   const panelWidth = Math.min(layout.contentWidth - PAD * 2, layout.isTablet ? 440 : 390);
-  const gap = availableHeight < 640 ? 8 : 10;
   const keyWidth = Math.floor((panelWidth - gap * 3) / 4);
-  const displayHeight = Math.max(132, Math.min(174, availableHeight * 0.26));
-  const scienceHeight = 40;
-  const remainingForKeys = availableHeight - displayHeight - scienceHeight - 76;
-  const keyHeight = Math.max(52, Math.min(70, Math.floor((remainingForKeys - gap * 4) / 5)));
   const readoutSize = display.length > 13 ? 34 : display.length > 9 ? 44 : Math.min(58, keyHeight * 0.82);
+  const scrolls = viewportHeight !== null && contentHeight > viewportHeight + 1;
   const activeScience = expression ? operator : '';
 
   return (
     <MiniAppShell title={ttx("Calculator")} headerRight={HeaderActions} scrollable={false}>
-      <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 14 }}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 14 }}
+        onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h > 0) setViewportHeight(h); }}
+        onContentSizeChange={(_w, h) => setContentHeight(h)}
+        scrollEnabled={scrolls}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+      >
         <View style={{ width: panelWidth, maxWidth: '100%' }}>
           <GlassPanel
             variant="medium"
@@ -422,7 +434,7 @@ export default function CalculatorScreen() {
             </Text>
           </View>
         </View>
-      </View>
+      </ScrollView>
     </MiniAppShell>
   );
 }
