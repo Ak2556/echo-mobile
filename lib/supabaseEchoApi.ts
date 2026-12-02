@@ -2023,6 +2023,30 @@ export async function fetchRemoteFollowingProfiles(userId: string): Promise<Supa
   return (profiles || []) as SupabaseProfileRow[];
 }
 
+/** Who liked a post, newest like first. Likes are readable on any post the viewer can see (RLS), so no migration is needed. */
+export async function fetchEchoLikers(echoId: string, limit = 200): Promise<{ profile: SupabaseProfileRow; likedAt: string }[]> {
+  const { data: rows, error } = await supabase
+    .from('echo_likes')
+    .select('user_id, created_at')
+    .eq('echo_id', echoId)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  const likes = (rows || []) as { user_id: string; created_at: string }[];
+  if (!likes.length) return [];
+  const { data: profiles, error: e2 } = await supabase
+    .from('profiles')
+    .select(PROFILE_SELECT)
+    .in('id', likes.map(l => l.user_id));
+  if (e2) throw e2;
+  const byId = new Map(((profiles || []) as SupabaseProfileRow[]).map(p => [p.id, p]));
+  // A like whose profile is gone (deleted account) is dropped rather than shown blank.
+  return likes.flatMap(l => {
+    const profile = byId.get(l.user_id);
+    return profile ? [{ profile, likedAt: l.created_at }] : [];
+  });
+}
+
 // The current viewer's follow relationships, for annotating connection lists:
 // `following` = ids the viewer follows; `followers` = ids that follow the viewer.
 export async function fetchMyFollowSets(): Promise<{ following: string[]; followers: string[] }> {
