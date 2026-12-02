@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 
 /**
  * The loading props, not the layout.
@@ -51,8 +51,9 @@ describe('MediaGrid image loading', () => {
     const { container } = render(<MediaGrid uris={uris(n)} />);
     const imgs = imagesIn(container);
 
-    // Every photo is its own page; none is hidden behind a "+N" tile.
-    expect(imgs.length).toBe(n);
+    // A single photo loads. Of a carousel, the page in view and the next one do; the others
+    // wait as tints (see shouldLoadPage), so there is one dot for each photo but not one download.
+    expect(imgs.length).toBe(Math.min(n, 2));
 
     for (const img of imgs) {
       const src = img.getAttribute('data-image-source')!;
@@ -75,13 +76,44 @@ describe('MediaGrid image loading', () => {
   it('gives each image its own recycling key', () => {
     const { container } = render(<MediaGrid uris={uris(4)} />);
     const keys = imagesIn(container).map(i => i.getAttribute('data-recycling-key'));
-    expect(new Set(keys).size).toBe(4);
+    expect(keys.length).toBe(2);
+    expect(new Set(keys).size).toBe(2);
   });
 
   it('shows every photo of a long post as a page, with no +N overlay', () => {
     const { container } = render(<MediaGrid uris={uris(7)} />);
-    expect(imagesIn(container).length).toBe(7);
+    expect(container.querySelectorAll('[data-testid="photo-dot"]').length).toBe(7);
     expect(container.textContent).not.toMatch(/\+\d/);
+  });
+
+  // On an emulator throttled to 4 Mbps, the top photo of the feed took 9.8 s to arrive because every
+  // page of every carousel was downloading beside it. A page downloads when it is in view or next to it.
+  it('downloads only the page in view and the next, not every photo of the post', () => {
+    const { container } = render(<MediaGrid uris={uris(6)} />);
+    const sources = imagesIn(container).map(i => i.getAttribute('data-image-source'));
+    expect(sources).toEqual(['https://cdn.invalid/p0.jpg', 'https://cdn.invalid/p1.jpg']);
+  });
+
+  it('puts the page in view ahead of its neighbour in the download queue', () => {
+    const { container } = render(<MediaGrid uris={uris(3)} />);
+    const [inView, next] = imagesIn(container);
+    expect(inView.getAttribute('data-priority')).toBe('high');
+    expect(next.getAttribute('data-priority')).toBe('low');
+  });
+
+  it('moves the window along as the post is swiped', () => {
+    // jsdom lays nothing out, so the window is 0 wide and so is a page until it is given a width.
+    const PAGE = 400;
+    Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: PAGE });
+    window.dispatchEvent(new Event('resize'));
+
+    const { container } = render(<MediaGrid uris={uris(6)} />);
+    const scroller = container.querySelector('[data-testid="photo-carousel"]') as HTMLElement;
+    fireEvent.scroll(scroller, { target: { scrollLeft: 3 * PAGE } });
+    const sources = imagesIn(container).map(i => i.getAttribute('data-image-source'));
+    expect(sources).toEqual(['https://cdn.invalid/p2.jpg', 'https://cdn.invalid/p3.jpg', 'https://cdn.invalid/p4.jpg']);
+    const inView = imagesIn(container).find(i => i.getAttribute('data-image-source')!.endsWith('p3.jpg'))!;
+    expect(inView.getAttribute('data-priority')).toBe('high');
   });
 
   it('tells you where you are in a post with several photos', () => {
@@ -104,6 +136,7 @@ describe('MediaGrid image loading', () => {
   // (iPhone, 2026-12-02). A single photo takes its own shape, so it keeps the bias.
   it('crops carousel pages from the centre, so no page is pushed off its frame', () => {
     const { container } = render(<MediaGrid uris={uris(4)} />);
+    expect(imagesIn(container).length).toBeGreaterThan(0);
     for (const img of imagesIn(container)) {
       expect(img.getAttribute('data-content-position')).toBeNull();
     }

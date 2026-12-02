@@ -24,6 +24,7 @@ export interface ImageProps extends ViewProps {
   recyclingKey?: string;
   tintColor?: string;
   contentPosition?: unknown;
+  priority?: string;
 }
 
 function sourceUri(source: unknown): string | undefined {
@@ -53,7 +54,7 @@ function placeholderLabel(placeholder: unknown): string | undefined {
  * channel it does forward — {imageSource: 'x'} arrives as data-image-source="x".
  */
 export const Image = React.forwardRef<unknown, ImageProps>(
-  ({ source, contentFit, transition, placeholder, cachePolicy, recyclingKey, tintColor, contentPosition, children, ...rest }, ref) =>
+  ({ source, contentFit, transition, placeholder, cachePolicy, recyclingKey, tintColor, contentPosition, priority, children, ...rest }, ref) =>
     React.createElement(
       View,
       {
@@ -68,6 +69,7 @@ export const Image = React.forwardRef<unknown, ImageProps>(
           recyclingKey,
           tintColor,
           contentPosition: contentPosition == null ? undefined : JSON.stringify(contentPosition),
+          priority,
         },
       } as never,
       children,

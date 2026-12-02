@@ -15,7 +15,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { ttx } from '../../lib/i18n/i18n';
 import { useA11ySignals } from '../../lib/ui/a11ySignals';
 import { photoLabel } from '../../lib/media/altText';
-import { isPhotoCarousel, pageIndexFromOffset } from '../../lib/media/carouselPage';
+import { isPhotoCarousel, pageIndexFromOffset, shouldLoadPage } from '../../lib/media/carouselPage';
 import { useEchoAltTexts } from '../../hooks/queries/useEchoAltTexts';
 
 interface MediaGridProps {
@@ -39,7 +39,13 @@ interface MediaGridProps {
  * the new one decodes, and without a tint and a `transition` the image pops in
  * against grey.
  */
-function GridImage({ uri, onSize, centered = false }: { uri: string; onSize?: (width: number, height: number) => void; centered?: boolean }) {
+function GridImage({ uri, onSize, centered = false, priority }: {
+  uri: string;
+  onSize?: (width: number, height: number) => void;
+  centered?: boolean;
+  /** Which of the downloads waiting for a turn goes first; the page on screen is high, its neighbours low. */
+  priority?: 'low' | 'normal' | 'high';
+}) {
   const dataSaver = useAppStore(s => s.dataSaver);
   const { held, load } = useDataSaverPhoto(uri, dataSaver);
   // Data Saver: nothing is downloaded until the person asks for this photo.
@@ -55,6 +61,7 @@ function GridImage({ uri, onSize, centered = false }: { uri: string; onSize?: (w
       // pushed it down and left a band of tint along its top. Those centre.
       contentPosition={centered ? undefined : PHOTO_CROP_POSITION}
       onLoad={onSize ? e => onSize(e.source.width, e.source.height) : undefined}
+      priority={priority}
       cachePolicy="memory-disk"
       // Ties the decoded bitmap to this URI rather than to the recycled view,
       // so a cell that scrolls back into place cannot briefly show its
@@ -203,7 +210,10 @@ function PhotoCarousel({ uris, frame, borderRadius, fallbackWidth, onOpen, photo
     const { width, height } = e.nativeEvent.layout;
     if (width > 0 && height > 0 && (size?.w !== width || size.h !== height)) setSize({ w: width, h: height });
   };
-  const onSettle = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+  // On every scroll event, not only when it comes to rest: the pages either side of the one in view
+  // are the ones that load, so a swipe has to move that window as it goes. setPage bails out when
+  // the page has not changed, so most events cost nothing.
+  const trackPage = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     setPage(pageIndexFromOffset(e.nativeEvent.contentOffset.x, pageW, count));
   };
 
@@ -216,7 +226,9 @@ function PhotoCarousel({ uris, frame, borderRadius, fallbackWidth, onOpen, photo
         nestedScrollEnabled
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
-        onMomentumScrollEnd={onSettle}
+        onScroll={trackPage}
+        scrollEventThrottle={64}
+        onMomentumScrollEnd={trackPage}
         style={{ flex: 1 }}
       >
         {uris.map((uri, i) => (
@@ -226,7 +238,12 @@ function PhotoCarousel({ uris, frame, borderRadius, fallbackWidth, onOpen, photo
             onPress={() => onOpen(i)}
             style={{ width: pageW, height: size?.h ?? '100%' }}
           >
-            <GridImage uri={uri} onSize={i === 0 ? onFirstSize : undefined} centered />
+            {shouldLoadPage(i, page, count) ? (
+              <GridImage uri={uri} onSize={i === 0 ? onFirstSize : undefined} centered priority={i === page ? 'high' : 'low'} />
+            ) : (
+              // Out of reach of the next swipe: the tint alone, and no download yet.
+              <View style={{ flex: 1, backgroundColor: mediaPlaceholderTint(uri) }} />
+            )}
           </Pressable>
         ))}
       </ScrollView>
