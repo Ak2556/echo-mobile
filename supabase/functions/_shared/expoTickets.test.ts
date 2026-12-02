@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { chunk, classifyTickets, deviceTokens } from './expoTickets';
+import { CURRENT_IOS_BUNDLE_ID, chunk, classifyTickets, deviceTokens, isRetiredBundleCredentialError } from './expoTickets';
 
 const A = 'ExponentPushToken[aaa]';
 const B = 'ExpoPushToken[bbb]';
@@ -69,6 +70,56 @@ describe('classifyTickets', () => {
 
   it('reports a missing ticket instead of assuming success', () => {
     expect(classifyTickets([A, B], [{ status: 'ok', id: 't1' }]).fatal).toEqual([{ token: B, error: 'no ticket' }]);
+  });
+});
+
+describe('a retired iOS bundle id', () => {
+  // The wording Expo returned in production for a pre-2026-08-23 install.
+  const RETIRED = {
+    status: 'error' as const,
+    message: 'Could not find APNs credentials for com.ak2556.echo (@akash2556/echo). You may need to generate or upload new push credentials.',
+    details: { error: 'InvalidCredentials' },
+  };
+
+  it('treats a token from a retired bundle as dead, so it is pruned and nothing is reported', () => {
+    const out = classifyTickets([A, B], [RETIRED, { status: 'ok', id: 't1' }]);
+    expect(out.dead).toEqual([A]);
+    expect(out.fatal).toEqual([]);
+    expect(out.accepted).toEqual([{ token: B, ticketId: 't1' }]);
+  });
+
+  it('stays fatal for the current bundle id: that is a revoked or expired key, an outage', () => {
+    const out = classifyTickets([A], [
+      { ...RETIRED, message: `Could not find APNs credentials for ${CURRENT_IOS_BUNDLE_ID} (@akash2556/echo).` },
+    ]);
+    expect(out.dead).toEqual([]);
+    expect(out.fatal).toHaveLength(1);
+  });
+
+  it('stays fatal when the message names no bundle id', () => {
+    expect(isRetiredBundleCredentialError({ status: 'error', message: 'bad creds', details: { error: 'InvalidCredentials' } })).toBe(false);
+    expect(isRetiredBundleCredentialError({ status: 'error', details: { error: 'InvalidCredentials' } })).toBe(false);
+  });
+
+  it('stays fatal for an Android credential error, a dead FCM key', () => {
+    expect(
+      isRetiredBundleCredentialError({
+        status: 'error',
+        message: 'Unable to retrieve the FCM server key for the recipient’s app.',
+        details: { error: 'InvalidCredentials' },
+      }),
+    ).toBe(false);
+  });
+
+  it('only reads InvalidCredentials, so another error that mentions the words is not swallowed', () => {
+    expect(
+      isRetiredBundleCredentialError({ ...RETIRED, details: { error: 'MessageRateExceeded' } }),
+    ).toBe(false);
+  });
+
+  it('names the bundle id the app ships under, so the exception cannot drift from app.json', () => {
+    const app = JSON.parse(readFileSync('app.json', 'utf8')).expo;
+    expect(CURRENT_IOS_BUNDLE_ID).toBe(app.ios.bundleIdentifier);
   });
 });
 
