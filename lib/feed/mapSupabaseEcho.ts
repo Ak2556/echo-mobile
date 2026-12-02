@@ -1,5 +1,6 @@
 import { EchoReaction, FeedItem, PerspectiveType, ReactionCounts } from '../../types';
 import { isVideoUri } from '../media/videoMedia';
+import { mixedMediaItems } from '../media/postMedia';
 import { normalizeLegacyMediaUrl } from '../routing/workerUrl';
 import { warmAvatarColor } from '../social/avatarPalette';
 import { withoutPlaceholderCaption } from './placeholderCaption';
@@ -107,6 +108,12 @@ export function mapEchoRowToFeedItem(
   const videoUri = echo.hls_url
     ? normalizeLegacyMediaUrl(echo.hls_url)
     : mediaUris?.find(isVideoUri);
+  // A post that holds photos and a video is shown as one swipeable set, in stored
+  // order. The video stays the raw stored URL here (a still frame is taken from it);
+  // `mediaUris` is the photos only, as it always was for screens that know nothing
+  // about the mix.
+  const mediaItems = mixedMediaItems(mediaUris);
+  const photoUris = mediaItems ? mediaUris?.filter(uri => !isVideoUri(uri)) : mediaUris;
   const moodActive = isMoodActive(author?.mood, author?.mood_expires_at);
   return {
     id: echo.id,
@@ -141,11 +148,12 @@ export function mapEchoRowToFeedItem(
     // media so those posts don't render with their video/photo stripped.
     postType: (() => {
       const stored = echo.post_type as FeedItem['postType'] | null | undefined;
-      const inferred = videoUri ? 'video' as const : mediaUris ? 'photo' as const : 'text' as const;
+      const inferred = mediaItems ? 'photo' as const : videoUri ? 'video' as const : mediaUris ? 'photo' as const : 'text' as const;
       return stored && stored !== 'text' ? stored : inferred;
     })(),
-    mediaUris: videoUri ? undefined : mediaUris,
+    mediaUris: mediaItems ? photoUris : videoUri ? undefined : mediaUris,
     videoUri,
+    mediaItems,
     quotedEchoId: echo.quoted_echo_id ?? undefined,
     rankScore: echo.rank_score ?? undefined,
     parentEchoId: echo.parent_echo_id ?? undefined,

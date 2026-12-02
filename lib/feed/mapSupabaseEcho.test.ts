@@ -99,4 +99,35 @@ describe('mapEchoRowToFeedItem', () => {
     expect(item.postType).toBe('video');
     expect(item.videoUri).toBe('https://x/object?id=1&contentType=video%2Fmp4');
   });
+
+  describe('a post that mixes photos and a video', () => {
+    const mixed = { ...echo, media_urls: ['https://x/a.jpg', 'https://x/b.jpg', 'https://x/clip.mp4'] };
+
+    it('lists everything in stored order for the carousel', () => {
+      const item = mapEchoRowToFeedItem(mixed, author, new Set(), new Set(), new Set());
+      expect(item.mediaItems).toEqual([
+        { kind: 'photo', uri: 'https://x/a.jpg' },
+        { kind: 'photo', uri: 'https://x/b.jpg' },
+        { kind: 'video', uri: 'https://x/clip.mp4' },
+      ]);
+    });
+
+    it('keeps the photos in mediaUris and the video in videoUri, so older screens still show the photos', () => {
+      const item = mapEchoRowToFeedItem(mixed, author, new Set(), new Set(), new Set());
+      expect(item.mediaUris).toEqual(['https://x/a.jpg', 'https://x/b.jpg']);
+      expect(item.videoUri).toBe('https://x/clip.mp4');
+    });
+
+    it('is a photo post, whatever the row claims about a missing type', () => {
+      const item = mapEchoRowToFeedItem(mixed, author, new Set(), new Set(), new Set());
+      expect(item.postType).toBe('photo');
+    });
+
+    it('does not set mediaItems for plain photo or plain video posts', () => {
+      const photos = mapEchoRowToFeedItem({ ...echo, media_urls: ['https://x/a.jpg', 'https://x/b.jpg'] }, author, new Set(), new Set(), new Set());
+      const clip = mapEchoRowToFeedItem({ ...echo, media_urls: ['https://x/video.mp4'] }, author, new Set(), new Set(), new Set());
+      expect(photos.mediaItems).toBeUndefined();
+      expect(clip.mediaItems).toBeUndefined();
+    });
+  });
 });

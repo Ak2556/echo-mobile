@@ -100,6 +100,7 @@ export function coerceFeedItem(e: FeedItem): FeedItem {
     postType: e.postType,
     mediaUris: e.mediaUris,
     videoUri: e.videoUri,
+    mediaItems: e.mediaItems,
     videoQualities: e.videoQualities,
     poll: e.poll,
     repostedBy: e.repostedBy,

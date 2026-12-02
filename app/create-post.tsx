@@ -46,6 +46,7 @@ import { getSessionUserId, uploadEchoImages, uploadEchoVideo, searchRemoteUsers 
 import { publishOrQueue } from '../lib/feed/publishEcho';
 import { AltTextSheet } from '../components/feed/AltTextSheet';
 import { altForPublish } from '../lib/media/altText';
+import { orderedMediaUrls } from '../lib/media/postMedia';
 import { PhotoEditor } from '../components/feed/PhotoEditor';
 import { isAppOnline } from '../lib/core/net';
 import { outbox } from '../store/outbox';
@@ -281,9 +282,12 @@ export default function CreatePostScreen() {
   const [pollOptions, setPollOptions] = useState(['', '']);
   const [pollDurationHours, setPollDurationHours] = useState(24);
 
-  // Post type is inferred from what's attached, not chosen from a picker.
-  const postType: PostType = videoUri.length > 0 ? 'video'
-    : imageUris.length > 0 ? 'photo'
+  // Post type is inferred from what's attached, not chosen from a picker. Photos
+  // win: a post with photos and a video is a photo post whose video is its last
+  // page. (Video used to win, so the photos on screen were silently left out of
+  // the post.)
+  const postType: PostType = imageUris.length > 0 ? 'photo'
+    : videoUri.length > 0 ? 'video'
     : pollActive ? 'poll'
     : 'text';
 
@@ -510,16 +514,37 @@ export default function CreatePostScreen() {
           }
           break;
         case 'photo': {
-          // Upload images to Storage first if remote
+          // A video attached beside the photos is the post's last page.
+          const withVideo = !!video && videoUri.length > 0;
+          let remoteVideoUrl: string | undefined;
+          // Upload images (and the video) to Storage first if remote
           if (remoteAuthorId && imageUris.length > 0 && isAppOnline()) {
             remoteMediaUrls = await uploadEchoImages(images);
+            if (withVideo && video) remoteVideoUrl = await uploadEchoVideo(video);
           }
           const finalUris = remoteMediaUrls ?? imageUris;
           // No caption means an empty caption. This used to save 'Photo post', which every screen then
           // showed as if the author had written it (lib/feed/placeholderCaption.ts hides old rows).
-          echo = coerceFeedItem({ ...base, postType: 'photo', prompt: response.trim(), response: '', mediaUris: finalUris });
+          const finalVideo = withVideo ? (remoteVideoUrl ?? videoUri) : undefined;
+          echo = coerceFeedItem({
+            ...base, postType: 'photo', prompt: response.trim(), response: '', mediaUris: finalUris,
+            ...(finalVideo ? {
+              videoUri: finalVideo,
+              mediaItems: [
+                ...finalUris.map(uri => ({ kind: 'photo' as const, uri })),
+                { kind: 'video' as const, uri: finalVideo },
+              ],
+            } : {}),
+          });
           if (remoteAuthorId) {
-            const publishPayload = { id: echoId, authorId: remoteAuthorId, prompt: response.trim(), response: '', mediaUrls: remoteMediaUrls || imageUris, mediaAlt: altForPublish(images), postType: 'photo', musicTitle: selectedMusic?.title, musicArtist: selectedMusic?.artist, musicUrl: selectedMusic?.url };
+            const publishPayload = {
+              id: echoId, authorId: remoteAuthorId, prompt: response.trim(), response: '',
+              // Photos first, the video last, so each photo keeps the position its description is stored under.
+              mediaUrls: orderedMediaUrls(remoteMediaUrls || imageUris, finalVideo),
+              // A post queued offline uploads its files later, and a file's name does not always say what it is.
+              ...(finalVideo ? { mediaKinds: [...finalUris.map(() => 'photo'), 'video'] } : {}),
+              mediaAlt: altForPublish(images), postType: 'photo', musicTitle: selectedMusic?.title, musicArtist: selectedMusic?.artist, musicUrl: selectedMusic?.url,
+            };
             if (!isAppOnline()) {
               echo.isPending = true;
               outbox.enqueue('publish', publishPayload);
@@ -1112,8 +1137,8 @@ export default function CreatePostScreen() {
         onClose={() => setCameraMenuOpen(false)}
         title={ttx('Camera')}
         actions={[
-          { key: 'photo', label: ttx('Take a photo'), icon: <Camera color={colors.accent} size={18} />, disabled: images.length >= MAX_PHOTOS || !!video, onPress: () => { setCameraMenuOpen(false); void takePhoto(); } },
-          { key: 'video', label: ttx('Record a video'), icon: <VideoCamera color={colors.accent} size={18} />, disabled: images.length > 0, onPress: () => { setCameraMenuOpen(false); void recordVideo(); } },
+          { key: 'photo', label: ttx('Take a photo'), icon: <Camera color={colors.accent} size={18} />, disabled: images.length >= MAX_PHOTOS, onPress: () => { setCameraMenuOpen(false); void takePhoto(); } },
+          { key: 'video', label: ttx('Record a video'), icon: <VideoCamera color={colors.accent} size={18} />, onPress: () => { setCameraMenuOpen(false); void recordVideo(); } },
         ]}
       />
 

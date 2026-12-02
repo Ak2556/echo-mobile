@@ -26,6 +26,8 @@ import { PollOption } from '../types';
 import { isSupabaseRemote } from '../lib/core/remoteConfig';
 import { updateRemoteEcho } from '../lib/supabaseEchoApi';
 import { withoutPlaceholderCaption } from '../lib/feed/placeholderCaption';
+import { MAX_POST_PHOTOS } from '../lib/media/composerMedia';
+import { orderedMediaUrls } from '../lib/media/postMedia';
 import { ttx } from '../lib/i18n/i18n';
 
 type PostType = 'text' | 'photo' | 'video' | 'poll';
@@ -92,7 +94,7 @@ export default function EditPostScreen() {
     }
   })();
 
-  const addImageUrl = () => { if (imageUrls.length < 4) setImageUrls(p => [...p, '']); };
+  const addImageUrl = () => { if (imageUrls.length < MAX_POST_PHOTOS) setImageUrls(p => [...p, '']); };
   const updateImageUrl = (idx: number, val: string) => setImageUrls(p => p.map((u, i) => i === idx ? val : u));
   const removeImageUrl = (idx: number) => setImageUrls(p => p.filter((_, i) => i !== idx).concat(p.length === 1 ? [''] : []));
 
@@ -104,15 +106,28 @@ export default function EditPostScreen() {
     if (!canSave || !echo) return;
     const hashtags = tagsRaw.split(/[\s,]+/).map(t => t.replace(/^#/, '').trim()).filter(Boolean);
     const updates: Partial<typeof echo> = { postType, hashtags };
+    // What goes to the server as the post's media list; left undefined when this edit does not change it.
+    let storedMediaUrls: string[] | undefined;
 
     switch (postType) {
       case 'text':
         Object.assign(updates, { prompt: prompt.trim(), response: response.trim(), mediaUris: undefined, videoUri: undefined, poll: undefined });
         break;
-      case 'photo':
+      case 'photo': {
         // An empty caption stays empty: the placeholder this used to save was shown as if written.
-        Object.assign(updates, { prompt: caption.trim(), response: '', mediaUris: validImages, videoUri: undefined, poll: undefined });
+        // A post that mixes photos and a video keeps its video: it is not editable here,
+        // and saving only the photo list used to delete it from the post.
+        const keptVideo = echo.mediaItems?.find(i => i.kind === 'video')?.uri;
+        Object.assign(updates, {
+          prompt: caption.trim(), response: '', mediaUris: validImages, poll: undefined,
+          videoUri: keptVideo,
+          mediaItems: keptVideo
+            ? [...validImages.map(uri => ({ kind: 'photo' as const, uri })), { kind: 'video' as const, uri: keptVideo }]
+            : undefined,
+        });
+        storedMediaUrls = orderedMediaUrls(validImages, keptVideo);
         break;
+      }
       case 'video':
         Object.assign(updates, { prompt: caption.trim(), response: '', videoUri: videoUrl.trim(), mediaUris: undefined, poll: undefined });
         break;
@@ -142,7 +157,7 @@ export default function EditPostScreen() {
           title: updates.prompt !== undefined ? updates.prompt.trim().slice(0, 80) : undefined,
           prompt: updates.prompt,
           response: updates.response,
-          media_urls: updates.mediaUris,
+          media_urls: storedMediaUrls,
         });
       } catch (e) {
         setSaving(false);
