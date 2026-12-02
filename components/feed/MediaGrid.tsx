@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ICON_SIZE } from '../../lib/ui/icons';
 import {
   View, Pressable, Text, ScrollView, useWindowDimensions,
@@ -16,11 +16,22 @@ import { useAppStore } from '../../store/useAppStore';
 import { ttx } from '../../lib/i18n/i18n';
 import { useA11ySignals } from '../../lib/ui/a11ySignals';
 import { photoLabel } from '../../lib/media/altText';
-import { isPhotoCarousel, pageIndexFromOffset } from '../../lib/media/carouselPage';
+import { isPhotoCarousel, pageIndexFromOffset, shouldLoadPage } from '../../lib/media/carouselPage';
 import { useEchoAltTexts } from '../../hooks/queries/useEchoAltTexts';
+import type { MediaItem } from '../../types';
+import { VideoTile } from './VideoTile';
 
 interface MediaGridProps {
+  /** The photos. For a post that also has a video, just the photos: see `items`. */
   uris: string[];
+  /**
+   * Set when the post mixes photos and a video: every page in display order. The
+   * carousel then shows them all, a video page being a still frame with a play
+   * button (never a player) that calls `onOpenVideo`.
+   */
+  items?: MediaItem[];
+  /** Opens a video page's clip; the card sends it to the Watch tab. */
+  onOpenVideo?: (uri: string) => void;
   /** Fill this exact height instead of the default aspect heights (e.g. the
    *  full-bleed hero card). Multi-image grids split it across their rows. */
   height?: number;
@@ -40,7 +51,13 @@ interface MediaGridProps {
  * the new one decodes, and without a tint and a `transition` the image pops in
  * against grey.
  */
-function GridImage({ uri, onSize, centered = false }: { uri: string; onSize?: (width: number, height: number) => void; centered?: boolean }) {
+function GridImage({ uri, onSize, centered = false, priority }: {
+  uri: string;
+  onSize?: (width: number, height: number) => void;
+  centered?: boolean;
+  /** Which of the downloads waiting for a turn goes first; the page on screen is high, its neighbours low. */
+  priority?: 'low' | 'normal' | 'high';
+}) {
   const dataSaver = useAppStore(s => s.dataSaver);
   const { held, load } = useDataSaverPhoto(uri, dataSaver);
   // expo-image asks once and leaves a failed photo as its background tint for good; this asks again.
@@ -62,6 +79,7 @@ function GridImage({ uri, onSize, centered = false }: { uri: string; onSize?: (w
       contentPosition={centered ? undefined : PHOTO_CROP_POSITION}
       onLoad={e => { retry.onLoad(); onSize?.(e.source.width, e.source.height); }}
       onError={retry.onError}
+      priority={priority}
       cachePolicy="memory-disk"
       // Ties the decoded bitmap to this URI rather than to the recycled view,
       // so a cell that scrolls back into place cannot briefly show its
@@ -129,11 +147,17 @@ function MediaGridWithAlt(props: MediaGridProps) {
   return <MediaGridView {...props} alts={alts} />;
 }
 
-function MediaGridView({ uris, height, allowDownloads = false, alts }: MediaGridProps & { alts?: string[] }) {
+function MediaGridView({ uris, items, onOpenVideo, height, allowDownloads = false, alts }: MediaGridProps & { alts?: string[] }) {
   const { radius } = useTheme();
   const { width: winW, height: winH } = useWindowDimensions();
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  // Photos only: the viewer, the descriptions and "Photo 2 of 5" all count these.
   const count = uris.length;
+  // Everything the carousel pages through: the photos, plus a video when there is one.
+  const pages = useMemo<MediaItem[]>(
+    () => items ?? uris.map(uri => ({ kind: 'photo' as const, uri })),
+    [items, uris],
+  );
 
   const open = (idx: number) => setViewerIndex(idx);
   // What a screen reader says for each photo: the author's description when there is
@@ -161,7 +185,7 @@ function MediaGridView({ uris, height, allowDownloads = false, alts }: MediaGrid
   return (
     <>
       {/* 1 image */}
-      {count === 1 && (
+      {pages.length === 1 && count === 1 && (
         <Pressable {...photoProps(0)} onPress={() => open(0)}
           style={[
             { borderRadius: height ? 0 : radius.card, overflow: 'hidden' },
@@ -173,15 +197,17 @@ function MediaGridView({ uris, height, allowDownloads = false, alts }: MediaGrid
         </Pressable>
       )}
 
-      {/* 2 or more: one page per photo, swiped sideways. It takes the first photo's
-          frame, as a single photo does, so a post is the same height either way. */}
-      {isPhotoCarousel(count) && (
+      {/* 2 or more: one page per photo, swiped sideways. A page is a photo or the post's
+          video. It takes the first photo's frame, as a single photo does, so a post is the
+          same height either way. */}
+      {isPhotoCarousel(pages.length) && (
         <PhotoCarousel
-          uris={uris}
+          pages={pages}
           frame={frame}
           borderRadius={height ? 0 : radius.card}
           fallbackWidth={winW}
-          onOpen={open}
+          onOpenPhoto={open}
+          onOpenVideo={onOpenVideo}
           photoProps={photoProps}
           onFirstSize={height ? undefined : learnSize}
         />
@@ -210,16 +236,25 @@ type PhotoPressProps = {
  * many there are. The card around it must not also slide under the same drag:
  * FeedCard turns its own swipe off for these posts (see isPhotoCarousel).
  */
-function PhotoCarousel({ uris, frame, borderRadius, fallbackWidth, onOpen, photoProps, onFirstSize }: {
-  uris: string[];
+function PhotoCarousel({ pages, frame, borderRadius, fallbackWidth, onOpenPhoto, onOpenVideo, photoProps, onFirstSize }: {
+  pages: MediaItem[];
   frame: object;
   borderRadius: number;
   fallbackWidth: number;
-  onOpen: (index: number) => void;
-  photoProps: (index: number) => PhotoPressProps;
+  /** Called with the photo's position among the photos, which is what the viewer indexes by. */
+  onOpenPhoto: (photoIndex: number) => void;
+  onOpenVideo?: (uri: string) => void;
+  photoProps: (photoIndex: number) => PhotoPressProps;
   onFirstSize?: (width: number, height: number) => void;
 }) {
-  const count = uris.length;
+  const count = pages.length;
+  // A page's place among the photos (-1 for the video), for the viewer and the
+  // descriptions; and the first photo page, whose size sets the frame's shape.
+  const photoIndexes = useMemo(() => {
+    let n = 0;
+    return pages.map(p => (p.kind === 'photo' ? n++ : -1));
+  }, [pages]);
+  const firstPhotoPage = photoIndexes.indexOf(0);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [page, setPage] = useState(0);
   // Until the first layout the window width is a close guess (a card is nearly
@@ -230,7 +265,10 @@ function PhotoCarousel({ uris, frame, borderRadius, fallbackWidth, onOpen, photo
     const { width, height } = e.nativeEvent.layout;
     if (width > 0 && height > 0 && (size?.w !== width || size.h !== height)) setSize({ w: width, h: height });
   };
-  const onSettle = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+  // On every scroll event, not only when it comes to rest: the pages either side of the one in view
+  // are the ones that load, so a swipe has to move that window as it goes. setPage bails out when
+  // the page has not changed, so most events cost nothing.
+  const trackPage = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     setPage(pageIndexFromOffset(e.nativeEvent.contentOffset.x, pageW, count));
   };
 
@@ -243,19 +281,40 @@ function PhotoCarousel({ uris, frame, borderRadius, fallbackWidth, onOpen, photo
         nestedScrollEnabled
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
-        onMomentumScrollEnd={onSettle}
+        onScroll={trackPage}
+        scrollEventThrottle={64}
+        onMomentumScrollEnd={trackPage}
         style={{ flex: 1 }}
       >
-        {uris.map((uri, i) => (
-          <Pressable
-            key={`${uri}-${i}`}
-            {...photoProps(i)}
-            onPress={() => onOpen(i)}
-            style={{ width: pageW, height: size?.h ?? '100%' }}
-          >
-            <GridImage uri={uri} onSize={i === 0 ? onFirstSize : undefined} centered />
-          </Pressable>
-        ))}
+        {pages.map((p, i) =>
+          p.kind === 'video' ? (
+            // A still frame and a play button, never a player: a post's video costs nothing
+            // to scroll past, and its frame is only taken once its page is the one on show.
+            <View key={`${p.uri}-${i}`} style={{ width: pageW, height: size?.h ?? '100%' }}>
+              <VideoTile
+                uri={p.uri}
+                borderRadius={0}
+                fill
+                posterEnabled={i === page}
+                onPress={() => onOpenVideo?.(p.uri)}
+              />
+            </View>
+          ) : (
+            <Pressable
+              key={`${p.uri}-${i}`}
+              {...photoProps(photoIndexes[i])}
+              onPress={() => onOpenPhoto(photoIndexes[i])}
+              style={{ width: pageW, height: size?.h ?? '100%' }}
+            >
+              {shouldLoadPage(i, page, count) ? (
+                <GridImage uri={p.uri} onSize={i === firstPhotoPage ? onFirstSize : undefined} centered priority={i === page ? 'high' : 'low'} />
+              ) : (
+                // Out of reach of the next swipe: the tint alone, and no download yet.
+                <View style={{ flex: 1, backgroundColor: mediaPlaceholderTint(p.uri) }} />
+              )}
+            </Pressable>
+          ),
+        )}
       </ScrollView>
 
       {/* Where you are in the post. Decoration: each photo already tells a screen
@@ -274,9 +333,9 @@ function PhotoCarousel({ uris, frame, borderRadius, fallbackWidth, onOpen, photo
         importantForAccessibility="no-hide-descendants"
         style={{ position: 'absolute', left: 0, right: 0, bottom: 10, flexDirection: 'row', justifyContent: 'center', gap: 6 }}
       >
-        {uris.map((uri, i) => (
+        {pages.map((p, i) => (
           <View
-            key={`${uri}-${i}`}
+            key={`${p.uri}-${i}`}
             testID="photo-dot"
             style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: i === page ? '#fff' : 'rgba(255,255,255,0.5)' }}
           />

@@ -37,6 +37,16 @@ vi.mock('phosphor-react-native', () => ({
   ImageSquare: () => null,
 }));
 
+// The real tile takes a frame from the clip and needs native modules. What matters
+// here is that a video page is a tile, whose frame is only asked for on the page on show.
+vi.mock('./VideoTile', async () => {
+  const React = await import('react');
+  return {
+    VideoTile: (p: { uri: string; posterEnabled?: boolean }) =>
+      React.createElement('div', { 'data-video-tile': p.uri, 'data-poster-enabled': String(p.posterEnabled) }),
+  };
+});
+
 import { MediaGrid, isTabletPortrait } from './MediaGrid';
 import { MEDIA_FADE_MS, mediaPlaceholderTint } from './mediaPlaceholder';
 import { PHOTO_CROP_POSITION } from '../../lib/media/mediaFrame';
@@ -56,8 +66,9 @@ describe('MediaGrid image loading', () => {
     const { container } = render(<MediaGrid uris={uris(n)} />);
     const imgs = imagesIn(container);
 
-    // Every photo is its own page; none is hidden behind a "+N" tile.
-    expect(imgs.length).toBe(n);
+    // A single photo loads. Of a carousel, the page in view and the next one do; the others
+    // wait as tints (see shouldLoadPage), so there is one dot for each photo but not one download.
+    expect(imgs.length).toBe(Math.min(n, 2));
 
     for (const img of imgs) {
       const src = img.getAttribute('data-image-source')!;
@@ -80,13 +91,44 @@ describe('MediaGrid image loading', () => {
   it('gives each image its own recycling key', () => {
     const { container } = render(<MediaGrid uris={uris(4)} />);
     const keys = imagesIn(container).map(i => i.getAttribute('data-recycling-key'));
-    expect(new Set(keys).size).toBe(4);
+    expect(keys.length).toBe(2);
+    expect(new Set(keys).size).toBe(2);
   });
 
   it('shows every photo of a long post as a page, with no +N overlay', () => {
     const { container } = render(<MediaGrid uris={uris(7)} />);
-    expect(imagesIn(container).length).toBe(7);
+    expect(container.querySelectorAll('[data-testid="photo-dot"]').length).toBe(7);
     expect(container.textContent).not.toMatch(/\+\d/);
+  });
+
+  // On an emulator throttled to 4 Mbps, the top photo of the feed took 9.8 s to arrive because every
+  // page of every carousel was downloading beside it. A page downloads when it is in view or next to it.
+  it('downloads only the page in view and the next, not every photo of the post', () => {
+    const { container } = render(<MediaGrid uris={uris(6)} />);
+    const sources = imagesIn(container).map(i => i.getAttribute('data-image-source'));
+    expect(sources).toEqual(['https://cdn.invalid/p0.jpg', 'https://cdn.invalid/p1.jpg']);
+  });
+
+  it('puts the page in view ahead of its neighbour in the download queue', () => {
+    const { container } = render(<MediaGrid uris={uris(3)} />);
+    const [inView, next] = imagesIn(container);
+    expect(inView.getAttribute('data-priority')).toBe('high');
+    expect(next.getAttribute('data-priority')).toBe('low');
+  });
+
+  it('moves the window along as the post is swiped', () => {
+    // jsdom lays nothing out, so the window is 0 wide and so is a page until it is given a width.
+    const PAGE = 400;
+    Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: PAGE });
+    window.dispatchEvent(new Event('resize'));
+
+    const { container } = render(<MediaGrid uris={uris(6)} />);
+    const scroller = container.querySelector('[data-testid="photo-carousel"]') as HTMLElement;
+    fireEvent.scroll(scroller, { target: { scrollLeft: 3 * PAGE } });
+    const sources = imagesIn(container).map(i => i.getAttribute('data-image-source'));
+    expect(sources).toEqual(['https://cdn.invalid/p2.jpg', 'https://cdn.invalid/p3.jpg', 'https://cdn.invalid/p4.jpg']);
+    const inView = imagesIn(container).find(i => i.getAttribute('data-image-source')!.endsWith('p3.jpg'))!;
+    expect(inView.getAttribute('data-priority')).toBe('high');
   });
 
   it('tells you where you are in a post with several photos', () => {
@@ -102,6 +144,42 @@ describe('MediaGrid image loading', () => {
     expect(container.querySelectorAll('[data-testid="photo-dot"]').length).toBe(0);
   });
 
+  describe('a post that mixes photos and a video', () => {
+    const photosOnly = uris(2);
+    const clip = 'https://cdn.invalid/clip.mp4';
+    const items = [
+      { kind: 'photo' as const, uri: photosOnly[0] },
+      { kind: 'video' as const, uri: clip },
+      { kind: 'photo' as const, uri: photosOnly[1] },
+    ];
+
+    it('counts the video as a page', () => {
+      const { container } = render(<MediaGrid uris={photosOnly} items={items} />);
+      expect(container.textContent).toContain('1/3');
+      expect(container.querySelectorAll('[data-testid="photo-dot"]').length).toBe(3);
+    });
+
+    it('shows the video as a tile, never a player', () => {
+      const { container } = render(<MediaGrid uris={photosOnly} items={items} />);
+      const tile = container.querySelector('[data-video-tile]');
+      expect(tile?.getAttribute('data-video-tile')).toBe(clip);
+    });
+
+    it("holds back the tile's frame until its page is the one on show", () => {
+      // Page 0 is on show and the video is page 1, so no frame is taken yet.
+      const { container } = render(<MediaGrid uris={photosOnly} items={items} />);
+      expect(container.querySelector('[data-video-tile]')?.getAttribute('data-poster-enabled')).toBe('false');
+    });
+
+    it('loads the photo in view with the full prop set; the video is no image', () => {
+      const { container } = render(<MediaGrid uris={photosOnly} items={items} />);
+      const imgs = imagesIn(container);
+      // Page 0 is in view and page 1 is the video, so the second photo (page 2) is out of reach: a tint.
+      expect(imgs.map(i => i.getAttribute('data-image-source'))).toEqual([photosOnly[0]]);
+      expect(imgs.map(i => i.getAttribute('data-recycling-key'))).toEqual([photosOnly[0]]);
+    });
+  });
+
   // expo-image puts a percentage `top` at that share of the free space,
   // container minus content. A carousel page whose photo is a different shape
   // from the first one's frame has free space of either sign, and the upper-third
@@ -109,6 +187,7 @@ describe('MediaGrid image loading', () => {
   // (iPhone, 2026-12-02). A single photo takes its own shape, so it keeps the bias.
   it('crops carousel pages from the centre, so no page is pushed off its frame', () => {
     const { container } = render(<MediaGrid uris={uris(4)} />);
+    expect(imagesIn(container).length).toBeGreaterThan(0);
     for (const img of imagesIn(container)) {
       expect(img.getAttribute('data-content-position')).toBeNull();
     }

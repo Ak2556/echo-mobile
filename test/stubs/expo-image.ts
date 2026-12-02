@@ -99,6 +99,7 @@ export const Image = React.forwardRef<unknown, ImageProps>(
           recyclingKey,
           tintColor,
           contentPosition: contentPosition == null ? undefined : JSON.stringify(contentPosition),
+          priority,
         },
       } as never,
       children,
