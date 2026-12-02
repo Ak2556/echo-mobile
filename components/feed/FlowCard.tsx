@@ -14,6 +14,8 @@ import { useResponsiveLayout } from '../../lib/ui/responsive';
 import { useTheme } from '../../lib/ui/theme';
 import { warmAvatarColor } from '../../lib/social/avatarPalette';
 import { useToggleRemoteLike, useToggleRemoteBookmark } from '../../hooks/useSupabaseSocial';
+import { useDwellView } from '../../hooks/useDwellView';
+import { recordRemoteEchoView } from '../../lib/supabaseEchoApi';
 import { CommentsSheet } from './CommentsSheet';
 import { useAppStore } from '../../store/useAppStore';
 import { saveMediaToDevice } from '../../lib/media/mediaDownload';
@@ -98,6 +100,11 @@ export function FlowCard({ item, index, height: heightProp }: { item: FeedItem; 
   // video should start it playing, not inherit a pause from the last one.
   const [paused, setPaused] = useState(false);
   const activeEchoId = useActiveVideoStore(s => s.activeEchoId);
+
+  // A video counts as viewed once it has been the one on screen for a couple of
+  // seconds. Only a like or a tap used to write a view, so a clip watched to the
+  // end counted as zero and likes outran views.
+  useDwellView(item.id, activeEchoId === item.id, recordRemoteEchoView);
 
   // Clear the pause once this card is no longer the one on screen. Without
   // this, scrolling away from a paused video and back leaves it stuck paused
