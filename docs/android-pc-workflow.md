@@ -18,7 +18,7 @@ Android Studio, the emulator and Gradle run on a separate PC. The MacBook keeps 
 | Android OTA publish and its on-device check | fallback | **yes**, once its fingerprint matches (section 7) |
 | Xcode, simulator, iOS builds, TestFlight, iOS OTA, anything under `ios/` | **yes** | no |
 | JS/TS edits, `lint`, `typecheck`, `test`, git, PRs | either | either |
-| Release keystore | has it | only if you choose to move it (section 4) |
+| Release keystore | has it | **has a copy too** (section 4) |
 
 Claude's memory notes (`~/.claude/projects/…/memory`) live on the Mac only. A Claude session on the PC does not see them, so everything the PC needs is on this page and in `CLAUDE.md`.
 
@@ -85,7 +85,7 @@ Three files outside git:
 
 - **`.env`** in the repo root, with `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` (public by design; list in `.env.example`). Copy it from the Mac, or `npx eas-cli env:pull --environment production --path .env`. **Without it the release bundle silently talks to `https://placeholder.supabase.co`** (`lib/supabase.ts`) and every request fails.
 - **`~/.gradle/gradle.properties`** (Windows: `%USERPROFILE%\.gradle\gradle.properties`) with `org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g`. The generated `android/gradle.properties` says 2 GB, which ran out of heap in zipflinger on CI; the user-level file wins and survives `prebuild --clean`.
-- The release key, if you build signed artifacts here (section 4).
+- The release key, copied from the Mac once (section 4).
 
 **Emulator.** Android Studio, Device Manager, create a device with a **Google APIs** x86_64 image, API 34 to 36 (the voice features use Google's speech service; CI's AOSP image is only for a launch test). Use 4 GB RAM. Hardware acceleration is required: Windows Hypervisor Platform (enable it in "Turn Windows features on or off"), or KVM on Linux (`/dev/kvm`, your user in the `kvm` group). The store APK contains x86_64 libraries (`reactNativeArchitectures` lists four ABIs), so no ARM image is needed.
 
@@ -95,15 +95,9 @@ One key signs everything Android that ships: the website APK, the Play AAB and e
 
 On the Mac it is four files in `~/.echo-signing/`: `echo-release.jks`, `echo-release.store-password`, `echo-release.key-password`, `echo-release.alias`. EAS also holds the master copy (`npx eas-cli credentials -p android`, interactive).
 
-**You do not have to move it.** It is needed on the PC only for a signed local Gradle build, or for re-signing a patched APK so `adb install -r` keeps an installed app's data. Without it you still have:
+**Decision (owner, 2026-12-02): the key is kept on both the Mac and the PC.** The PC needs it for a signed local Gradle build and for re-signing a patched APK so `adb install -r` keeps an installed app's data. EAS holds the master copy as well, so the key lives in three places. That is the intended state: keep it at three, and make no further copies (no cloud-synced folder, no repository, no chat, no screenshot).
 
-| Need | No key on the PC |
-|---|---|
-| Signed APK for testers or the website | GitHub Actions, **Android Beta Build**, *Run workflow* (`workflow_dispatch`). It signs with the repository secrets, pins the update runtime and refuses a debug-signed APK. **It also pushes the build to Firebase testers**, and it is not the hardened build (no R8, section 5) |
-| Signed AAB | Linux or WSL: `eas build --local --profile production` (EAS supplies the key for the build) |
-| Testing a change on the emulator | Install any APK on a **fresh** emulator (any key), or run a dev build (section 6) |
-
-**Moving it, if you decide to.** Four rules: it travels encrypted, the passwords travel through a different channel from the file, nothing goes through a cloud-synced folder, and nobody pastes a password into chat or into a Claude session.
+**Copying it to the PC, once.** Four rules: it travels encrypted, the passwords travel through a different channel from the file, nothing goes through a cloud-synced folder, and nobody pastes a password into chat or into a Claude session.
 
 1. On the Mac, put the four files in one encrypted archive: attach them to a password-manager item (best), or `7z a -p -mhe=on key.7z ~/.echo-signing/*` (AES-256). A USB stick is fine; email, chat, Drive, iCloud and OneDrive are not.
 2. Send the archive password separately.
@@ -115,6 +109,8 @@ keytool -list -v -keystore ~/.echo-signing/echo-release.jks -storepass:file ~/.e
 ```
 
 (PowerShell: pipe to `Select-String SHA256`.) It must print a line starting `64:63:5D:45`. Never `cat` the password files and never put them on a command line; the commands below read them from files or from the environment.
+
+Until the copy is made, or on a machine that must not hold it, the key-free routes are: GitHub Actions *Android Beta Build* (`workflow_dispatch`; signs with the repository secrets, pins the runtime, refuses a debug-signed APK, **but also pushes the build to Firebase testers and is not the hardened build**); on Linux or WSL `eas build --local --profile production` for an AAB (EAS supplies the key for that build); and any APK on a **fresh** emulator, which needs no particular key.
 
 ## 5. Build a signed release APK or AAB on the PC
 
@@ -213,7 +209,7 @@ node scripts/verify-apk.mjs patched.apk --signer 64:63:5d:45
 adb install -r patched.apk
 ```
 
-- Same key as the installed build keeps login and data. With no key on the PC, uninstall first and sign with a throwaway key (`keytool -genkeypair …`); the app starts logged out.
+- Same key as the installed build keeps login and data. Until the key is on the PC, uninstall first and sign with a throwaway key (`keytool -genkeypair …`); the app starts logged out.
 - Do **not** delete `META-INF/*` from an APK by hand: it holds `META-INF/services`, and without it the app crashes at launch with "Module with the Main dispatcher is missing". The v21 APK has no v1 signature files (min SDK 24, so v2 and v3 only), so there was nothing to delete; if a future build lists `META-INF/*.SF`, `*.RSA` or `MANIFEST.MF`, remove only those, with a zip tool, before step 4.
 - When finished, reinstall the original `base.apk`. Accounts on the emulator are the owner's and sync (last write wins): label test data "QA test …" and delete it.
 - Emulator quirks: right after boot give it about five minutes before judging performance (a first run under 98% host CPU gave an ANR and a Java OOM that did not recur). If it loses all network after the host sleeps, relaunch with `emulator -avd <name> -dns-server 8.8.8.8,1.1.1.1`.
