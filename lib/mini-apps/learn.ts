@@ -1,7 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { type CurrencyCode } from './currency';
 import { createNote } from './notes';
-import { loadPlanner, plannerToday, savePlanner, type PlannerItem } from './planner';
 import { loadTasks, saveTasks, todayTaskDate, type TaskItem } from './tasks';
 import { localDayKey, shiftDayKey } from '../core/localDate';
 import { pullMiniAppIfNewer, pushMiniApp } from './miniAppSync';
@@ -1325,20 +1324,6 @@ export async function createLearningPlanNote(goal: LearningGoal): Promise<void> 
     ].join('\n'),
     color: '#38BDF8',
   });
-}
-
-export async function scheduleLearningBlock(goal: LearningGoal): Promise<void> {
-  const now = new Date().toISOString();
-  const items = await loadPlanner();
-  const item: PlannerItem = {
-    id: `${Date.now()}`,
-    title: `${goal.dailyMinutes}m ${goal.title} session`,
-    date: plannerToday(),
-    slot: 'afternoon',
-    done: false,
-    createdAt: now,
-  };
-  await savePlanner([item, ...items]);
 }
 
 export function learningCoachPrompts(goal: LearningGoal): string[] {

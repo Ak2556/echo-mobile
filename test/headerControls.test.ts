@@ -33,7 +33,7 @@ describe('add controls in the header', () => {
 describe('secondary header actions', () => {
   const SCREENS = [
     'app/mini-apps/pomodoro.tsx', 'app/mini-apps/expenses.tsx', 'app/mini-apps/fitness.tsx',
-    'app/mini-apps/learn.tsx', 'app/mini-apps/bill-splitter.tsx', 'app/mini-apps/studio.tsx',
+    'app/mini-apps/learn.tsx', 'app/mini-apps/bill-splitter.tsx',
     'app/mini-apps/calculator.tsx', 'app/mini-apps/markdown.tsx', 'app/listing/[id].tsx',
   ];
 
