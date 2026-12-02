@@ -95,7 +95,7 @@ function CreateOfficeHourScreenInner() {
         }
       />
 
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
         <Animated.View entering={animation(FadeInDown.duration(220))} style={{ marginBottom: 16 }}>
           <Text style={{ color: colors.textSecondary, fontSize: fontSizes.small, fontWeight: '500', marginBottom: 8, marginLeft: 4 }}>{ttx("Topic")}</Text>
           <TextInput value={topic} onChangeText={setTopic} placeholder={ttx("What's the conversation about?")} maxLength={80} />

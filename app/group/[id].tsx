@@ -174,7 +174,7 @@ export default function GroupInfoScreen() {
           <Text style={{ color: colors.textMuted }}>{ttx("This isn’t a group conversation.")}</Text>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 48 }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
           {/* Hero */}
           <View style={{ alignItems: 'center', gap: 12, marginBottom: 8 }}>
             <Avatar name={name || 'Group'} color={color} size={80}>

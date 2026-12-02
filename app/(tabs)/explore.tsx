@@ -357,7 +357,7 @@ function SearchResults({
       showsVerticalScrollIndicator={false}
       // Without this the first tap on a result only dismissed the keyboard, so
       // every result needed two taps while typing (2026-09-30 audit).
-      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       contentContainerStyle={[layout.wideContentStyle, {
         // Below the glass header's fade: the result chips used to sit inside it

@@ -200,7 +200,7 @@ function CreateGroupModal({
           ) : null}
         </View>
 
-        <ScrollView keyboardShouldPersistTaps="handled">
+        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
           {hits.map(user => {
             const active = selected.some(item => item.id === user.id);
             return (

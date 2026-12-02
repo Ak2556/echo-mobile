@@ -62,7 +62,7 @@ export default function DeleteAccountScreen() {
     <ResponsiveScreen width="form" edges={['top', 'bottom']}>
       <ScreenHeader title={ttx("Delete account")} />
 
-      <ScrollView contentContainerStyle={{ padding: 24, gap: 16 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 24, gap: 16 }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
         {/* Warning hero */}
         <View
           style={{

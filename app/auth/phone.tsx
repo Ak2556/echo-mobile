@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ICON_SIZE } from '../../lib/ui/icons';
 import {
-  View, Text, TextInput, KeyboardAvoidingView, Platform,
-  Pressable, ActivityIndicator,
+  View, Text, TextInput, Pressable, ActivityIndicator,
 } from 'react-native';
+import { KeyboardAvoidingView } from '../../components/ui/KeyboardAvoidingView';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Phone as PhoneIcon, ArrowClockwise } from 'phosphor-react-native';
@@ -136,7 +136,7 @@ export default function PhoneAuthScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <SafeAreaView style={{ flex: 1 }}>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
           <View style={[layout.formStyle, { paddingHorizontal: 12, paddingTop: 8 }]}>
             <BackButton onPress={() => {
                 if (step === 'enter-code') {

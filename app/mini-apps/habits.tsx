@@ -186,7 +186,7 @@ function ProofModal({ habit, date, onSaved, onClose, onMarkNotDone }: {
           </View>
           <AnimatedPressable onPress={onClose} scaleValue={0.9} haptic="light"><X color={colors.textMuted} size={22} /></AnimatedPressable>
         </View>
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 22 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: 20, gap: 22 }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
           {entry?.at ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Clock color={habit.color} size={ICON_SIZE.sm} weight="fill" />
@@ -312,7 +312,7 @@ function AddHabitModal({ initial, onSave, onClose }: {
             <X color={colors.textMuted} size={ICON_SIZE.md} weight="bold" />
           </AnimatedPressable>
         </View>
-        <ScrollView contentContainerStyle={{ padding: 24, gap: 28, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: 24, gap: 28, paddingBottom: insets.bottom + 40 }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
           <View>
             <Text style={{ color: colors.textMuted, fontSize: fontSizes.meta, fontWeight: '700', letterSpacing: 1, marginBottom: 10 }}>{tt('HABIT NAME')}</Text>
             <TextInput value={name} onChangeText={setName} placeholder={tt('e.g. Drink water, Exercise…')} placeholderTextColor={colors.textMuted} autoFocus style={{ color: colors.text, fontSize: fontSizes.body, backgroundColor: colors.isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)', borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.glassBorder, paddingHorizontal: 16, paddingVertical: 14 }} />
