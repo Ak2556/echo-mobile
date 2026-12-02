@@ -25,7 +25,7 @@ import {
   Users, MagnifyingGlass, PencilSimple, CaretLeft, CaretRight,
 } from 'phosphor-react-native';
 import { ActionSheet } from '../components/common/ActionSheet';
-import { composerMediaAspect, formatClipDuration, parseTags, MAX_POST_PHOTOS } from '../lib/media/composerMedia';
+import { composerMediaAspect, formatClipDuration, parseTags, withEditedPhoto, MAX_POST_PHOTOS } from '../lib/media/composerMedia';
 import { Button } from '../components/ui/Button';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { Avatar } from '../components/ui/Avatar';
@@ -361,9 +361,12 @@ export default function CreatePostScreen() {
     return next;
   });
 
-  // Replace an image with its edited version (base64 is now stale — drop it).
-  const applyEdit = (uri: string) => {
-    setImages(prev => prev.map((img, i) => i === editingIndex ? { ...img, uri, base64: null } : img));
+  // Replace an image with its edited version. The picker's size, type and file name describe the photo
+  // that was picked, not the JPEG the editor wrote: with the old size a crop kept the old frame, and the
+  // cropped file was fitted into it, which looked as if the crop had not been applied.
+  const applyEdit = (uri: string, size?: { width: number; height: number }) => {
+    if (editingIndex === null) return;
+    setImages(prev => withEditedPhoto(prev, editingIndex, { uri, ...size }));
     setEditingIndex(null);
   };
 
