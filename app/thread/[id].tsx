@@ -8,7 +8,7 @@ import { BlurView } from 'expo-blur';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { safeBack } from '../../lib/routing/safeBack';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookmarkSimple, ChatCircle, DotsThreeOutline, Flag, NotePencil, PushPin, PushPinSlash, ShareNetwork, Trash } from 'phosphor-react-native';
+import { BookmarkSimple, ChatCircle, DotsThreeOutline, Flag, HeartStraight, NotePencil, PushPin, PushPinSlash, ShareNetwork, Trash } from 'phosphor-react-native';
 import { ActionSheet, ActionItem } from '../../components/common/ActionSheet';
 import { Avatar } from '../../components/ui/Avatar';
 import { SpeakButton } from '../../components/ui/SpeakButton';
@@ -127,6 +127,8 @@ export default function ThreadDetailScreen() {
   }
 
   const isOwner = item.userId === currentUserId || item.userId === 'me';
+  // Who liked it: the same list the feed card opens, from the heart's long press or the owner's menu.
+  const openLikers = () => router.push(`/likes/${item.id}` as never);
 
   const handleDelete = () => {
     void confirmAction({
@@ -196,6 +198,12 @@ export default function ThreadDetailScreen() {
               }
             },
           },
+          ...((item.likes ?? 0) > 0 ? [{
+            key: 'likes',
+            label: ttx('Who liked this'),
+            icon: <HeartStraight color={colors.textSecondary} size={18} />,
+            onPress: openLikers,
+          }] : []),
           {
             key: 'edit',
             label: 'Edit post',
@@ -331,7 +339,13 @@ export default function ThreadDetailScreen() {
         ) : null}
 
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 }}>
-          <LikeButton echoId={item.id} initialLikes={item.likes} initialLiked={item.isLiked} />
+          <LikeButton
+            echoId={item.id}
+            initialLikes={item.likes}
+            initialLiked={item.isLiked}
+            onLongPress={openLikers}
+            accessibilityHint={ttx('Hold to see who liked this')}
+          />
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <Pressable
               onPress={() => setCommentsOpen(true)}

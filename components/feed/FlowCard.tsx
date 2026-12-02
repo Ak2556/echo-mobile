@@ -48,9 +48,9 @@ function formatCount(n: number): string {
   return String(n);
 }
 
-function ActionButton({ icon: Icon, color = '#fff', weight = 'regular', label, onPress, size = 36 }: any) {
+function ActionButton({ icon: Icon, color = '#fff', weight = 'regular', label, onPress, onLongPress, size = 36 }: any) {
   return (
-    <Pressable onPress={onPress} style={{ alignItems: 'center', marginBottom: 20 }}>
+    <Pressable onPress={onPress} onLongPress={onLongPress} style={{ alignItems: 'center', marginBottom: 20 }}>
       <View style={ICON_SHADOW}>
         <Icon size={size} color={color} weight={weight} />
       </View>
@@ -352,6 +352,8 @@ export function FlowCard({ item, index }: { item: FeedItem; index: number }) {
             weight={item.isLiked ? 'fill' : 'fill'} 
             label={formatCount(item.likes)}
             onPress={() => toggleLike({ echoId: item.id, like: !item.isLiked })}
+            // Hold the heart to see who liked it.
+            onLongPress={() => router.push(`/likes/${item.id}` as never)}
           />
           <ActionButton 
             icon={ChatCircle} 
