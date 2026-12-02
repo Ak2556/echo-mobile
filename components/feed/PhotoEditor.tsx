@@ -15,6 +15,7 @@ import {
   Palette, Coffee, CornersIn, ScribbleLoop, PaintBucket, Eraser, TextT
 } from 'phosphor-react-native';
 import { useTheme } from '../../lib/ui/theme';
+import { accentOnStage } from '../../lib/ui/accentOnStage';
 import { showToast } from '../ui/Toast';
 import { Slider } from '../ui/Slider';
 import {
@@ -110,6 +111,10 @@ const ASPECTS = [
 
 export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps) {
   const { colors } = useTheme();
+  // The editor is a black stage in every theme. The theme's own accent can be
+  // near-black (the light theme's is), which made "Done", the active tab and the
+  // chosen filter's name invisible there; this is the accent on that stage.
+  const stageAccent = accentOnStage(colors.accent);
   const [cur, setCur] = useState<{ uri: string; w: number; h: number } | null>(null);
   const [mode, setMode] = useState<Mode>('transform');
   const [adjust, setAdjust] = useState<Adjustments>(NO_ADJUST);
@@ -226,7 +231,7 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
           </Pressable>
           <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700', letterSpacing: 0.5 }}>{ttx("EDIT")}</Text>
           <Pressable onPress={handleDone} hitSlop={10} disabled={!cur || busy} accessibilityRole="button" accessibilityLabel={ttx("Apply edits")}>
-            <Text style={{ color: dirty ? colors.accent : '#fff', fontSize: 17, fontWeight: '600', opacity: (!cur || busy) ? 0.5 : 1 }}>{ttx("Done")}</Text>
+            <Text style={{ color: dirty ? stageAccent : '#fff', fontSize: 17, fontWeight: '600', opacity: (!cur || busy) ? 0.5 : 1 }}>{ttx("Done")}</Text>
           </Pressable>
         </View>
 
@@ -338,7 +343,7 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
                   label={ttx(activeAdjustTool.charAt(0).toUpperCase() + activeAdjustTool.slice(1))} 
                   value={adjust[activeAdjustTool]} 
                   onChange={v => patchAdjust(activeAdjustTool, v)} 
-                  accent={colors.accent} 
+                  accent={stageAccent} 
                 />
               </View>
 
@@ -376,7 +381,7 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
               {FILTER_PRESETS.map(p => (
                 <Pressable key={p.key} onPress={() => { setPreset(p.key); setDirty(true); }} accessibilityRole="button" accessibilityLabel={p.label}
                   style={{ alignItems: 'center', gap: 6 }}>
-                  <View style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 2, borderColor: preset === p.key ? colors.accent : 'transparent', overflow: 'hidden' }}>
+                  <View style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 2, borderColor: preset === p.key ? stageAccent : 'transparent', overflow: 'hidden' }}>
                     {cur ? (
                       SKIA_OK && Sk ? (
                         <View pointerEvents="none" style={{ flex: 1 }}>
@@ -387,7 +392,7 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
                       )
                     ) : null}
                   </View>
-                  <Text style={{ color: preset === p.key ? colors.accent : 'rgba(255,255,255,0.7)', fontSize: 11, fontWeight: '600' }}>{p.label}</Text>
+                  <Text style={{ color: preset === p.key ? stageAccent : 'rgba(255,255,255,0.7)', fontSize: 11, fontWeight: '600' }}>{p.label}</Text>
                 </Pressable>
               ))}
             </ScrollView>
@@ -436,13 +441,13 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
 
         {/* Mode tabs */}
         <View style={{ flexDirection: 'row', justifyContent: 'center', paddingVertical: 16, gap: 24, flexWrap: 'wrap' }}>
-          <ModeTab label={ttx("DRAW")} active={mode === 'draw'} onPress={() => setMode('draw')} accent={colors.accent} />
-          <ModeTab label={ttx("TEXT")} active={mode === 'text'} onPress={() => setMode('text')} accent={colors.accent} />
-          <ModeTab label={ttx("ADJUST")} active={mode === 'adjust'} onPress={() => setMode('adjust')} accent={colors.accent} />
-          <ModeTab label={ttx("FILTERS")} active={mode === 'filter'} onPress={() => setMode('filter')} accent={colors.accent} />
-          <ModeTab label={ttx("CROP")} active={mode === 'transform'} onPress={() => setMode('transform')} accent={colors.accent} />
+          <ModeTab label={ttx("DRAW")} active={mode === 'draw'} onPress={() => setMode('draw')} accent={stageAccent} />
+          <ModeTab label={ttx("TEXT")} active={mode === 'text'} onPress={() => setMode('text')} accent={stageAccent} />
+          <ModeTab label={ttx("ADJUST")} active={mode === 'adjust'} onPress={() => setMode('adjust')} accent={stageAccent} />
+          <ModeTab label={ttx("FILTERS")} active={mode === 'filter'} onPress={() => setMode('filter')} accent={stageAccent} />
+          <ModeTab label={ttx("CROP")} active={mode === 'transform'} onPress={() => setMode('transform')} accent={stageAccent} />
           {colorDirty && (
-            <ModeTab label={ttx("RESET")} active={false} onPress={resetColor} accent={colors.accent} />
+            <ModeTab label={ttx("RESET")} active={false} onPress={resetColor} accent={stageAccent} />
           )}
         </View>
       </SafeAreaView>
