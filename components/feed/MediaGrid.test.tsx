@@ -34,6 +34,7 @@ vi.mock('phosphor-react-native', () => ({
 
 import { MediaGrid, isTabletPortrait } from './MediaGrid';
 import { MEDIA_FADE_MS, mediaPlaceholderTint } from './mediaPlaceholder';
+import { PHOTO_CROP_POSITION } from '../../lib/media/mediaFrame';
 
 const uris = (n: number) => Array.from({ length: n }, (_, i) => `https://cdn.invalid/p${i}.jpg`);
 
@@ -94,6 +95,23 @@ describe('MediaGrid image loading', () => {
     const { container } = render(<MediaGrid uris={uris(1)} />);
     expect(container.textContent).not.toContain('1/1');
     expect(container.querySelectorAll('[data-testid="photo-dot"]').length).toBe(0);
+  });
+
+  // expo-image puts a percentage `top` at that share of the free space,
+  // container minus content. A carousel page whose photo is a different shape
+  // from the first one's frame has free space of either sign, and the upper-third
+  // bias pushed such a page down, leaving a band of placeholder tint along its top
+  // (iPhone, 2026-12-02). A single photo takes its own shape, so it keeps the bias.
+  it('crops carousel pages from the centre, so no page is pushed off its frame', () => {
+    const { container } = render(<MediaGrid uris={uris(4)} />);
+    for (const img of imagesIn(container)) {
+      expect(img.getAttribute('data-content-position')).toBeNull();
+    }
+  });
+
+  it('keeps the upper-third crop for a single photo', () => {
+    const { container } = render(<MediaGrid uris={uris(1)} />);
+    expect(imagesIn(container)[0].getAttribute('data-content-position')).toBe(JSON.stringify(PHOTO_CROP_POSITION));
   });
 
   it('scrolls sideways rather than laying photos out as a fixed collage', () => {
