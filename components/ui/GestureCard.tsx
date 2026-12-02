@@ -13,6 +13,8 @@ import Animated, {
   runOnJS,
   interpolate,
   Extrapolation,
+  measure,
+  type AnimatedRef,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { useAppStore } from '../../store/useAppStore';
@@ -20,6 +22,7 @@ import { usePerformanceProfile } from '../../lib/ui/performance';
 import { MOTION } from '../../lib/ui/motion';
 import { resist, decideSwipe, DEFAULT_SWIPE, type SwipeOutcome } from './gestureCardSwipe';
 import { buildActions, dispatch, type GestureCardAction } from './gestureCardA11y';
+import { touchInBand } from './gestureCardZones';
 
 /**
  * A card driven by gesture rather than by a row of buttons.
@@ -53,6 +56,13 @@ export interface GestureCardProps {
   swipeLeft?: GestureCardAction;
   doubleTap?: GestureCardAction;
   longPress?: GestureCardAction;
+  /**
+   * A view inside the card whose touches belong to its own controls. A long press
+   * that begins inside it is left to them instead of firing `longPress`, so a
+   * button with a long press of its own (hold the heart) is not beaten to it by
+   * the card's 320 ms one.
+   */
+  longPressExcludeRef?: AnimatedRef<View>;
   /** Revealed behind the card as it slides right. */
   revealRight?: React.ReactNode;
   /** Revealed behind the card as it slides left. */
@@ -69,6 +79,7 @@ export function GestureCard({
   swipeLeft,
   doubleTap,
   longPress,
+  longPressExcludeRef,
   revealRight,
   revealLeft,
   style,
@@ -179,11 +190,17 @@ export function GestureCard({
       Gesture.LongPress()
         .enabled(!disabled && !!longPress)
         .minDuration(320)
+        .onTouchesDown((e, manager) => {
+          'worklet';
+          if (!longPressExcludeRef) return;
+          const touch = e.allTouches[0];
+          if (touch && touchInBand(touch.absoluteY, measure(longPressExcludeRef))) manager.fail();
+        })
         .onStart(() => {
           'worklet';
           runOnJS(fire)(longPress);
         }),
-    [disabled, longPress, fire],
+    [disabled, longPress, longPressExcludeRef, fire],
   );
 
   const composed = useMemo(

@@ -34,7 +34,7 @@ import { Avatar } from '../ui/Avatar';
 import { showToast } from '../ui/Toast';
 import { warmAvatarColor } from '../../lib/social/avatarPalette';
 import { MusicNote, ChatCircle, BookmarkSimple, ArrowsClockwise, ShareNetwork, SealCheck, DotsThree, Flag, UserCircle, UserMinus, ChartBar, Question, PushPin, HeartStraight, Quotes, Trash } from 'phosphor-react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedRef, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { FeedItem, PerspectiveType, Poll } from '../../types/index';
 import { useAppStore } from '../../store/useAppStore';
 import { useTheme } from '../../lib/ui/theme';
@@ -191,6 +191,8 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
   const [photoOpen, setPhotoOpen] = useState(false);
   const [repostSheetOpen, setRepostSheetOpen] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
+  // The action row, so the card's own long press (share) steps aside for the buttons in it.
+  const actionsRef = useAnimatedRef<View>();
   const toggleMute = useAppStore(s => s.toggleMute);
   const isMuted = useAppStore(s => s.isMuted);
   const notInterestedIds = useAppStore(s => s.notInterestedIds);
@@ -493,7 +495,7 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
   );
 
   const ActionsRow = (
-    <View style={{ paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.glassBorder }}>
+    <View ref={actionsRef} collapsable={false} style={{ paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.glassBorder }}>
       <View style={{ marginBottom: 8 }}>
         <ReactionBar
           target={{ kind: 'echo', echoId: item.id }}
@@ -732,6 +734,7 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
         swipeRight={swipeLike}
         swipeLeft={swipeSave}
         longPress={pressShare}
+        longPressExcludeRef={actionsRef}
         revealRight={
           <HeartStraight color="#EF4444" size={26} weight={liked ? 'regular' : 'fill'} />
         }
