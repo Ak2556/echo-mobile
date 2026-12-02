@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, AppState, Platform } from 'react-native';
+import Animated, { interpolate, useAnimatedStyle } from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { NativeGlassView, isNativeGlassAvailable } from '../../components/ui/nativeGlass';
@@ -27,6 +28,7 @@ import { remountOnLanguageChange } from '../../lib/i18n/languageScope';
 import { PushPromptGate } from '../../components/onboarding/PushPromptGate';
 import { DateOfBirthGate } from '../../components/onboarding/DateOfBirthGate';
 import { ON_MEDIA, ON_STATUS, SHADOW, BRAND } from '../../lib/ui/fixedColors';
+import { setTabBarCollapsed, tabBarCollapse } from '../../lib/ui/tabBarCollapse';
 
 // Six tabs: Reverb (the short-video feed) is a core feature and has its own tab. Alerts is reached
 // from the bell. The desktop sidebar lists every destination (DESKTOP_ROUTES).
@@ -269,6 +271,9 @@ function DesktopSidebar({ state, descriptors, navigation }: BottomTabBarProps) {
   );
 }
 
+/** The size the pill settles at while a feed is read down: a little smaller, every tab still on it. */
+const PILL_SHRUNK_SCALE = 0.88;
+
 /** The pill's specular rim: white catching the top edge, then nothing. */
 const ON_MEDIA_RIM_TOP = 'rgba(255,255,255,0.10)';
 const ON_MEDIA_RIM_CLEAR = 'rgba(255,255,255,0)';
@@ -326,8 +331,21 @@ function FloatingTabBar(props: BottomTabBarProps) {
   // Not usePerformanceProfile: that follows the app-wide Glass theme (off by
   // default). The pill has its own switch, and still yields to Reduce
   // Transparency and Data saver.
-  const { reduceTransparency } = useA11ySignals();
+  const { reduceTransparency, screenReaderEnabled } = useA11ySignals();
   const dataSaver = useAppStore(s => s.dataSaver);
+  const reduceAnimations = useAppStore(s => s.reduceAnimations);
+
+  // The pill gets a little smaller while a feed is read down and returns to full size when it is
+  // turned round (lib/ui/tabBarCollapse). Every tab stays on it and works as usual. Not on the video
+  // tab, which is not a feed, and not under reduced motion or a screen reader, where a control that
+  // changes under the thumb is worse than one that stays.
+  const collapseEnabled = !reduceAnimations && !screenReaderEnabled && state.routes[state.index]?.name !== 'watch';
+  const shrinkProgress = tabBarCollapse();
+  const pillScaleStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: collapseEnabled ? interpolate(shrinkProgress.value, [0, 1], [1, PILL_SHRUNK_SCALE]) : 1 }],
+  }));
+  // A change of tab restores it: the person is somewhere new.
+  useEffect(() => { setTabBarCollapsed(false); }, [state.index]);
 
   if (layout.navigationKind === 'desktop-sidebar') {
     return <DesktopSidebar {...props} />;
@@ -454,8 +472,8 @@ function FloatingTabBar(props: BottomTabBarProps) {
           paddingHorizontal: 16,
         }}
       >
-        <View
-          style={{
+        <Animated.View
+          style={[{
             height: pillHeight,
             borderRadius: pillHeight / 2,
             backgroundColor: onVideoTab ? 'rgba(18,18,20,0.88)' : frosted ? 'transparent' : withAlpha(colors.surface, androidFrost ? (colors.isDark ? 0.84 : 0.86) : (colors.isDark ? 0.96 : 0.97)),
@@ -470,8 +488,10 @@ function FloatingTabBar(props: BottomTabBarProps) {
             shadowOpacity: frosted && !onVideoTab ? 0 : (colors.isDark ? 0.45 : 0.12),
             shadowRadius: 18,
             shadowOffset: { width: 0, height: 6 },
+            // Anchored at its bottom edge, so it shrinks toward the bottom centre instead of floating up.
+            transformOrigin: '50% 100%',
             elevation: 10,
-          }}
+          }, pillScaleStyle]}
         >
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: pillHeight / 2, overflow: 'hidden' }]}>
             {frosted && !onVideoTab ? (
@@ -569,7 +589,7 @@ function FloatingTabBar(props: BottomTabBarProps) {
               </Pressable>
             );
           })}
-        </View>
+        </Animated.View>
       </View>
     </View>
 
