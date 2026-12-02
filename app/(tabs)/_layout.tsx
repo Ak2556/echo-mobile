@@ -336,10 +336,11 @@ function FloatingTabBar(props: BottomTabBarProps) {
   const reduceAnimations = useAppStore(s => s.reduceAnimations);
 
   // The pill gets a little smaller while a feed is read down and returns to full size when it is
-  // turned round (lib/ui/tabBarCollapse). Every tab stays on it and works as usual. Not on the video
-  // tab, which is not a feed, and not under reduced motion or a screen reader, where a control that
-  // changes under the thumb is worse than one that stays.
-  const collapseEnabled = !reduceAnimations && !screenReaderEnabled && state.routes[state.index]?.name !== 'watch';
+  // turned round (lib/ui/tabBarCollapse). Every tab stays on it and works as usual, and every tab's
+  // screen reports its scroll to it (the video tab too: "it should shrink on all pages", owner,
+  // 2026-12-02). Not under reduced motion or a screen reader, where a control that changes under the
+  // thumb is worse than one that stays.
+  const collapseEnabled = !reduceAnimations && !screenReaderEnabled;
   const shrinkProgress = tabBarCollapse();
   const pillScaleStyle = useAnimatedStyle(() => ({
     transform: [{ scale: collapseEnabled ? interpolate(shrinkProgress.value, [0, 1], [1, PILL_SHRUNK_SCALE]) : 1 }],

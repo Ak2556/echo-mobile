@@ -36,6 +36,7 @@ import { ChatMessage } from '../../types';
 import { peekPendingPublishContext, setPendingPublishContext } from '../../lib/feed/publishContext';
 import { track } from '../../lib/core/analytics';
 import { useResponsiveLayout } from '../../lib/ui/responsive';
+import { useTabBarScrollEvent } from '../../lib/ui/tabBarCollapse';
 import { buildPersonaPromptContext, loadPersonaProfile, recordPersonaSignal, syncPersonaFromMessages } from '../../lib/ai/persona';
 import { playSoundEffect } from '../../lib/ui/sound';
 import { isSupabaseRemote } from '../../lib/core/remoteConfig';
@@ -375,6 +376,7 @@ export default function ChatScreen() {
   const [showHint, setShowHint] = useState(false);
   const [editTarget, setEditTarget] = useState<Message | null>(null);
   const listRef = useRef<any>(null);
+  const onListScroll = useTabBarScrollEvent();
   const didInitialPersonaSyncRef = useRef(false);
   const targetCategory = useMemo(() => getTargetCategory(targetCategoryId), [targetCategoryId]);
 
@@ -892,6 +894,8 @@ export default function ChatScreen() {
             }
             contentContainerStyle={{ paddingTop: headerHeight + 8, paddingBottom: layout.isDesktop ? 20 : 10 }}
             ListEmptyComponent={emptyChatState}
+            onScroll={onListScroll}
+            scrollEventThrottle={64}
             onContentSizeChange={() => {
               listRef.current?.scrollToEnd({ animated: false });
             }}
