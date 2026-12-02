@@ -158,3 +158,55 @@ export function resizeRect(start: Rect, dx: number, dy: number, edges: CropEdges
 
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
+
+/**
+ * How far in from the edge of the crop area the photo and the box sit.
+ *
+ * A handle's touch target is 44 pt, centred on the box edge. With the box flush against the area,
+ * half of every outer handle hung outside it: the target was pushed inward, so the outer half of the
+ * knob (the part a finger aims at) answered nothing, and on the left and right that half lies in the
+ * strip where the system takes a swipe as Back and closes the editor. Insetting by more than half a
+ * target puts every handle wholly inside the area, clear of that strip.
+ */
+export const CROP_INSET = 32;
+
+/** What is left of `area` once the inset is taken off every side: where the photo is fitted. */
+export function insetArea(area: Size, inset: number): Size {
+  return {
+    width: Math.max(1, area.width - 2 * inset),
+    height: Math.max(1, area.height - 2 * inset),
+  };
+}
+
+/** The box after dragging the whole of it by (dx, dy) from where the drag began, kept inside the inset. */
+export function moveRectInside(start: Rect, dx: number, dy: number, area: Size, inset: number): Rect {
+  'worklet';
+  const maxX = Math.max(inset, area.width - inset - start.width);
+  const maxY = Math.max(inset, area.height - inset - start.height);
+  return {
+    x: Math.min(Math.max(start.x + dx, inset), maxX),
+    y: Math.min(Math.max(start.y + dy, inset), maxY),
+    width: start.width,
+    height: start.height,
+  };
+}
+
+/** `resizeRect` for a box in whole-area coordinates that has to stay inside the inset. */
+export function resizeRectInside(
+  start: Rect,
+  dx: number,
+  dy: number,
+  edges: CropEdges,
+  area: Size,
+  minSize: number,
+  inset: number,
+): Rect {
+  'worklet';
+  const innerWidth = Math.max(1, area.width - 2 * inset);
+  const innerHeight = Math.max(1, area.height - 2 * inset);
+  const next = resizeRect(
+    { x: start.x - inset, y: start.y - inset, width: start.width, height: start.height },
+    dx, dy, edges, { width: innerWidth, height: innerHeight }, minSize,
+  );
+  return { x: next.x + inset, y: next.y + inset, width: next.width, height: next.height };
+}
