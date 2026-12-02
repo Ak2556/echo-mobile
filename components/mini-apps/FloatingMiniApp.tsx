@@ -249,8 +249,10 @@ function Panel() {
         </View>
       </GestureDetector>
 
-      {/* Body — the picker grid, or the embedded mini-app. */}
-      <View style={{ flex: 1, paddingBottom: insets.bottom }}>
+      {/* Body — the picker grid, or the embedded mini-app. It clips what overflows: a
+          mini-app that is taller than the body used to spill upward, paint over the
+          header and block its minimize/switch buttons, then get cut at the sheet's top. */}
+      <View style={{ flex: 1, paddingBottom: insets.bottom, overflow: 'hidden' }}>
         {meta ? (
           <MiniAppEmbedContext.Provider value={true}>
             <Suspense fallback={<LoadingState />}>
