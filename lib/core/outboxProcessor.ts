@@ -6,6 +6,7 @@ import { isDuplicateError, isTransientError } from './mutationErrors';
 import { captureException } from './monitoring';
 import { isTextFilterError } from '../moderation/textFilterCode';
 import { backoffMs, isDue, isExpiredFailure, nextWake } from './outboxPolicy';
+import { splitMediaByKind } from '../media/postMedia';
 import {
   setRemoteLike,
   setRemoteBookmark,
@@ -57,9 +58,16 @@ const REGISTRY: Record<string, Handler> = {
   publish: async (p, opId) => {
     const local = p.mediaUrls && p.mediaUrls.length > 0 && p.mediaUrls[0].startsWith('file://');
     if (local && (p.postType === 'photo' || p.postType === 'video')) {
-      const mediaUrls = p.postType === 'photo'
-        ? await uploadEchoImages(p.mediaUrls)
-        : [(await uploadEchoVideo(p.mediaUrls[0]))];
+      let mediaUrls: string[];
+      if (p.postType === 'video') {
+        mediaUrls = [(await uploadEchoVideo(p.mediaUrls[0]))];
+      } else {
+        // A photo post, which may also carry a video as its last page. Photos go up
+        // first and the video after, the order they are stored in.
+        const { photos, videos } = splitMediaByKind(p.mediaUrls, p.mediaKinds);
+        mediaUrls = await uploadEchoImages(photos);
+        for (const video of videos) mediaUrls.push(await uploadEchoVideo(video));
+      }
       p = { ...p, mediaUrls };
       // Checkpoint before the next step. Without it a failed insert left the
       // stored op pointing at the local files, so every retry uploaded the

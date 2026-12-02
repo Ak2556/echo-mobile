@@ -32,6 +32,16 @@ vi.mock('phosphor-react-native', () => ({
   MagnifyingGlassPlus: () => null,
 }));
 
+// The real tile takes a frame from the clip and needs native modules. What matters
+// here is that a video page is a tile, whose frame is only asked for on the page on show.
+vi.mock('./VideoTile', async () => {
+  const React = await import('react');
+  return {
+    VideoTile: (p: { uri: string; posterEnabled?: boolean }) =>
+      React.createElement('div', { 'data-video-tile': p.uri, 'data-poster-enabled': String(p.posterEnabled) }),
+  };
+});
+
 import { MediaGrid, isTabletPortrait } from './MediaGrid';
 import { MEDIA_FADE_MS, mediaPlaceholderTint } from './mediaPlaceholder';
 import { PHOTO_CROP_POSITION } from '../../lib/media/mediaFrame';
@@ -127,6 +137,42 @@ describe('MediaGrid image loading', () => {
     const { container } = render(<MediaGrid uris={uris(1)} />);
     expect(container.textContent).not.toContain('1/1');
     expect(container.querySelectorAll('[data-testid="photo-dot"]').length).toBe(0);
+  });
+
+  describe('a post that mixes photos and a video', () => {
+    const photosOnly = uris(2);
+    const clip = 'https://cdn.invalid/clip.mp4';
+    const items = [
+      { kind: 'photo' as const, uri: photosOnly[0] },
+      { kind: 'video' as const, uri: clip },
+      { kind: 'photo' as const, uri: photosOnly[1] },
+    ];
+
+    it('counts the video as a page', () => {
+      const { container } = render(<MediaGrid uris={photosOnly} items={items} />);
+      expect(container.textContent).toContain('1/3');
+      expect(container.querySelectorAll('[data-testid="photo-dot"]').length).toBe(3);
+    });
+
+    it('shows the video as a tile, never a player', () => {
+      const { container } = render(<MediaGrid uris={photosOnly} items={items} />);
+      const tile = container.querySelector('[data-video-tile]');
+      expect(tile?.getAttribute('data-video-tile')).toBe(clip);
+    });
+
+    it("holds back the tile's frame until its page is the one on show", () => {
+      // Page 0 is on show and the video is page 1, so no frame is taken yet.
+      const { container } = render(<MediaGrid uris={photosOnly} items={items} />);
+      expect(container.querySelector('[data-video-tile]')?.getAttribute('data-poster-enabled')).toBe('false');
+    });
+
+    it('loads the photo in view with the full prop set; the video is no image', () => {
+      const { container } = render(<MediaGrid uris={photosOnly} items={items} />);
+      const imgs = imagesIn(container);
+      // Page 0 is in view and page 1 is the video, so the second photo (page 2) is out of reach: a tint.
+      expect(imgs.map(i => i.getAttribute('data-image-source'))).toEqual([photosOnly[0]]);
+      expect(imgs.map(i => i.getAttribute('data-recycling-key'))).toEqual([photosOnly[0]]);
+    });
   });
 
   // expo-image puts a percentage `top` at that share of the free space,
