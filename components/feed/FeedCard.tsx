@@ -12,6 +12,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, type Href } from 'expo-router';
 import { MediaGrid } from './MediaGrid';
 import { isPhotoCarousel } from '../../lib/media/carouselPage';
+import { captionWithoutShownTags } from '../../lib/feed/captionTags';
 import { ZoomableImageViewer } from '../ui/ZoomableImageViewer';
 import { VideoPreview } from './VideoPreview';
 import { VideoTile } from './VideoTile';
@@ -167,6 +168,9 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
   const readableText = [item.editorialTitle ?? item.prompt, item.authorNote ?? item.response]
     .filter(Boolean)
     .join('. ');
+  // The chips under the media list the first few hashtags, so a caption that already ends in them
+  // must not repeat them. Compact cards show no chips and keep the caption as written.
+  const captionOf = (text: string | undefined) => (compactFeed ? text : captionWithoutShownTags(text, item.hashtags));
   const layout = useResponsiveLayout();
   // Hero media height: phones keep the fixed portrait-ish media; tablets scale
   // it with the now-full-width card so it stays a balanced ~5:4 shape, clamped
@@ -670,7 +674,7 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
             {!!(item.editorialTitle ?? item.prompt) && (
               <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: 16 }}>
                 <Text style={[font.display, { fontSize: 22, color: '#fff', lineHeight: 29, letterSpacing: -0.5, textShadowColor: 'rgba(0,0,0,0.3)', textShadowOffset: {width: 0, height: 2}, textShadowRadius: 4 }]} numberOfLines={2}>
-                  {item.editorialTitle ?? item.prompt}
+                  {captionOf(item.editorialTitle ?? item.prompt)}
                 </Text>
               </View>
             )}
@@ -887,7 +891,7 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
             ]}
             numberOfLines={compactFeed ? 4 : 10}
           >
-            {item.prompt}
+            {captionOf(item.prompt)}
           </Text>
         )}
 
@@ -901,7 +905,7 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
                 ]}
                 numberOfLines={compactFeed ? 2 : 4}
               >
-                {item.editorialTitle ?? item.prompt}
+                {captionOf(item.editorialTitle ?? item.prompt)}
               </Text>
             )}
             {!!(item.authorNote ?? (showPreviewCards ? item.response : null)) && !item.coAuthor && (
@@ -947,7 +951,7 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
         {item.postType === 'photo' && (
           <View style={{ marginBottom: 12 }}>
             {!!item.prompt && (
-              <Text style={{ fontSize: textSize, color: colors.text, marginBottom: 10 }} numberOfLines={compactFeed ? 1 : 3}>{item.prompt}</Text>
+              <Text style={{ fontSize: textSize, color: colors.text, marginBottom: 10 }} numberOfLines={compactFeed ? 1 : 3}>{captionOf(item.prompt)}</Text>
             )}
             {item.mediaUris && item.mediaUris.length > 0 && (
               <MediaGrid echoId={item.id} uris={item.mediaUris} allowDownloads={item.allowDownloads !== false} />
@@ -958,7 +962,7 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
         {item.postType === 'video' && item.videoUri && (
           <View style={{ marginBottom: 12 }}>
             {!!item.prompt && (
-              <Text style={{ fontSize: textSize, color: colors.text, marginBottom: 10 }} numberOfLines={compactFeed ? 1 : 3}>{item.prompt}</Text>
+              <Text style={{ fontSize: textSize, color: colors.text, marginBottom: 10 }} numberOfLines={compactFeed ? 1 : 3}>{captionOf(item.prompt)}</Text>
             )}
             <VideoTile
               uri={item.videoUri}
@@ -978,7 +982,7 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
               </Text>
             </View>
             {!!item.prompt && (
-              <Text style={{ fontSize: textSize, color: colors.text, fontWeight: '600', marginBottom: 12 }} numberOfLines={compactFeed ? 1 : undefined}>{item.prompt}</Text>
+              <Text style={{ fontSize: textSize, color: colors.text, fontWeight: '600', marginBottom: 12 }} numberOfLines={compactFeed ? 1 : undefined}>{captionOf(item.prompt)}</Text>
             )}
             {!compactFeed && (
               <PollView poll={item.poll} echoId={item.id} votePoll={votePoll} colors={colors} radius={radius} fontSizes={fontSizes} />
