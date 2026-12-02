@@ -4,7 +4,7 @@ import { useVoiceScreenActions } from '../../lib/voice/useVoiceScreenActions';
 import {
   View, Text, Platform, ScrollView,
   TextInput as RNTextInput, Pressable, StyleSheet, Modal,
-  ActivityIndicator, Alert, Dimensions, AppState,
+  ActivityIndicator, Alert, Dimensions, AppState, Keyboard,
 } from 'react-native';
 import { KeyboardAvoidingView } from '../../components/ui/KeyboardAvoidingView';
 import { FlashList } from '@shopify/flash-list';
@@ -90,6 +90,7 @@ import { playbackEnded } from '../../lib/mini-apps/audioPlayback';
 import { BackButton } from '../../components/ui/BackButton';
 import { WARM, BRAND, ON_MEDIA, ON_STATUS, SHADOW } from '../../lib/ui/fixedColors';
 import { confirmAction } from '../../lib/ui/confirm';
+import { shouldFollowKeyboard } from '../../lib/ui/keyboardFollow';
 
 /**
  * A failed 1:1 send. "Try again" is wrong when the recipient has no device to
@@ -2004,6 +2005,36 @@ function DMViewInner({ id, echoId, echoTitle, echoPreview, echoAuthor }: DMViewP
   const scrollToBottom = useCallback((animated = true) => {
     requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated }));
   }, []);
+
+  // The keyboard shrinks the list from the bottom without scrolling it, so the newest
+  // messages ended up under the message bar, cut off, instead of the thread moving
+  // up with it. When the keyboard opens and the reader was at the newest messages,
+  // keep them in view. Where they were is read before the keyboard moves anything:
+  // on the touch that opens it, when the box is focused, and when it closes. Someone
+  // reading further back is left where they are.
+  const distFromBottomRef = useRef(0);
+  const followKeyboardRef = useRef(true);
+  const rememberNearBottom = useCallback(() => {
+    followKeyboardRef.current = shouldFollowKeyboard(distFromBottomRef.current);
+  }, []);
+  const followTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', () => {
+      if (!followKeyboardRef.current) return;
+      scrollToBottom(true);
+      // The list estimates the height of messages it has not measured yet, so the
+      // first scroll can stop a bubble short of the end. A second one, once the
+      // messages near the bottom have been measured, lands on the real end.
+      if (followTimerRef.current) clearTimeout(followTimerRef.current);
+      followTimerRef.current = setTimeout(() => scrollToBottom(true), 350);
+    });
+    const hidden = Keyboard.addListener('keyboardDidHide', rememberNearBottom);
+    return () => {
+      shown.remove();
+      hidden.remove();
+      if (followTimerRef.current) clearTimeout(followTimerRef.current);
+    };
+  }, [scrollToBottom, rememberNearBottom]);
   // Entrance motion: animate a bubble only the first time it renders AND only if
   // it arrived this session — so the initial load and scroll-back never replay.
   const animatedIds = useRef<Set<string>>(new Set());
@@ -2846,6 +2877,7 @@ function DMViewInner({ id, echoId, echoTitle, echoPreview, echoAuthor }: DMViewP
         onScroll={e => {
           const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
           const distFromBottom = contentSize.height - contentOffset.y - layoutMeasurement.height;
+          distFromBottomRef.current = distFromBottom;
           setIsAtBottom(distFromBottom < 80);
         }}
         scrollEventThrottle={16}
@@ -3411,7 +3443,11 @@ function DMViewInner({ id, echoId, echoTitle, echoPreview, echoAuthor }: DMViewP
                   placeholderTextColor={colors.textMuted}
                   value={text}
                   onChangeText={handleTextChange}
-                  onFocus={() => setComposerFocused(true)}
+                  onFocus={() => { setComposerFocused(true); rememberNearBottom(); }}
+                  // Back closes the keyboard without un-focusing the box, so tapping it again
+                  // does not call onFocus. The touch is the one moment that is always before
+                  // the keyboard moves the list, so where the reader is gets read here too.
+                  onTouchStart={rememberNearBottom}
                   onBlur={() => setComposerFocused(false)}
                   multiline
                   maxLength={2000}
