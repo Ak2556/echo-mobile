@@ -1210,6 +1210,10 @@ export async function setRemoteLike(echoId: string, like: boolean): Promise<void
   if (like) {
     const { error } = await supabase.from('echo_likes').insert({ echo_id: echoId, user_id: uid });
     if (error && !error.message.includes('duplicate')) throw error;
+    // Only a card tap recorded a view, but a like also comes from the feed
+    // button, a Reverb double-tap, the thread page and voice. Liking a post is
+    // proof it was seen, so count it: likes must never outrun views.
+    void recordRemoteEchoView(echoId);
   } else {
     const { error } = await supabase
       .from('echo_likes')
