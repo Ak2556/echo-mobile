@@ -174,12 +174,12 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
    * Interactive crop. cropTo() above is the one-tap ratio crop and stays as it
    * was; this is the freeform path, and it only touches the image on Apply.
    */
-  const applyInteractiveCrop = (rect: CropRect, view: ViewTransform) => {
+  const applyInteractiveCrop = (rect: CropRect, view: ViewTransform, area: { width: number; height: number }) => {
     setCropping(false);
-    if (!cur || box.w === 0) return;
+    if (!cur || area.width === 0) return;
     const pixels = screenRectToImageCrop(
       rect,
-      { width: box.w, height: box.h },
+      area,
       { width: cur.w, height: cur.h },
       view,
     );
@@ -242,7 +242,6 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
           ) : cropping ? (
             <InteractiveCrop
               uri={cur.uri}
-              box={{ width: box.w, height: box.h }}
               image={{ width: cur.w, height: cur.h }}
               onCancel={() => setCropping(false)}
               onApply={applyInteractiveCrop}
