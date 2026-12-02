@@ -2,12 +2,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Href } from 'expo-router';
 import { isTabHref, openRoute } from './openRoute';
 
-const router = vi.hoisted(() => ({ push: vi.fn(), dismissTo: vi.fn() }));
+const router = vi.hoisted(() => ({
+  push: vi.fn(),
+  dismissTo: vi.fn(),
+  navigate: vi.fn(),
+  canDismiss: vi.fn(),
+}));
 vi.mock('expo-router', () => ({ router }));
+
+/** true: a screen sits on top of the tab bar. false: the person is on a tab already. */
+const screenOverTabs = (value: boolean) => router.canDismiss.mockReturnValue(value);
 
 beforeEach(() => {
   router.push.mockClear();
   router.dismissTo.mockClear();
+  router.navigate.mockClear();
+  router.canDismiss.mockReset();
+  screenOverTabs(true);
 });
 
 describe('isTabHref', () => {
@@ -39,6 +50,7 @@ describe('openRoute', () => {
     openRoute('/(tabs)/home');
     expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)/home');
     expect(router.push).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 
   it('keeps the params of a tab href', () => {
@@ -47,9 +59,30 @@ describe('openRoute', () => {
     expect(router.dismissTo).toHaveBeenCalledWith(href);
   });
 
-  it('pushes every other screen as before', () => {
+  // 2026-12-02: on Home, tapping a video tile did nothing. With no screen over the tabs there is
+  // nothing to go back from, and dismissTo aims its POP_TO at the tab navigator, which has no such
+  // action, so the call was dropped without an error. A hashtag on a feed post and the buttons on
+  // an empty list were the same call and did nothing either.
+  it('switches tabs when the person is already on one', () => {
+    screenOverTabs(false);
+    openRoute('/(tabs)/watch');
+    expect(router.navigate).toHaveBeenCalledWith('/(tabs)/watch');
+    expect(router.dismissTo).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('keeps the params when it switches tabs', () => {
+    screenOverTabs(false);
+    const href = { pathname: '/(tabs)/watch', params: { echoId: 'abc' } } as const;
+    openRoute(href);
+    expect(router.navigate).toHaveBeenCalledWith(href);
+  });
+
+  it.each([true, false])('pushes every other screen as before (screen over the tabs: %s)', over => {
+    screenOverTabs(over);
     openRoute('/messages');
     expect(router.push).toHaveBeenCalledWith('/messages');
     expect(router.dismissTo).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 });
