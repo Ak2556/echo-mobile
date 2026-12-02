@@ -64,7 +64,7 @@ export function MiniAppShell({
             paddingBottom: Math.max(bottomPad, layout.bottomChromePadding),
           }}
           showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
           onScroll={noteScroll}
           scrollEventThrottle={64}
         >

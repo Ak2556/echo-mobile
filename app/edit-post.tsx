@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { ICON_SIZE } from '../lib/ui/icons';
 import { useVoiceScreenActions } from '../lib/voice/useVoiceScreenActions';
 import {
-  View, Text, TextInput, ScrollView, KeyboardAvoidingView,
-  Platform, Alert, TouchableOpacity, Pressable,
+  View, Text, TextInput, ScrollView,
+  Alert, TouchableOpacity, Pressable,
 } from 'react-native';
+import { KeyboardAvoidingView } from '../components/ui/KeyboardAvoidingView';
 import { Image } from 'expo-image';
 import { ResponsiveScreen } from '../components/ui/ResponsiveScreen';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -180,7 +181,7 @@ export default function EditPostScreen() {
         })}
       </View>
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView style={{ flex: 1, paddingHorizontal: 16 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
 
           <Animated.View entering={animation(FadeInDown.delay(30).duration(220))} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16, marginTop: 4 }}>

@@ -300,7 +300,7 @@ function OptionPicker<T extends string>({ title, options, value, onChange, onClo
           <View style={{ paddingHorizontal: 16, paddingBottom: 40, paddingTop: 16, maxHeight: '82%' }}>
             <View style={{ width: 40, height: 4, borderRadius: 2, alignSelf: 'center', backgroundColor: colors.glassBorder, marginBottom: 16 }} />
             <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700', marginBottom: 16, marginLeft: 4 }}>{title}</Text>
-            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <ScrollView showsVerticalScrollIndicator={false} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
               {options.map(opt => {
                 const active = value === opt.value;
                 return (

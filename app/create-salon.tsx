@@ -85,7 +85,7 @@ function CreateSalonScreenInner() {
         }
       />
 
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
         {/* Name */}
         <Animated.View style={{ marginBottom: 16 }} entering={animation(FadeInDown.duration(220))}>
           <Text style={{ color: colors.textSecondary, fontSize: fontSizes.small, fontWeight: '500', marginBottom: 8, marginLeft: 4 }}>{ttx("Name")}</Text>
