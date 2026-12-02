@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createPersist } from './persist';
+import { createPersist, mmkvFolderFromDocumentUri, openMMKV } from './persist';
 
 // react-native-mmkv 4 has no `MMKV` class (only createMMKV), so the v3 call
 // `new MMKV()` always threw, the try/catch swallowed it, and the whole app ran on
@@ -162,5 +162,130 @@ describe('persist: MMKV cannot load', () => {
     const p = createPersist({ loadMMKV: () => null, loadAsyncStorage: () => null });
     p.persistSet('k', 'v');
     expect(p.persistGet('k', '')).toBe('v');
+  });
+});
+
+// On the owner's iPhone the new build ran but MMKV never started: react-native-mmkv 4
+// reads AppGroupIdentifier from Info.plist and, when the app is not entitled to that
+// group, `createMMKV` THROWS ("Container for AppGroup ... not accessible"). The loader
+// swallowed it and the app fell back to AsyncStorage with nothing to show for it.
+// The simulator does not enforce entitlements, so only a real device hits this.
+describe('openMMKV: the app group is not usable on this build', () => {
+  const inst = () => fakeMMKV();
+
+  it('uses the default location when it works, and never looks for another', () => {
+    const configs: unknown[] = [];
+    let asked = 0;
+    const m = openMMKV({
+      createMMKV: (c) => { configs.push({ ...c }); return inst(); },
+      fallbackPath: () => { asked++; return '/docs/mmkv'; },
+    });
+    expect(m).not.toBeNull();
+    expect(configs).toEqual([{ id: 'echo' }]);
+    expect(asked).toBe(0);
+  });
+
+  it('retries once with an explicit path inside the app when the default throws', () => {
+    const configs: { id: string; path?: string }[] = [];
+    const reasons: unknown[] = [];
+    const m = openMMKV({
+      createMMKV: (c) => {
+        configs.push({ ...c });
+        if (c.path === undefined) throw new Error('Container for AppGroup "group.x" not accessible');
+        return inst();
+      },
+      fallbackPath: () => '/var/mobile/App/Documents/mmkv',
+      onFallback: (e) => reasons.push(e),
+    });
+    expect(m).not.toBeNull();
+    expect(configs).toEqual([{ id: 'echo' }, { id: 'echo', path: '/var/mobile/App/Documents/mmkv' }]);
+    expect(reasons).toHaveLength(1); // the failure is reported, not hidden
+  });
+
+  it('does not reuse the first config: createMMKV writes the app-group path into it before it throws', () => {
+    const seen: (string | undefined)[] = [];
+    const m = openMMKV({
+      createMMKV: (c) => {
+        seen.push(c.path);
+        if (c.path === undefined) { c.path = '/group/container'; throw new Error('not accessible'); }
+        return inst();
+      },
+      fallbackPath: () => '/docs/mmkv',
+    });
+    expect(m).not.toBeNull();
+    expect(seen).toEqual([undefined, '/docs/mmkv']); // not '/group/container' on the retry
+  });
+
+  it('retries when the instance opens but the probe read fails', () => {
+    let n = 0;
+    const m = openMMKV({
+      createMMKV: () => {
+        n++;
+        const i = inst();
+        if (n === 1) i.getString = () => { throw new Error('broken binding'); };
+        return i;
+      },
+      fallbackPath: () => '/docs/mmkv',
+    });
+    expect(m).not.toBeNull();
+    expect(n).toBe(2);
+  });
+
+  it('gives up (AsyncStorage path) when the retry fails too', () => {
+    const m = openMMKV({
+      createMMKV: () => { throw new Error('no native module'); },
+      fallbackPath: () => '/docs/mmkv',
+    });
+    expect(m).toBeNull();
+  });
+
+  it('gives up without a second attempt when there is no path to try', () => {
+    let n = 0;
+    const m = openMMKV({
+      createMMKV: () => { n++; throw new Error('nope'); },
+      fallbackPath: () => null,
+    });
+    expect(m).toBeNull();
+    expect(n).toBe(1);
+  });
+
+  it('a fallbackPath that throws is just "no path", never an escaping error', () => {
+    const m = openMMKV({
+      createMMKV: () => { throw new Error('nope'); },
+      fallbackPath: () => { throw new Error('no expo-file-system'); },
+    });
+    expect(m).toBeNull();
+  });
+
+  it('the instance it returns is the one createPersist treats as MMKV', async () => {
+    const mmkv = fakeMMKV({ __echo_async_migrated__: '1', displayName: JSON.stringify('Akash') });
+    const opened = openMMKV({
+      createMMKV: (c) => { if (c.path === undefined) throw new Error('x'); return mmkv; },
+      fallbackPath: () => '/docs/mmkv',
+    });
+    const p = createPersist({ loadMMKV: () => opened, loadAsyncStorage: () => null });
+    expect(p.storageIsAsyncFallback).toBe(false);
+    expect(p.persistGet('displayName', '')).toBe('Akash');
+  });
+});
+
+describe('mmkvFolderFromDocumentUri', () => {
+  it('turns the document directory URI into a plain path ending in /mmkv', () => {
+    expect(mmkvFolderFromDocumentUri('file:///var/mobile/Containers/Data/Application/ABC-123/Documents/'))
+      .toBe('/var/mobile/Containers/Data/Application/ABC-123/Documents/mmkv');
+  });
+  it('copes with no trailing slash, repeated slashes and a bare path', () => {
+    expect(mmkvFolderFromDocumentUri('file:///a/Documents')).toBe('/a/Documents/mmkv');
+    expect(mmkvFolderFromDocumentUri('file:///a/Documents//')).toBe('/a/Documents/mmkv');
+    expect(mmkvFolderFromDocumentUri('/a/Documents/')).toBe('/a/Documents/mmkv');
+  });
+  it('decodes percent-escapes, since MMKV wants the real path', () => {
+    expect(mmkvFolderFromDocumentUri('file:///a/My%20App/Documents/')).toBe('/a/My App/Documents/mmkv');
+  });
+  it('is null for anything that is not an absolute path', () => {
+    expect(mmkvFolderFromDocumentUri('')).toBeNull();
+    expect(mmkvFolderFromDocumentUri('file://')).toBeNull();
+    expect(mmkvFolderFromDocumentUri('Documents/')).toBeNull();
+    expect(mmkvFolderFromDocumentUri(undefined as unknown as string)).toBeNull();
   });
 });
