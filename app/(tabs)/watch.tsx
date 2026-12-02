@@ -256,6 +256,9 @@ export default function WatchScreen() {
             item={item}
             index={index}
             height={pageHeight}
+            // The floating tab pill sits over the bottom of every page on phones and tablets: end the
+            // video above it so none of the picture is hidden (desktop has a sidebar, no pill).
+            clearTabBar={layout.navigationKind !== 'desktop-sidebar'}
           />
         )}
         keyExtractor={(item) => item.id}
