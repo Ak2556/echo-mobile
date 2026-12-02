@@ -133,6 +133,8 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
   const [textPos, setTextPos] = useState({ x: 0.5, y: 0.5 });
   const [textColor, setTextColor] = useState('#FFFFFF');
   const skiaRef = useRef<{ bake: () => Promise<string | null> }>(null);
+  // Applies the crop that is framed right now; set while the crop is open, so Done can apply it too.
+  const pendingCrop = useRef<(() => void | Promise<unknown>) | null>(null);
 
   const matrix = useMemo(() => finalMatrix(preset, adjust), [preset, adjust]);
   const displayMatrix = showOriginal ? IDENTITY : matrix;
@@ -143,7 +145,8 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
   const baseRef = useRef<WorkingCopy | null>(null);
 
   useEffect(() => {
-    if (!visible || !uri) { baseRef.current = null; setCur(null); setMode('transform'); setAdjust(NO_ADJUST); setPreset('none'); setDrawPaths([]); setOverlayText(''); setDirty(false); return; }
+    // `cropping` too: backing out in the middle of a crop left it on, so the next photo opened on the crop.
+    if (!visible || !uri) { baseRef.current = null; setCur(null); setMode('transform'); setAdjust(NO_ADJUST); setPreset('none'); setDrawPaths([]); setOverlayText(''); setDirty(false); setCropping(false); return; }
     let live = true;
     void prepareForEditing(uri).then(copy => {
       if (!live) return;
@@ -153,17 +156,20 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
     return () => { live = false; };
   }, [visible, uri]);
 
-  // Geometry ops bake into the file eagerly via expo-image-manipulator.
-  const runTransform = async (build: (m: NonNullable<ReturnType<typeof getManipulator>>) => unknown[]) => {
-    if (!cur || busy) return;
+  // Geometry ops bake into the file eagerly via expo-image-manipulator. Resolves to the new working
+  // copy, or to null when nothing changed.
+  const runTransform = async (build: (m: NonNullable<ReturnType<typeof getManipulator>>) => unknown[]): Promise<WorkingCopy | null> => {
+    if (!cur || busy) return null;
     const m = getManipulator();
-    if (!m) { showToast('Editing needs the latest app version', 'Update needed'); return; }
+    if (!m) { showToast('Editing needs the latest app version', 'Update needed'); return null; }
     setBusy(true);
     try {
       const r = await m.manipulateAsync(cur.uri, build(m) as never, { compress: 0.9, format: m.SaveFormat.JPEG });
-      setCur({ uri: r.uri, w: r.width, h: r.height });
+      const next = { uri: r.uri, w: r.width, h: r.height };
+      setCur(next);
       setDirty(true);
-    } catch { /* keep current on failure */ } finally { setBusy(false); }
+      return next;
+    } catch { return null; /* keep current on failure */ } finally { setBusy(false); }
   };
 
   const cropTo = (ratio: number) => {
@@ -179,16 +185,16 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
    * Interactive crop. cropTo() above is the one-tap ratio crop and stays as it
    * was; this is the freeform path, and it only touches the image on Apply.
    */
-  const applyInteractiveCrop = (rect: CropRect, view: ViewTransform, area: { width: number; height: number }) => {
+  const applyInteractiveCrop = (rect: CropRect, view: ViewTransform, area: { width: number; height: number }): Promise<WorkingCopy | null> => {
     setCropping(false);
-    if (!cur || area.width === 0) return;
+    if (!cur || area.width === 0) return Promise.resolve(null);
     const pixels = screenRectToImageCrop(
       rect,
       area,
       { width: cur.w, height: cur.h },
       view,
     );
-    void runTransform(() => [{
+    return runTransform(() => [{
       crop: { originX: pixels.x, originY: pixels.y, width: pixels.width, height: pixels.height },
     }]);
   };
@@ -204,6 +210,15 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
 
   const handleDone = async () => {
     if (!cur) return;
+    // A crop that is framed but not applied is not in the photo yet, and Done used to leave without it,
+    // which read as the crop doing nothing. Done applies it. Colour edits are baked from the preview,
+    // which only comes back once the crop is closed, so with those pending the editor stays open for a
+    // second Done.
+    if (cropping && pendingCrop.current) {
+      const next = (await pendingCrop.current()) as WorkingCopy | null | undefined;
+      if (next && !colorDirty) onDone(next.uri);
+      return;
+    }
     // Bake color via Skia if any was applied and Skia is available.
     if (colorDirty && SKIA_OK && skiaRef.current) {
       setBusy(true);
@@ -239,8 +254,10 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
         <Pressable
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 }}
           onLayout={(e: LayoutChangeEvent) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-          onPressIn={() => setShowOriginal(true)}
-          onPressOut={() => setShowOriginal(false)}
+          // Hold to peek at the original. Not while cropping: every touch of a handle would re-render the
+          // crop mid-drag, and there is no edit on screen to compare with.
+          onPressIn={cropping ? undefined : () => setShowOriginal(true)}
+          onPressOut={cropping ? undefined : () => setShowOriginal(false)}
         >
           {!cur ? (
             <ActivityIndicator color="#fff" />
@@ -250,6 +267,7 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
               image={{ width: cur.w, height: cur.h }}
               onCancel={() => setCropping(false)}
               onApply={applyInteractiveCrop}
+              pendingRef={pendingCrop}
             />
           ) : SKIA_OK && Sk ? (
             <SkiaColorPreview ref={skiaRef} uri={cur.uri} matrix={displayMatrix} vignette={adjust.vignette} boxW={box.w} boxH={box.h} skia={Sk} 

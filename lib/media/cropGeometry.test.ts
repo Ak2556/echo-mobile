@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { clampCropRect, containFit, resizeRect, screenRectToImageCrop, NO_TRANSFORM } from './cropGeometry';
+import {
+  clampCropRect, containFit, resizeRect, screenRectToImageCrop, NO_TRANSFORM,
+  CROP_INSET, insetArea, moveRectInside, resizeRectInside,
+} from './cropGeometry';
 
 // A 4000×3000 photo shown in a 300×400 preview: it fits by width, so there are
 // letterbox bars top and bottom.
@@ -151,5 +154,74 @@ describe('resizeRect', () => {
   it('stays inside the preview', () => {
     expect(resizeRect(start, -999, -999, { left: true, top: true }, area)).toEqual({ x: 0, y: 0, width: 250, height: 300 });
     expect(resizeRect(start, 999, 999, { right: true, bottom: true }, area)).toEqual({ x: 50, y: 100, width: 250, height: 300 });
+  });
+});
+
+// On a device, a drag that began on the knob of a box flush against the screen edge did nothing: half of
+// the 44 pt touch target had been pushed back inside the area, and on the left and right edges the rest
+// lay in the strip the system keeps for its Back swipe. The photo and the box now sit inside an inset.
+describe('the crop inset', () => {
+  const area = { width: 360, height: 700 };
+  const start = { x: 100, y: 200, width: 120, height: 150 };
+  const HALF_TARGET = 44 / 2;
+
+  it('is wider than half a touch target, so no handle has to be pushed in from where it is drawn', () => {
+    expect(CROP_INSET).toBeGreaterThan(HALF_TARGET);
+  });
+
+  it('leaves the area less the inset on every side, and never an empty one', () => {
+    expect(insetArea(area, CROP_INSET)).toEqual({ width: 360 - 2 * CROP_INSET, height: 700 - 2 * CROP_INSET });
+    expect(insetArea({ width: 10, height: 10 }, CROP_INSET)).toEqual({ width: 1, height: 1 });
+  });
+
+  it('keeps a box that is dragged anywhere inside the inset', () => {
+    const up = moveRectInside(start, -999, -999, area, CROP_INSET);
+    expect(up.x).toBe(CROP_INSET);
+    expect(up.y).toBe(CROP_INSET);
+    const down = moveRectInside(start, 999, 999, area, CROP_INSET);
+    expect(down.x + down.width).toBe(area.width - CROP_INSET);
+    expect(down.y + down.height).toBe(area.height - CROP_INSET);
+    expect(down.width).toBe(start.width);
+    expect(down.height).toBe(start.height);
+  });
+
+  it('keeps a box that is resized from any corner inside the inset', () => {
+    const grown = resizeRectInside(start, 999, 999, { right: true, bottom: true }, area, 56, CROP_INSET);
+    expect(grown.x).toBe(start.x);
+    expect(grown.x + grown.width).toBe(area.width - CROP_INSET);
+    expect(grown.y + grown.height).toBe(area.height - CROP_INSET);
+
+    const pulled = resizeRectInside(start, -999, -999, { left: true, top: true }, area, 56, CROP_INSET);
+    expect(pulled.x).toBe(CROP_INSET);
+    expect(pulled.y).toBe(CROP_INSET);
+    expect(pulled.x + pulled.width).toBe(start.x + start.width); // the far edges did not move
+    expect(pulled.y + pulled.height).toBe(start.y + start.height);
+  });
+
+  it('moves one edge alone, as resizeRect does', () => {
+    const r = resizeRectInside(start, 20, 99, { left: true }, area, 56, CROP_INSET);
+    expect(r).toEqual({ x: 120, y: 200, width: 100, height: 150 });
+  });
+
+  it('still stops at the minimum size', () => {
+    const r = resizeRectInside(start, 500, 500, { left: true, top: true }, area, 56, CROP_INSET);
+    expect(r.width).toBe(56);
+    expect(r.height).toBe(56);
+    expect(r.x + r.width).toBe(start.x + start.width);
+    expect(r.y + r.height).toBe(start.y + start.height);
+  });
+
+  it('maps the inset-relative rectangle back to the same pixels as a box with no inset', () => {
+    // The surface fits the photo inside the inset area and reports the rectangle and that area, both
+    // relative to the inset's corner, so the saved crop is the one framed.
+    const image = { width: 3000, height: 4000 };
+    const inner = insetArea(area, CROP_INSET);
+    const fit = containFit(inner, image);
+    const framed = { x: CROP_INSET + fit.x, y: CROP_INSET + fit.y, width: fit.width, height: fit.height };
+    const crop = screenRectToImageCrop(
+      { x: framed.x - CROP_INSET, y: framed.y - CROP_INSET, width: framed.width, height: framed.height },
+      inner, image,
+    );
+    expect(crop).toEqual({ x: 0, y: 0, width: 3000, height: 4000 });
   });
 });
