@@ -135,7 +135,7 @@ export default function ColorToolsScreen() {
               onPress={() => copyVal(row.value)}
               style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: i < arr.length - 1 ? StyleSheet.hairlineWidth : 0, borderBottomColor: colors.glassBorder }}
             >
-              <Text style={{ color: colors.textMuted, fontSize: fontSizes.meta, fontWeight: '700', width: 52 }}>{row.label}</Text>
+              <Text style={{ color: colors.textMuted, fontSize: fontSizes.meta, fontWeight: '700', width: 72 }} numberOfLines={1}>{row.label}</Text>
               <Text style={{ color: colors.text, fontSize: fontSizes.label, fontFamily: 'monospace', flex: 1 }}>{row.value}</Text>
               {copied === row.value ? <Check color={colors.success} size={ICON_SIZE.sm} weight="bold" /> : <Copy color={colors.textMuted} size={ICON_SIZE.sm} />}
             </Pressable>
