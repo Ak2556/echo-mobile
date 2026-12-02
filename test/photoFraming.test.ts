@@ -13,7 +13,9 @@ describe('photo framing', () => {
     const top = parseFloat(PHOTO_CROP_POSITION.top);
     expect(top).toBeGreaterThan(0);
     expect(top).toBeLessThan(50);
-    expect(read('components/feed/MediaGrid.tsx')).toMatch(/contentPosition=\{PHOTO_CROP_POSITION\}/);
+    // Carousel pages are the one exception (they centre, see MediaGrid.test.tsx),
+    // so the prop may be conditional on `centered`.
+    expect(read('components/feed/MediaGrid.tsx')).toMatch(/contentPosition=\{(?:centered \? undefined : )?PHOTO_CROP_POSITION\}/);
   });
 
   it('draws the full-screen viewer on solid black', () => {
