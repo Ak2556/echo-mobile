@@ -387,7 +387,8 @@ export async function logPurchase(f: Fact<'purchase'>): Promise<string> {
     amount: f.payload.amount,
     category: f.payload.category ?? 'Other',
     note: f.payload.label,
-    date: new Date().toISOString().slice(0, 10),
+    // A full timestamp like every other entry; a bare UTC day put an early-morning purchase on yesterday.
+    date: new Date().toISOString(),
   };
   await saveExpensesDoc({ ...doc, txs: [tx, ...doc.txs] });
   return tx.id;
@@ -397,4 +398,71 @@ export async function logPurchase(f: Fact<'purchase'>): Promise<string> {
 export async function deletePurchase(createdItemId: string): Promise<void> {
   const doc = await loadExpensesDoc();
   await saveExpensesDoc({ ...doc, txs: doc.txs.filter((t) => t.id !== createdItemId) });
+}
+
+export interface BudgetStatus {
+  spent: number;
+  budget: number;
+  /** 0-100, capped: the bar. */
+  pct: number;
+  over: boolean;
+  /** budget - spent; negative once over. */
+  remaining: number;
+  /** Days left in the month including today; 0 for a past month. */
+  daysLeft: number;
+  /** What can still be spent per day to stay inside the budget; 0 when over or the month is done. */
+  perDay: number;
+}
+
+/** Where the month's spending stands against the budget. `today` is the local day key (YYYY-MM-DD). */
+export function budgetStatus(budget: number, spent: number, month: string, today: string): BudgetStatus {
+  const [y, m] = month.split('-').map(Number);
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const thisMonth = today.slice(0, 7);
+  const daysLeft = month < thisMonth ? 0 : month > thisMonth ? daysInMonth : daysInMonth - Number(today.slice(8, 10)) + 1;
+  const remaining = budget - spent;
+  return {
+    spent,
+    budget,
+    pct: budget > 0 ? Math.min(100, Math.round((spent / budget) * 100)) : 0,
+    over: spent > budget,
+    remaining,
+    daysLeft,
+    perDay: remaining > 0 && daysLeft > 0 ? remaining / daysLeft : 0,
+  };
+}
+
+/** Spending per category for the given transactions, largest first. Plain expenses only: income and party entries are not spending. */
+export function categoryTotals(txs: Transaction[], limit = 5): Array<{ category: string; amount: number; share: number }> {
+  const totals = new Map<string, number>();
+  let all = 0;
+  for (const t of txs) {
+    if (t.type !== 'expense') continue;
+    totals.set(t.category, (totals.get(t.category) ?? 0) + t.amount);
+    all += t.amount;
+  }
+  return [...totals.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([category, amount]) => ({ category, amount, share: all > 0 ? amount / all : 0 }));
+}
+
+/**
+ * The ISO timestamp to store for an entry on local day `day`. Today keeps the real time; another day is
+ * noon, so a timezone change cannot move it to the next day.
+ */
+export function entryDateIso(day: string, now: Date = new Date()): string {
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  return day === today ? now.toISOString() : new Date(`${day}T12:00:00`).toISOString();
+}
+
+/** The local day (YYYY-MM-DD) an entry's ISO timestamp falls on. */
+export function entryDayKey(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** The list with the entry of the same id replaced, or the entry added at the front when new. */
+export function upsertTx(txs: Transaction[], tx: Transaction): Transaction[] {
+  return txs.some(t => t.id === tx.id) ? txs.map(t => t.id === tx.id ? tx : t) : [tx, ...txs];
 }

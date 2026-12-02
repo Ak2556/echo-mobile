@@ -23,8 +23,11 @@ import { CURRENCIES, formatPrice, getCurrencySymbol, type CurrencyCode } from '.
 import {
   DEFAULT_EXPENSE_CURRENCY, EXPENSE_CATS, INCOME_CATS, ExpensesDoc, Transaction, TxType, Party, PartyType, KhataProfile,
   currentMonthKey, formatDate, loadExpensesDoc, monthKey, monthLabel,
-  saveExpensesDoc, shiftMonth, transactionsToCsv, pnlToCsv, daybookToCsv, gstReportToCsv, generatePdfHtml
+  saveExpensesDoc, shiftMonth, transactionsToCsv, pnlToCsv, daybookToCsv, gstReportToCsv, generatePdfHtml,
+  budgetStatus, categoryTotals, entryDateIso, entryDayKey, upsertTx,
 } from '../../lib/mini-apps/expenses';
+import { localDayKey, shiftDayKey } from '../../lib/core/localDate';
+import { parseAmount } from '../../lib/mini-apps/amount';
 import { MoneyCategoryIcon } from '../../components/mini-apps/MoneyCategoryIcon';
 import { confirmAction } from '../../lib/ui/confirm';
 
@@ -64,18 +67,22 @@ const PROFILE_TERM: Record<KhataProfile, any> = {
   },
 };
 
-function AddModal({ profile, currency, parties, onAdd, onClose }: { profile: KhataProfile; currency: CurrencyCode; parties: Party[]; onAdd: (tx: Transaction, newParty?: Party) => void; onClose: () => void }) {
+function AddModal({ profile, currency, parties, initial, onAdd, onClose }: { profile: KhataProfile; currency: CurrencyCode; parties: Party[]; initial?: Transaction | null; onAdd: (tx: Transaction, newParty?: Party) => void; onClose: () => void }) {
   const { colors, radius, fontSizes } = useTheme();
   const { tt } = useI18n();
   const insets = useSafeAreaInsets();
-  const [type, setType] = useState<TxType>('expense');
-  const [amount, setAmount] = useState('');
-  const [category, setCategory] = useState('');
-  const [note, setNote] = useState('');
-  const [partyId, setPartyId] = useState<string>('');
+  // Editing opens the same sheet filled in: a mistyped amount used to mean delete and re-add.
+  const [type, setType] = useState<TxType>(initial?.type ?? 'expense');
+  const [amount, setAmount] = useState(initial ? String(initial.amount) : '');
+  const [category, setCategory] = useState(initial && initial.category !== initial.type ? initial.category : '');
+  const [note, setNote] = useState(initial?.note ?? '');
+  const [partyId, setPartyId] = useState<string>(initial?.partyId ?? '');
   const [newPartyName, setNewPartyName] = useState('');
-  const [invoiceNo, setInvoiceNo] = useState('');
-  const [taxAmount, setTaxAmount] = useState('');
+  const [invoiceNo, setInvoiceNo] = useState(initial?.invoiceNo ?? '');
+  const [taxAmount, setTaxAmount] = useState(initial?.taxAmount ? String(initial.taxAmount) : '');
+  // The day the entry belongs to. Always "now" before, so a forgotten expense could not be logged on its day.
+  const todayKey = localDayKey();
+  const [day, setDay] = useState(initial ? entryDayKey(initial.date) : todayKey);
   // Shown inline: a toast renders behind this full-screen modal, so a failed
   // Save looked like the button did nothing.
   const [error, setError] = useState('');
@@ -85,7 +92,7 @@ function AddModal({ profile, currency, parties, onAdd, onClose }: { profile: Kha
   const accentColor = (type === 'expense' || type === 'purchase' || type === 'payment') ? colors.danger : colors.success;
 
   const submit = () => {
-    const num = parseFloat(amount.replace(/,/g, ''));
+    const num = parseAmount(amount);
     if (!num || num <= 0) { setError(tt('Enter a valid amount')); return; }
     if (!category && !isKhata) { setError(tt('Pick a category')); return; }
     
@@ -97,15 +104,16 @@ function AddModal({ profile, currency, parties, onAdd, onClose }: { profile: Kha
     }
 
     onAdd({ 
-      id: Date.now().toString(), 
+      id: initial?.id ?? Date.now().toString(), 
       type, 
       amount: num, 
       category: category || type, 
       note: note.trim(), 
-      date: new Date().toISOString(),
+      // An unchanged day keeps the original timestamp (and its time of day).
+      date: initial && entryDayKey(initial.date) === day ? initial.date : entryDateIso(day),
       partyId: finalPartyId || undefined,
       invoiceNo: invoiceNo.trim() || undefined,
-      taxAmount: parseFloat(taxAmount) || undefined
+      taxAmount: parseAmount(taxAmount) || undefined
     }, createdParty);
     onClose();
   };
@@ -114,7 +122,7 @@ function AddModal({ profile, currency, parties, onAdd, onClose }: { profile: Kha
     <Modal animationType="slide" presentationStyle="formSheet" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: insets.top + 8, paddingBottom: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.glassBorder }}>
-          <Text style={{ color: colors.text, fontSize: 18, fontWeight: '800', flex: 1 }}>{tt('Add Entry')}</Text>
+          <Text style={{ color: colors.text, fontSize: 18, fontWeight: '800', flex: 1 }}>{initial ? tt('Edit Entry') : tt('Add Entry')}</Text>
           <AnimatedPressable onPress={onClose} scaleValue={0.9} haptic="light"><X color={colors.textMuted} size={22} /></AnimatedPressable>
         </View>
 
@@ -194,6 +202,22 @@ function AddModal({ profile, currency, parties, onAdd, onClose }: { profile: Kha
             </View>
           )}
 
+          {/* Date */}
+          <View>
+            <Text style={{ color: colors.textMuted, fontSize: fontSizes.meta, fontWeight: '700', letterSpacing: 1, marginBottom: 8 }}>{tt('DATE')}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Pressable onPress={() => setDay(d => shiftDayKey(d, -1))} hitSlop={10} accessibilityRole="button" accessibilityLabel={tt('Previous day')}>
+                <View style={{ width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.05)' }}><CaretLeft color={colors.text} size={ICON_SIZE.sm} weight="bold" /></View>
+              </Pressable>
+              <Text style={{ flex: 1, textAlign: 'center', color: colors.text, fontSize: fontSizes.body, fontWeight: '700' }}>
+                {day === todayKey ? tt('Today') : day === shiftDayKey(todayKey, -1) ? tt('Yesterday') : new Date(`${day}T12:00:00`).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: day.slice(0, 4) === todayKey.slice(0, 4) ? undefined : 'numeric' })}
+              </Text>
+              <Pressable disabled={day >= todayKey} onPress={() => setDay(d => shiftDayKey(d, 1))} hitSlop={10} accessibilityRole="button" accessibilityLabel={tt('Next day')}>
+                <View style={{ width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', opacity: day >= todayKey ? 0.3 : 1, backgroundColor: colors.isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.05)' }}><CaretRight color={colors.text} size={ICON_SIZE.sm} weight="bold" /></View>
+              </Pressable>
+            </View>
+          </View>
+
           {/* Note */}
           <View>
             <Text style={{ color: colors.textMuted, fontSize: fontSizes.meta, fontWeight: '700', letterSpacing: 1, marginBottom: 8 }}>{tt('NOTE (optional)')}</Text>
@@ -205,7 +229,7 @@ function AddModal({ profile, currency, parties, onAdd, onClose }: { profile: Kha
           ) : null}
 
           <AnimatedPressable onPress={submit} scaleValue={0.96} haptic="medium" style={{ backgroundColor: colors.accent, borderRadius: radius.card, paddingVertical: 16, alignItems: 'center', shadowColor: colors.accent, shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>
-            <Text style={{ color: colors.bgPure, fontWeight: '800', fontSize: fontSizes.body }}>{tt('Save Entry')}</Text>
+            <Text style={{ color: colors.bgPure, fontWeight: '800', fontSize: fontSizes.body }}>{initial ? tt('Save Changes') : tt('Save Entry')}</Text>
           </AnimatedPressable>
         </ScrollView>
       </View>
@@ -288,7 +312,7 @@ function BudgetModal({ budget, currency, onSave, onClose }: { budget: number | n
   const insets = useSafeAreaInsets();
   const [value, setValue] = useState(budget ? String(budget) : '');
   const submit = () => {
-    const n = parseFloat(value.replace(/,/g, ''));
+    const n = parseAmount(value);
     onSave(Number.isFinite(n) && n > 0 ? n : null);
     onClose();
   };
@@ -463,7 +487,7 @@ export default function ExpensesApp() {
               newTx = {
                 id: Date.now().toString(),
                 type: data.type,
-                amount: parseFloat(data.amount) || 0,
+                amount: parseAmount(data.amount),
                 category: data.category || 'Other',
                 note: data.note || '',
                 date: new Date().toISOString(),
@@ -473,7 +497,7 @@ export default function ExpensesApp() {
           } catch (e) {
             // Fallback for older free-text voice inputs
             const numMatch = text.match(/\d[\d,.]*/);
-            const amount = numMatch ? parseFloat(numMatch[0].replace(/,/g, '')) : 0;
+            const amount = numMatch ? parseAmount(numMatch[0]) : 0;
             if (amount > 0) {
               const lower = text.toLowerCase();
               const isIncome = /\bincome|salary|freelance|gift\b|आय|वेतन|सैलरी|कमाई/.test(lower);
@@ -500,6 +524,7 @@ export default function ExpensesApp() {
     }, [vAction, vValue]),
   );
   const [showAdd, setShowAdd] = useState(false);
+  const [editing, setEditing] = useState<Transaction | null>(null);
   const [showBudget, setShowBudget] = useState(false);
   const [showCurrency, setShowCurrency] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
@@ -523,21 +548,19 @@ export default function ExpensesApp() {
   const balance = income - expense;
   const filtered = filter === 'all' ? inScope : inScope.filter(t => t.type === filter || (filter === 'income' && t.type === 'sale') || (filter === 'expense' && t.type === 'purchase'));
 
-  const budgetPct = doc.budget ? Math.min(100, Math.round((expense / doc.budget) * 100)) : 0;
-  const overBudget = doc.budget != null && expense > doc.budget;
-
-  const catTotals = new Map<string, number>();
-  for (const t of inScope) if (t.type === 'expense') catTotals.set(t.category, (catTotals.get(t.category) ?? 0) + t.amount);
-  const topCats = [...catTotals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const maxCat = topCats[0]?.[1] ?? 1;
+  // Spent so far this month against the budget, and where the spending went. Both were worked out and
+  // then never drawn, and nothing opened the budget sheet, so a budget could not be set.
+  const budget = doc.budget && !searching ? budgetStatus(doc.budget, expense, month, localDayKey()) : null;
+  const topCats = searching ? [] : categoryTotals(inScope);
 
   const update = (next: ExpensesDoc) => { setDoc(next); saveExpensesDoc(next); };
 
   const addTx = (tx: Transaction, newParty?: Party) => {
     const nextParties = newParty ? [newParty, ...parties] : parties;
-    update({ ...doc, txs: [tx, ...txs], parties: nextParties });
+    const edited = txs.some(t => t.id === tx.id);
+    update({ ...doc, txs: upsertTx(txs, tx), parties: nextParties });
     setMonth(monthKey(tx.date));
-    showToast(tt('Entry added successfully'), tt('Saved'));
+    showToast(edited ? tt('Entry updated') : tt('Entry added successfully'), tt('Saved'));
   };
 
   const deleteTx = (id: string) => {
@@ -676,9 +699,21 @@ export default function ExpensesApp() {
               in loss) with white text, income under a down arrow and spending
               under an up arrow, which read backwards (2026-11-27). */}
           <View style={{ marginBottom: 20, padding: 20, borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.glassBorder }}>
-            <Text style={{ color: colors.textMuted, fontSize: fontSizes.small, fontWeight: '600', marginBottom: 4 }}>
-              {searching ? tt('Matching entries') : `${balance >= 0 ? tt('Profit') : tt('Loss')} · ${monthLabel(month)}`}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4, gap: 4 }}>
+              {!searching ? (
+                <Pressable onPress={() => setMonth(m => shiftMonth(m, -1))} hitSlop={10} accessibilityRole="button" accessibilityLabel={tt('Previous month')}>
+                  <CaretLeft color={colors.textMuted} size={ICON_SIZE.sm} weight="bold" />
+                </Pressable>
+              ) : null}
+              <Text style={{ flex: 1, color: colors.textMuted, fontSize: fontSizes.small, fontWeight: '600' }}>
+                {searching ? tt('Matching entries') : `${balance >= 0 ? tt('Profit') : tt('Loss')} · ${monthLabel(month)}`}
+              </Text>
+              {!searching ? (
+                <Pressable disabled={month >= currentMonthKey()} onPress={() => setMonth(m => shiftMonth(m, 1))} hitSlop={10} accessibilityRole="button" accessibilityLabel={tt('Next month')} style={{ opacity: month >= currentMonthKey() ? 0.25 : 1 }}>
+                  <CaretRight color={colors.textMuted} size={ICON_SIZE.sm} weight="bold" />
+                </Pressable>
+              ) : null}
+            </View>
             <Text style={{ color: balance < 0 ? colors.danger : colors.text, fontSize: 40, ...font.displayBlack, letterSpacing: -1 }}>
               {balance < 0 ? '-' : ''}{money(Math.abs(balance))}
             </Text>
@@ -694,6 +729,59 @@ export default function ExpensesApp() {
               </View>
             </View>
           </View>
+
+          {/* Budget: how much of it is spent, and what is left per day. */}
+          {!searching ? (
+            <Pressable onPress={() => setShowBudget(true)} accessibilityRole="button" accessibilityLabel={tt('Monthly Budget')} style={{ marginBottom: 20 }}>
+              <View style={{ padding: 16, borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.glassBorder }}>
+                {budget ? (
+                  <>
+                    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
+                      <Text style={{ color: colors.text, fontSize: fontSizes.label, fontWeight: '800' }}>{tt('Monthly Budget')}</Text>
+                      <Text style={{ color: budget.over ? colors.danger : colors.textMuted, fontSize: fontSizes.small, fontWeight: '700' }}>
+                        {money(budget.spent)} / {money(budget.budget)}
+                      </Text>
+                    </View>
+                    <View style={{ height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' }}>
+                      <View style={{ height: '100%', width: `${budget.pct}%`, borderRadius: 4, backgroundColor: budget.over ? colors.danger : budget.pct >= 80 ? colors.warning : colors.accent }} />
+                    </View>
+                    <Text style={{ color: budget.over ? colors.danger : colors.textMuted, fontSize: fontSizes.meta, marginTop: 8 }}>
+                      {budget.over
+                        ? `${money(Math.abs(budget.remaining))} ${tt('over budget')}`
+                        : budget.daysLeft > 0
+                          ? `${money(budget.remaining)} ${tt('left')} · ${money(budget.perDay)} ${tt('a day for')} ${budget.daysLeft} ${budget.daysLeft === 1 ? tt('day') : tt('days')}`
+                          : `${money(budget.remaining)} ${tt('left')}`}
+                    </Text>
+                  </>
+                ) : (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Gauge color={colors.accent} size={ICON_SIZE.md} weight="bold" />
+                    <Text style={{ flex: 1, color: colors.textSecondary, fontSize: fontSizes.label, fontWeight: '600' }}>{tt('Set a monthly budget')}</Text>
+                    <CaretRight color={colors.textMuted} size={ICON_SIZE.sm} weight="bold" />
+                  </View>
+                )}
+              </View>
+            </Pressable>
+          ) : null}
+
+          {/* Where the month's money went. */}
+          {topCats.length > 0 ? (
+            <View style={{ marginBottom: 20, padding: 16, borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.glassBorder, gap: 12 }}>
+              <Text style={{ color: colors.text, fontSize: fontSizes.label, fontWeight: '800' }}>{tt('Where it went')}</Text>
+              {topCats.map(c => (
+                <View key={c.category} style={{ gap: 6 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <MoneyCategoryIcon category={c.category} color={colors.textMuted} size={14} />
+                    <Text style={{ flex: 1, color: colors.text, fontSize: fontSizes.small, fontWeight: '600' }}>{tt(c.category)}</Text>
+                    <Text style={{ color: colors.textMuted, fontSize: fontSizes.small, fontWeight: '700' }}>{money(c.amount)} · {Math.round(c.share * 100)}%</Text>
+                  </View>
+                  <View style={{ height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: colors.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' }}>
+                    <View style={{ height: '100%', width: `${Math.max(3, Math.round(c.share * 100))}%`, borderRadius: 3, backgroundColor: colors.accent }} />
+                  </View>
+                </View>
+              ))}
+            </View>
+          ) : null}
 
           {/* Search */}
           <GlassPanel variant="light" borderRadius={radius.card} contentStyle={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 }} style={{ marginBottom: 18 }}>
@@ -750,15 +838,17 @@ export default function ExpensesApp() {
               <View style={{ width: 48, height: 48, borderRadius: radius.card, backgroundColor: iconColor + '18', borderWidth: 1, borderColor: iconColor + '33', alignItems: 'center', justifyContent: 'center' }}>
                 {tx.invoiceNo ? <FileText color={iconColor} size={ICON_SIZE.md} weight="fill" /> : <MoneyCategoryIcon category={tx.category} color={iconColor} size={20} />}
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700' }}>{tt(title)}</Text>
-                <Text style={{ color: colors.textMuted, fontSize: fontSizes.meta, marginTop: 2 }} numberOfLines={1}>
-                  {tx.type.toUpperCase()} {tx.invoiceNo ? `· ${tx.invoiceNo}` : ''} {tx.note ? `· ${tx.note}` : ''}
+              <Pressable onPress={() => setEditing(tx)} accessibilityRole="button" accessibilityLabel={`${tt('Edit')} ${tt(title)}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700' }}>{tt(title)}</Text>
+                  <Text style={{ color: colors.textMuted, fontSize: fontSizes.meta, marginTop: 2 }} numberOfLines={1}>
+                    {new Date(tx.date).toLocaleDateString([], { month: 'short', day: 'numeric' })} · {tx.type.toUpperCase()} {tx.invoiceNo ? `· ${tx.invoiceNo}` : ''} {tx.note ? `· ${tx.note}` : ''}
+                  </Text>
+                </View>
+                <Text style={{ color: iconColor, fontSize: 17, fontWeight: '800' }}>
+                  {iconColor === colors.success ? '+' : '-'}{money(tx.amount)}
                 </Text>
-              </View>
-              <Text style={{ color: iconColor, fontSize: 17, fontWeight: '800' }}>
-                {iconColor === colors.success ? '+' : '-'}{money(tx.amount)}
-              </Text>
+              </Pressable>
               <AnimatedPressable onPress={() => deleteTx(tx.id)} scaleValue={0.85} haptic="light">
                 <Trash color={colors.textMuted} size={ICON_SIZE.sm} />
               </AnimatedPressable>
@@ -837,6 +927,7 @@ export default function ExpensesApp() {
       </View>
 
       {showAdd && <AddModal profile={profile} currency={doc.currency} parties={parties} onAdd={addTx} onClose={() => setShowAdd(false)} />}
+      {editing && <AddModal profile={profile} currency={doc.currency} parties={parties} initial={editing} onAdd={addTx} onClose={() => setEditing(null)} />}
       {showBudget && <BudgetModal budget={doc.budget} currency={doc.currency} onSave={b => update({ ...doc, budget: b })} onClose={() => setShowBudget(false)} />}
       {showCurrency && <CurrencyModal value={doc.currency} onSelect={currency => update({ ...doc, currency })} onClose={() => setShowCurrency(false)} />}
       {showProfile && <ProfileModal value={profile} onSelect={p => update({ ...doc, profile: p })} onClose={() => setShowProfile(false)} />}
@@ -855,7 +946,8 @@ export default function ExpensesApp() {
               showToast(next ? tt('Daily reminder on') : tt('Daily reminder off'));
             },
           },
-          { key: 'profile', label: `${tt('Profile')}: ${profile === 'personal' ? tt('Personal') : tt('Business')}`, icon: <UserCircle color={colors.accent} size={18} weight="bold" />, onPress: () => setShowProfile(true) },
+          { key: 'budget', label: `${tt('Monthly Budget')}: ${doc.budget ? money(doc.budget) : tt('Off')}`, icon: <Gauge color={colors.accent} size={18} weight="bold" />, onPress: () => setShowBudget(true) },
+          { key: 'profile', label: `${tt('Profile')}: ${profile === 'personal' ? tt('Personal') : profile === 'farmer' ? tt('Farmer') : tt('Business')}`, icon: <UserCircle color={colors.accent} size={18} weight="bold" />, onPress: () => setShowProfile(true) },
           { key: 'currency', label: `${tt('Currency')}: ${doc.currency}`, icon: <HandCoins color={colors.accent} size={18} weight="bold" />, onPress: () => setShowCurrency(true) },
         ]}
       />

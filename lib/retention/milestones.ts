@@ -4,7 +4,7 @@
 // milestone fires once (a persisted "celebrated" set de-dupes).
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { localDayKey } from '../core/localDate';
+import { localDayKey, localDayKeyOfIso } from '../core/localDate';
 import * as Notifications from 'expo-notifications';
 import { STREAK_MILESTONES, getHabitStreak, isWeeklyGoalHabit, type Habit } from '../mini-apps/habits';
 import type { FitnessDoc } from '../mini-apps/fitness';
@@ -105,7 +105,7 @@ export function celebrateFitnessMilestones(doc: FitnessDoc): void {
         m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
         return localDayKey(m);
       })();
-      const count = doc.workouts.filter(w => (w.date || '').slice(0, 10) >= start).length;
+      const count = doc.workouts.filter(w => localDayKeyOfIso(w.date || '') >= start).length;
       if (count < goal) return;
       const key = `fitness:weekgoal:${wk}`;
       const celebrated = await loadCelebrated();

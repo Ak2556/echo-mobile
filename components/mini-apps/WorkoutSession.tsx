@@ -15,6 +15,8 @@ import {
 } from '../../lib/mini-apps/fitness';
 import { ttx } from '../../lib/i18n/i18n';
 import { confirmAction } from '../../lib/ui/confirm';
+import { ConfirmHost } from '../common/ConfirmSheet';
+import { parseAmount } from '../../lib/mini-apps/amount';
 
 interface ExerciseState {
   weight: string;
@@ -135,8 +137,8 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
       .map((e, i) => ({
         name: e.name,
         sets: states[i].setsDone,
-        reps: Math.max(1, Math.round(parseFloat(states[i].reps) || e.reps)),
-        weight: Math.max(0, parseFloat(states[i].weight) || 0),
+        reps: Math.max(1, Math.round(parseAmount(states[i].reps) || e.reps)),
+        weight: Math.max(0, parseAmount(states[i].weight)),
       }))
       .filter(e => e.sets > 0);
     if (exercises.length === 0) {
@@ -225,6 +227,8 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
   return (
     <Modal animationType="slide" onRequestClose={confirmClose}>
       <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
+        {/* "Leave workout?" is asked from in here; from the root it never showed on iOS. */}
+        <ConfirmHost inModal />
         {/* Header */}
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 12 }}>
           <View style={{ flex: 1 }}>

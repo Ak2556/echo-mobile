@@ -3,6 +3,7 @@ import { ensureHealthConsent, hasHealthConsent } from '../privacy/healthConsent'
 import { pullMiniAppIfNewer, pushMiniApp } from './miniAppSync';
 import { pushFitnessStructured } from './fitnessRemote';
 import { celebrateFitnessMilestones } from '../retention/milestones';
+import { localDayKeyOfIso } from '../core/localDate';
 
 export const FITNESS_KEY = 'mini:fitness';
 
@@ -333,8 +334,9 @@ function summarize(doc: FitnessDoc, from: Date, to: Date, label: string): Period
   const workouts = doc.workouts.filter(w => inRange(w.date));
   const meals = doc.meals.filter(m => inRange(m.date));
   const water = doc.water.filter(w => inRange(w.date));
-  const mealDays = new Set(meals.map(m => m.date.slice(0, 10)));
-  const waterDays = new Set(water.map(w => w.date.slice(0, 10)));
+  // Local days: a late-night meal's UTC date made a phantom extra day and pulled the daily average down.
+  const mealDays = new Set(meals.map(m => localDayKeyOfIso(m.date)));
+  const waterDays = new Set(water.map(w => localDayKeyOfIso(w.date)));
   const totalWater = water.reduce((s, w) => s + w.ml, 0);
   return {
     label,

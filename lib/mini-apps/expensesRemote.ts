@@ -6,9 +6,15 @@
 import { supabase } from '../supabase';
 import { isSupabaseRemote } from '../core/remoteConfig';
 import { coalesce } from '../core/coalesce';
+import { localDayKey } from '../core/localDate';
 import type { ExpensesDoc } from './expenses';
 
-const day = (s: string) => (s || new Date().toISOString()).slice(0, 10);
+// The day the entry was made where the user is: the first ten characters of a UTC timestamp put an
+// entry from 1 am in India on the previous day.
+const day = (s: string) => {
+  const d = new Date(s || Date.now());
+  return localDayKey(Number.isNaN(d.getTime()) ? new Date() : d);
+};
 const csv = (v: string) => `"${v.replace(/"/g, '""')}"`;
 
 export function pushExpensesStructured(doc: ExpensesDoc): void {

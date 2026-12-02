@@ -6,9 +6,10 @@
 import { supabase } from '../supabase';
 import { isSupabaseRemote } from '../core/remoteConfig';
 import { coalesce } from '../core/coalesce';
+import { localDayKeyOfIso } from '../core/localDate';
 import type { FitnessDoc } from './fitness';
 
-const day = (s: string) => (s || '').slice(0, 10); // normalize to YYYY-MM-DD
+const day = (s: string) => localDayKeyOfIso(s || ''); // YYYY-MM-DD, the user's local day
 const csv = (v: string) => `"${v.replace(/"/g, '""')}"`;
 
 export function pushFitnessStructured(doc: FitnessDoc): void {

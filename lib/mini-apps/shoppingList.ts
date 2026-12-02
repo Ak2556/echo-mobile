@@ -70,6 +70,18 @@ function normalizeLists(raw: unknown): ShoppingListInfo[] {
 
 export async function loadShoppingData(): Promise<{ lists: ShoppingListInfo[], items: ShoppingItem[] }> {
   try {
+    // Cross-device sync like the other tools: the cloud copy wins when another device wrote it later. Shopping
+    // never pulled or pushed, so a list made on one phone never reached the other.
+    const remote = await pullMiniAppIfNewer('shopping-list');
+    if (remote && typeof remote === 'object' && !Array.isArray(remote)) {
+      const doc = remote as { lists?: unknown; items?: unknown };
+      const remoteLists = normalizeLists(doc.lists);
+      if (remoteLists.length > 0) {
+        const remoteItems = normalizeItems(doc.items);
+        await AsyncStorage.setItem(SHOPPING_LISTS_KEY, JSON.stringify(remoteLists));
+        await AsyncStorage.setItem(SHOPPING_ITEMS_KEY, JSON.stringify(remoteItems));
+      }
+    }
     const listsStr = await AsyncStorage.getItem(SHOPPING_LISTS_KEY);
     const itemsStr = await AsyncStorage.getItem(SHOPPING_ITEMS_KEY);
     
@@ -108,6 +120,7 @@ export async function saveShoppingData(lists: ShoppingListInfo[], items: Shoppin
   
   await AsyncStorage.setItem(SHOPPING_LISTS_KEY, JSON.stringify(lists));
   await AsyncStorage.setItem(SHOPPING_ITEMS_KEY, JSON.stringify(sortedItems));
+  pushMiniApp('shopping-list', { lists, items: sortedItems });
 }
 
 export function shoppingStats(items: ShoppingItem[]) {
@@ -123,4 +136,33 @@ export function shoppingStats(items: ShoppingItem[]) {
     categories: new Set(remaining.map(item => item.category)).size,
     cost,
   };
+}
+
+/** An unchecked item with the same name already on the list, so adding "milk" twice does not make two rows. */
+export function findOpenDuplicate(items: ShoppingItem[], listId: string, name: string): ShoppingItem | undefined {
+  const wanted = name.trim().toLowerCase();
+  return items.find(item => item.listId === listId && !item.checked && item.name.trim().toLowerCase() === wanted);
+}
+
+/** A list name that is not already taken: "New List", then "New List 2", "New List 3". */
+export function uniqueListName(lists: ShoppingListInfo[], wanted: string): string {
+  const base = wanted.trim() || 'New List';
+  const taken = new Set(lists.map(list => list.name.trim().toLowerCase()));
+  if (!taken.has(base.toLowerCase())) return base;
+  for (let n = 2; n < 1000; n++) {
+    const candidate = `${base} ${n}`;
+    if (!taken.has(candidate.toLowerCase())) return candidate;
+  }
+  return base;
+}
+
+export function renameList(lists: ShoppingListInfo[], id: string, name: string): ShoppingListInfo[] {
+  const clean = name.trim();
+  return clean ? lists.map(list => list.id === id ? { ...list, name: clean } : list) : lists;
+}
+
+/** Removes a list and its items. The last list cannot be deleted. */
+export function deleteList(lists: ShoppingListInfo[], items: ShoppingItem[], id: string): { lists: ShoppingListInfo[]; items: ShoppingItem[] } {
+  if (lists.length <= 1) return { lists, items };
+  return { lists: lists.filter(list => list.id !== id), items: items.filter(item => item.listId !== id) };
 }

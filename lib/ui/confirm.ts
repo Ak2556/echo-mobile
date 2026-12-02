@@ -12,12 +12,23 @@ interface Pending { options: ConfirmOptions; resolve: (ok: boolean) => void }
 
 interface ConfirmState {
   pending: Pending | null;
+  /**
+   * Hosts mounted inside an open modal, innermost last. iOS cannot present a modal over one that is already
+   * on screen unless it is presented from inside it, so a screen that asks from within a modal mounts its own
+   * host in that modal; the root host stands down while any are mounted.
+   */
+  hosts: string[];
   ask: (options: ConfirmOptions) => Promise<boolean>;
   settle: (ok: boolean) => void;
+  registerHost: (id: string) => void;
+  unregisterHost: (id: string) => void;
 }
 
 export const useConfirmStore = create<ConfirmState>((set, get) => ({
   pending: null,
+  hosts: [],
+  registerHost: (id) => set(state => ({ hosts: state.hosts.includes(id) ? state.hosts : [...state.hosts, id] })),
+  unregisterHost: (id) => set(state => ({ hosts: state.hosts.filter(h => h !== id) })),
   ask: (options) => new Promise<boolean>((resolve) => {
     // A second question answers the first with "no" rather than leaving it hanging.
     get().pending?.resolve(false);

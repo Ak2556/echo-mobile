@@ -11,6 +11,7 @@ import { useTheme } from '../../lib/ui/theme';
 import { useResponsiveLayout } from '../../lib/ui/responsive';
 import { showToast } from '../../components/ui/Toast';
 import { ttx } from '../../lib/i18n/i18n';
+import { percentValue, trig } from '../../lib/mini-apps/calculatorMath';
 
 type KeyKind = 'number' | 'operator' | 'utility' | 'science' | 'equals';
 type KeySpec = { label: string; kind: KeyKind; wide?: boolean; action?: string };
@@ -224,20 +225,16 @@ export default function CalculatorScreen() {
     const value = action === '+/-'
       ? current * -1
       : action === '%'
-        ? current / 100
+        ? percentValue(stored === null ? null : parseFloat(stored), operator, current)
         : action === 'π'
           ? Math.PI
-          : action === 'sin'
-            ? Math.sin(current * Math.PI / 180)
-            : action === 'cos'
-              ? Math.cos(current * Math.PI / 180)
-              : action === 'tan'
-                ? Math.tan(current * Math.PI / 180)
-                : action === '√'
-                  ? current < 0 ? NaN : Math.sqrt(current)
-                  : action === 'x²'
-                    ? current * current
-                    : current;
+          : action === 'sin' || action === 'cos' || action === 'tan'
+            ? trig(action, current)
+            : action === '√'
+              ? current < 0 ? NaN : Math.sqrt(current)
+              : action === 'x²'
+                ? current * current
+                : current;
     const next = formatCalcValue(value);
     if (['sin', 'cos', 'tan', '√', 'x²'].includes(action)) {
       pushHistory({ expression: `${action}(${display})`, result: next });
