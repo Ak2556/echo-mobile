@@ -1,5 +1,8 @@
 # Building and publishing the Android APK
 
+> On a separate Android PC, and on native Windows (where `eas build --local` does not run), follow
+> [`../android-pc-workflow.md`](../android-pc-workflow.md) instead; this page is the macOS and Linux path.
+
 The build is `eas build --local`. Two environment problems will stop it, and
 neither error message names its own cause — both are pinned in `.envrc`, so
 `direnv allow` once after cloning is usually all this page is for.
