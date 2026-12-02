@@ -120,10 +120,11 @@ function HeavyOrLite(props: AnimatedPressableProps) {
   const reduceAnimations = useAppStore(s => s.reduceAnimations);
   const performance = usePerformanceProfile(props.performanceMode);
   if (!reduceAnimations && performance.pressAnimations) return <HeavyPressable {...props} />;
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { scaleValue, depth, tilt3D, sinkOnPress, performanceMode, ...plain } = props;
-  // Reduced motion asked for less movement, so it keeps the opacity change and loses the shrink.
-  return <LitePressable {...plain} pressScale={reduceAnimations ? 1 : undefined} />;
+  // Anything that asked for less movement (reduced motion, Data Saver, glass off, the OS
+  // setting) keeps the opacity change and loses the shrink, as the heavy path did there.
+  // A low-end device with none of those on gets the standard plain-path shrink.
+  return <LitePressable {...plain} pressScale={performance.reduceMotion || reduceAnimations ? 1 : undefined} />;
 }
 
 // Lite path
