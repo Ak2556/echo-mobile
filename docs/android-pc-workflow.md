@@ -30,11 +30,12 @@ Claude's memory notes (`~/.claude/projects/…/memory`) live on the Mac only. A 
 |---|---|---|---|
 | `echo-ios` | a feature branch | `ios/` only | iOS: Xcode, the simulator, iOS builds and bundle checks |
 | `echo-android` | `main`, or a `fix/…` branch cut from it | `android/` only | Android on the Mac: Gradle, the emulator, Android builds. The PC's single clone plays this role there |
-| `echo-ios-release` | `build/echox-test` | both (to be split the same way) | store builds and the source of OTAs |
+| `echo-ios-release` | `build/echox-test` | `ios/` only | iOS store builds, TestFlight, and the checkout iOS release fixes are committed in |
+| `echo-android-release` | detached at `build/echox-test` | `android/` only | Android store builds (AAB, website APK) |
 | scratch worktrees | detached | none | OTA publishing and fingerprint checks (section 7) |
 
 - Never run `expo prebuild` without `--platform`: `npx expo prebuild --platform ios` in `echo-ios`, `--platform android` in `echo-android`. For the same reason, never `expo run:android` in `echo-ios` or `expo run:ios` in `echo-android`: it generates the other platform's folder there.
-- Git allows a branch in one worktree only, so `echo-android` owns `main`; `echo-ios` works on feature branches. Update `echo-android` with `git pull --ff-only`.
+- Git allows a branch in one worktree only, so `echo-android` owns `main`, `echo-ios-release` owns `build/echox-test`, and `echo-android-release` is detached at it: after a release fix lands there, run `git switch --detach build/echox-test` in `echo-android-release`. `echo-ios` works on feature branches. Update `echo-android` with `git pull --ff-only`.
 - Give Metro its own port so both can run: iOS keeps 8081, Android uses `npx expo start --port 8082`.
 - A new checkout needs the gitignored `.env` (`cp ../echo-ios/.env .env`) and a real `node_modules`: an APFS clone (`cp -Rc ../echo-ios/node_modules node_modules`) or `npm ci`, never a symlink.
 - OTA fingerprints and publishes still come from a clean detached worktree (section 7), not from either of these.
