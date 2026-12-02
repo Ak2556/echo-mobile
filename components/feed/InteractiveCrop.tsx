@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, Pressable, type LayoutChangeEvent } from 'react-native';
 import { Image } from 'expo-image';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -6,7 +6,10 @@ import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 're
 import { ttx } from '../../lib/i18n/i18n';
 import {
   containFit,
-  resizeRect,
+  CROP_INSET,
+  insetArea,
+  moveRectInside,
+  resizeRectInside,
   type CropEdges,
   type Rect,
   type Size,
@@ -38,7 +41,9 @@ interface Props {
   image: { width: number; height: number };
   onCancel: () => void;
   /** `area` is the size the crop was drawn in, which the rectangle and the view transform are relative to. */
-  onApply: (rect: Rect, view: ViewTransform, area: Size) => void;
+  onApply: (rect: Rect, view: ViewTransform, area: Size) => void | Promise<unknown>;
+  /** Filled with a function that applies the crop as it is framed, so the editor's own Done can do it too. */
+  pendingRef?: { current: (() => void | Promise<unknown>) | null };
 }
 
 /**
@@ -46,10 +51,11 @@ interface Props {
  * instead, but the photo is laid out inside the preview's padding and above the Apply bar, so the box
  * and the picture disagreed and the saved crop was shifted from the one framed.
  */
-export function InteractiveCrop({ uri, image, onCancel, onApply }: Props) {
+export function InteractiveCrop({ uri, image, onCancel, onApply, pendingRef }: Props) {
   const [area, setArea] = useState<Size | null>(null);
   // Cleared by `apply` below; kept so Apply can report which area the rectangle belongs to.
-  const [applyRef] = useState<{ current: (() => void) | null }>({ current: null });
+  const [applyRef] = useState<{ current: (() => void | Promise<unknown>) | null }>({ current: null });
+  useEffect(() => () => { if (pendingRef) pendingRef.current = null; }, [pendingRef]);
 
   return (
     // alignSelf/width: the editor centres its children, which would otherwise shrink this to its content.
@@ -63,7 +69,7 @@ export function InteractiveCrop({ uri, image, onCancel, onApply }: Props) {
         }}
       >
         {area && area.width > 0 && area.height > 0 ? (
-          <CropSurface key={`${area.width}x${area.height}`} uri={uri} box={area} image={image} register={fn => { applyRef.current = fn; }} onApply={onApply} />
+          <CropSurface key={`${area.width}x${area.height}`} uri={uri} box={area} image={image} register={fn => { applyRef.current = fn; if (pendingRef) pendingRef.current = fn; }} onApply={onApply} />
         ) : null}
       </View>
 
@@ -146,14 +152,17 @@ function CropSurface({ uri, box, image, register, onApply }: {
   uri: string;
   box: Size;
   image: { width: number; height: number };
-  register: (apply: () => void) => void;
+  register: (apply: () => void | Promise<unknown>) => void;
   onApply: Props['onApply'];
 }) {
-  const fit = containFit(box, image);
+  // The photo is fitted inside the inset, not flush against the area: a handle on the outer edge of the
+  // box needs room on both sides of it for its touch target (see CROP_INSET). The box and the handles
+  // are in coordinates of the whole area; the box starts as the whole picture.
+  const inner = insetArea(box, CROP_INSET);
+  const fit = containFit(inner, image);
 
-  // The crop box, in preview coordinates. Starts as the whole picture.
-  const x = useSharedValue(fit.x);
-  const y = useSharedValue(fit.y);
+  const x = useSharedValue(CROP_INSET + fit.x);
+  const y = useSharedValue(CROP_INSET + fit.y);
   const w = useSharedValue(fit.width);
   const h = useSharedValue(fit.height);
 
@@ -171,26 +180,17 @@ function CropSurface({ uri, box, image, register, onApply }: {
   const startTx = useSharedValue(0);
   const startTy = useSharedValue(0);
 
-  /** Keep the box on screen. Bounds are the preview, since the photo may be panned. */
-  const clamp = (nx: number, ny: number, nw: number, nh: number) => {
-    'worklet';
-    const width = Math.min(Math.max(nw, MIN_SIZE), box.width);
-    const height = Math.min(Math.max(nh, MIN_SIZE), box.height);
-    return {
-      x: Math.min(Math.max(nx, 0), box.width - width),
-      y: Math.min(Math.max(ny, 0), box.height - height),
-      width,
-      height,
-    };
-  };
-
+  // The box stays inside the inset, which is not the photo's edge: the photo may be panned behind it.
   const moveBox = Gesture.Pan()
     .onStart(() => {
       startX.value = x.value;
       startY.value = y.value;
     })
     .onUpdate(e => {
-      const next = clamp(startX.value + e.translationX, startY.value + e.translationY, w.value, h.value);
+      const next = moveRectInside(
+        { x: startX.value, y: startY.value, width: w.value, height: h.value },
+        e.translationX, e.translationY, box, CROP_INSET,
+      );
       x.value = next.x;
       y.value = next.y;
     });
@@ -205,9 +205,9 @@ function CropSurface({ uri, box, image, register, onApply }: {
         startH.value = h.value;
       })
       .onUpdate(e => {
-        const next = resizeRect(
+        const next = resizeRectInside(
           { x: startX.value, y: startY.value, width: startW.value, height: startH.value },
-          e.translationX, e.translationY, edges, box, MIN_SIZE,
+          e.translationX, e.translationY, edges, box, MIN_SIZE, CROP_INSET,
         );
         x.value = next.x;
         y.value = next.y;
@@ -257,13 +257,13 @@ function CropSurface({ uri, box, image, register, onApply }: {
   const shadeLeft = useAnimatedStyle(() => ({ left: 0, top: y.value, width: x.value, height: h.value }));
   const shadeRight = useAnimatedStyle(() => ({ left: x.value + w.value, top: y.value, right: 0, height: h.value }));
 
-  const apply = () => {
+  // Reported inside the inset, which is the area the photo was fitted in.
+  const apply = () =>
     onApply(
-      { x: x.value, y: y.value, width: w.value, height: h.value },
+      { x: x.value - CROP_INSET, y: y.value - CROP_INSET, width: w.value, height: h.value },
       { zoom: zoom.value, translateX: tx.value, translateY: ty.value },
-      box,
+      inner,
     );
-  };
   register(apply);
 
   return (
@@ -271,7 +271,7 @@ function CropSurface({ uri, box, image, register, onApply }: {
     // flattened view takes its gesture target with it.
     <GestureDetector gesture={photoGesture}>
       <Animated.View style={{ flex: 1 }} collapsable={false}>
-        <Animated.View style={[{ flex: 1 }, photoStyle]} collapsable={false}>
+        <Animated.View style={[{ flex: 1, padding: CROP_INSET }, photoStyle]} collapsable={false}>
           <Image source={{ uri }} style={{ flex: 1, width: '100%' }} contentFit="contain" />
         </Animated.View>
 
