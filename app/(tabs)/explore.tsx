@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ICON_SIZE } from '../../lib/ui/icons';
 import { useVoiceScreenActions } from '../../lib/voice/useVoiceScreenActions';
 import { useVoiceScrollTarget } from '../../lib/voice/useVoiceScrollTarget';
+import { useTabBarScrollEvent } from '../../lib/ui/tabBarCollapse';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -79,6 +80,7 @@ export default function SearchScreen() {
   // results list, not a pager, so "this post" has no single answer here and
   // guessing one is how you act on something the user cannot see.
   const voiceList = useVoiceScrollTarget();
+  const onListScroll = useTabBarScrollEvent(voiceList.onScroll);
   useVoiceScreenActions({
     scroll: voiceList.scroll,
     refresh: () => { void refetchFeed(); },
@@ -191,7 +193,7 @@ export default function SearchScreen() {
       ) : (
         <ScrollView
           ref={voiceList.ref as never}
-          onScroll={voiceList.onScroll}
+          onScroll={onListScroll}
           onLayout={voiceList.onLayout}
           scrollEventThrottle={64}
           showsVerticalScrollIndicator={false}

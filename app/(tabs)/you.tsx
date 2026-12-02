@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { ICON_SIZE } from '../../lib/ui/icons';
 import { useVoiceScreenActions } from '../../lib/voice/useVoiceScreenActions';
 import { useVoiceScrollTarget } from '../../lib/voice/useVoiceScrollTarget';
+import { useTabBarScrollEvent } from '../../lib/ui/tabBarCollapse';
 import { View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -131,6 +132,7 @@ export default function ProfileScreen() {
 
   // Voice can move this list a page at a time; see lib/voice/useVoiceScrollTarget.
   const voiceList = useVoiceScrollTarget();
+  const onListScroll = useTabBarScrollEvent(voiceList.onScroll);
   useVoiceScreenActions({
     scroll: voiceList.scroll,
     refresh: () => { void refetchRemoteProfile(); },
@@ -209,7 +211,7 @@ export default function ProfileScreen() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView
           ref={voiceList.ref as never}
-          onScroll={voiceList.onScroll}
+          onScroll={onListScroll}
           onLayout={voiceList.onLayout}
           scrollEventThrottle={64}
         showsVerticalScrollIndicator={false}
