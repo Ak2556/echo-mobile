@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampCropRect, containFit, screenRectToImageCrop, NO_TRANSFORM } from './cropGeometry';
+import { clampCropRect, containFit, resizeRect, screenRectToImageCrop, NO_TRANSFORM } from './cropGeometry';
 
 // A 4000×3000 photo shown in a 300×400 preview: it fits by width, so there are
 // letterbox bars top and bottom.
@@ -122,5 +122,34 @@ describe('clampCropRect', () => {
     const r = clampCropRect({ x: 0, y: 100, width: 400, height: 400 }, bounds, 48, 1);
     expect(r.width).toBeLessThanOrEqual(bounds.width);
     expect(r.height).toBeLessThanOrEqual(bounds.height);
+  });
+});
+
+describe('resizeRect', () => {
+  const area = { width: 300, height: 400 };
+  const start = { x: 50, y: 100, width: 200, height: 200 };
+
+  it('an edge moves alone', () => {
+    expect(resizeRect(start, 20, 99, { left: true }, area)).toEqual({ x: 70, y: 100, width: 180, height: 200 });
+    expect(resizeRect(start, 99, -30, { top: true }, area)).toEqual({ x: 50, y: 70, width: 200, height: 230 });
+    expect(resizeRect(start, 20, 0, { right: true }, area)).toEqual({ x: 50, y: 100, width: 220, height: 200 });
+    expect(resizeRect(start, 0, 40, { bottom: true }, area)).toEqual({ x: 50, y: 100, width: 200, height: 240 });
+  });
+
+  it('a corner moves its two edges', () => {
+    expect(resizeRect(start, -10, -20, { left: true, top: true }, area)).toEqual({ x: 40, y: 80, width: 210, height: 220 });
+  });
+
+  it('stops at the minimum size instead of sliding along with the finger', () => {
+    const r = resizeRect(start, 500, 500, { left: true, top: true }, area, 56);
+    expect(r.width).toBe(56);
+    expect(r.height).toBe(56);
+    expect(r.x + r.width).toBe(250); // the right edge never moved
+    expect(r.y + r.height).toBe(300);
+  });
+
+  it('stays inside the preview', () => {
+    expect(resizeRect(start, -999, -999, { left: true, top: true }, area)).toEqual({ x: 0, y: 0, width: 250, height: 300 });
+    expect(resizeRect(start, 999, 999, { right: true, bottom: true }, area)).toEqual({ x: 50, y: 100, width: 250, height: 300 });
   });
 });
