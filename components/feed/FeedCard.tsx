@@ -11,6 +11,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, type Href } from 'expo-router';
 import { MediaGrid } from './MediaGrid';
+import { isPhotoCarousel } from '../../lib/media/carouselPage';
 import { ZoomableImageViewer } from '../ui/ZoomableImageViewer';
 import { VideoPreview } from './VideoPreview';
 import { VideoTile } from './VideoTile';
@@ -207,6 +208,12 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
   // A photo post's thread page is the same photo, title and actions again, so
   // tapping the card shows the photo full screen instead of opening it.
   const isPhotoPost = item.postType === 'photo' && (item.mediaUris?.length ?? 0) > 0;
+
+  // Several photos are a row you swipe through, so the card's own horizontal
+  // swipe (like / save) is switched off for them: one drag must not scroll the
+  // photos and also like the post. The actions stay bound for screen readers
+  // and are one tap away on the action row.
+  const hasPhotoCarousel = item.postType === 'photo' && isPhotoCarousel(item.mediaUris?.length ?? 0);
 
   const handleMainPress = useCallback(() => {
     if (remote) void recordRemoteEchoView(item.id);
@@ -729,6 +736,7 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
         />
       )}
       <GestureCard
+        swipeEnabled={!hasPhotoCarousel}
         swipeRight={swipeLike}
         swipeLeft={swipeSave}
         longPress={pressShare}

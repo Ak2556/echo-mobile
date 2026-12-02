@@ -42,14 +42,16 @@ function imagesIn(container: HTMLElement) {
 }
 
 describe('MediaGrid image loading', () => {
-  // Every layout branch, because the props were duplicated per branch and that
-  // is exactly how one of them drifts.
-  it.each([1, 2, 3, 4, 5])('renders %i image(s) with the full loading prop set', n => {
+  // Every count, because the props used to be duplicated per layout branch and
+  // that is exactly how one of them drifts. A post is now one frame for a single
+  // photo and a swipeable row of pages for two or more, each page through the
+  // same GridImage.
+  it.each([1, 2, 3, 4, 5, 6])('renders %i image(s) with the full loading prop set', n => {
     const { container } = render(<MediaGrid uris={uris(n)} />);
     const imgs = imagesIn(container);
 
-    // 5+ collapses into the 4-tile grid with a "+N" overlay.
-    expect(imgs.length).toBe(Math.min(n, 4));
+    // Every photo is its own page; none is hidden behind a "+N" tile.
+    expect(imgs.length).toBe(n);
 
     for (const img of imgs) {
       const src = img.getAttribute('data-image-source')!;
@@ -75,9 +77,31 @@ describe('MediaGrid image loading', () => {
     expect(new Set(keys).size).toBe(4);
   });
 
-  it('keeps the +N overlay for more than four images', () => {
+  it('shows every photo of a long post as a page, with no +N overlay', () => {
     const { container } = render(<MediaGrid uris={uris(7)} />);
-    expect(container.textContent).toContain('+3');
+    expect(imagesIn(container).length).toBe(7);
+    expect(container.textContent).not.toMatch(/\+\d/);
+  });
+
+  it('tells you where you are in a post with several photos', () => {
+    const { container } = render(<MediaGrid uris={uris(4)} />);
+    expect(container.textContent).toContain('1/4');
+    // One dot per photo.
+    expect(container.querySelectorAll('[data-testid="photo-dot"]').length).toBe(4);
+  });
+
+  it('shows no counter or dots for a single photo', () => {
+    const { container } = render(<MediaGrid uris={uris(1)} />);
+    expect(container.textContent).not.toContain('1/1');
+    expect(container.querySelectorAll('[data-testid="photo-dot"]').length).toBe(0);
+  });
+
+  it('scrolls sideways rather than laying photos out as a fixed collage', () => {
+    const { container } = render(<MediaGrid uris={uris(3)} />);
+    const scroller = container.querySelector('[data-testid="photo-carousel"]') as HTMLElement | null;
+    expect(scroller).not.toBeNull();
+    // react-native-web renders a horizontal ScrollView with overflow-x scrolling.
+    expect(getComputedStyle(scroller!).overflowX).toBe('auto');
   });
 
   it('gives each image a stable tint to load against', () => {
