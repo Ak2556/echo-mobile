@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { composerMediaAspect, formatClipDuration, parseTags, scrubFraction } from './composerMedia';
+import { composerMediaAspect, formatClipDuration, parseTags, scrubFraction, withEditedPhoto } from './composerMedia';
 
 describe('composerMediaAspect', () => {
   it('keeps a photo its own shape within the feed range', () => {
@@ -9,6 +9,62 @@ describe('composerMediaAspect', () => {
     expect(composerMediaAspect(1080, 2400)).toBeCloseTo(0.8);     // tall screenshot clamps
     expect(composerMediaAspect(4000, 1000)).toBeCloseTo(1.91);    // panorama clamps
     expect(composerMediaAspect(null, null)).toBeCloseTo(0.8);
+  });
+});
+
+describe('withEditedPhoto', () => {
+  // A PNG screenshot as the picker hands it over, with a description added in the composer.
+  const picked = {
+    uri: 'file:///cache/ImagePicker/shot.png',
+    base64: 'AAAA',
+    mimeType: 'image/png',
+    fileName: 'Screenshot_1.png',
+    width: 4000,
+    height: 3000,
+    alt: 'a cat on a sofa',
+  };
+  const other = { uri: 'file:///cache/ImagePicker/other.jpg', mimeType: 'image/jpeg', fileName: 'other.jpg', width: 800, height: 600 };
+  const edited = { uri: 'file:///cache/ImageManipulator/edited.jpg', width: 1500, height: 1500 };
+
+  it('swaps in the edited file and describes it as what it is: a JPEG of the size the editor made', () => {
+    const [after] = withEditedPhoto([picked], 0, edited);
+    expect(after).toMatchObject({ uri: edited.uri, base64: null, mimeType: 'image/jpeg', fileName: null, width: 1500, height: 1500 });
+  });
+
+  it('frames a crop in its own shape, not the picked photo\'s', () => {
+    // A square crop of a 4:3 photo was shown in a 4:3 frame, with the square file cover-fitted into it.
+    expect(composerMediaAspect(picked.width, picked.height)).toBeCloseTo(4 / 3);
+    const [after] = withEditedPhoto([picked], 0, edited);
+    expect(composerMediaAspect(after.width, after.height)).toBeCloseTo(1);
+  });
+
+  it('keeps what is still true of the photo: its description for screen readers', () => {
+    const [after] = withEditedPhoto([picked], 0, edited);
+    expect(after.alt).toBe('a cat on a sofa');
+  });
+
+  it('leaves the other photos exactly as they were', () => {
+    const [a, b] = withEditedPhoto([other, picked], 1, edited);
+    expect(a).toBe(other);
+    expect(b.uri).toBe(edited.uri);
+  });
+
+  it('does not change the list it was given', () => {
+    const before = [picked];
+    withEditedPhoto(before, 0, edited);
+    expect(before[0]).toMatchObject({ uri: picked.uri, mimeType: 'image/png', width: 4000, height: 3000 });
+  });
+
+  it('does not claim the old shape when the editor could not say what size it made', () => {
+    const [after] = withEditedPhoto([picked], 0, { uri: edited.uri });
+    expect(after.width).toBeNull();
+    expect(after.height).toBeNull();
+    expect(composerMediaAspect(after.width, after.height)).toBeCloseTo(0.8);
+  });
+
+  it('changes nothing for an index that is not in the list', () => {
+    const [a] = withEditedPhoto([other], 3, edited);
+    expect(a).toBe(other);
   });
 });
 

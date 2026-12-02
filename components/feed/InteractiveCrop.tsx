@@ -23,9 +23,10 @@ import {
  *   · drag a corner or an edge to reshape the box, or drag its middle to move it
  *   · pinch or drag the photo behind the box to zoom and reposition it
  *
- * Nothing is applied until Apply is pressed, so the box is free to be dragged
- * around without committing anything — which is the difference between this and
- * the ratio buttons, where one tap crops immediately.
+ * Nothing is committed while the box is dragged around, which is the difference
+ * between this and the ratio buttons, where one tap crops immediately. The editor
+ * applies the framed crop when Apply is pressed, when Done is, and when the person
+ * leaves the Crop tab or turns the photo; Reset puts the box back over the whole photo.
  *
  * The arithmetic that turns the box into a pixel rectangle lives in
  * lib/cropGeometry and is unit-tested; this file is only gestures and drawing.
@@ -39,7 +40,8 @@ interface Props {
   uri: string;
   /** True pixel dimensions of the image. */
   image: { width: number; height: number };
-  onCancel: () => void;
+  /** Puts the box back over the whole photo. The parent does it by remounting this component. */
+  onReset: () => void;
   /** `area` is the size the crop was drawn in, which the rectangle and the view transform are relative to. */
   onApply: (rect: Rect, view: ViewTransform, area: Size) => void | Promise<unknown>;
   /** Filled with a function that applies the crop as it is framed, so the editor's own Done can do it too. */
@@ -51,7 +53,7 @@ interface Props {
  * instead, but the photo is laid out inside the preview's padding and above the Apply bar, so the box
  * and the picture disagreed and the saved crop was shifted from the one framed.
  */
-export function InteractiveCrop({ uri, image, onCancel, onApply, pendingRef }: Props) {
+export function InteractiveCrop({ uri, image, onReset, onApply, pendingRef }: Props) {
   const [area, setArea] = useState<Size | null>(null);
   // Cleared by `apply` below; kept so Apply can report which area the rectangle belongs to.
   const [applyRef] = useState<{ current: (() => void | Promise<unknown>) | null }>({ current: null });
@@ -74,13 +76,14 @@ export function InteractiveCrop({ uri, image, onCancel, onApply, pendingRef }: P
       </View>
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 16 }}>
-        <Pressable onPress={onCancel} accessibilityRole="button" hitSlop={10}>
-          <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 15, fontWeight: '600' }}>{ttx('Cancel')}</Text>
+        <Pressable onPress={onReset} accessibilityRole="button" accessibilityLabel={ttx('Reset the crop')} hitSlop={14}>
+          <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 15, fontWeight: '600' }}>{ttx('Reset')}</Text>
         </Pressable>
-        <Text style={{ color: 'rgba(255,255,255,0.45)', fontSize: 11 }}>
+        {/* The hint gives way (two lines, shrinking) so that Apply stays inside the bar at a large system font size. */}
+        <Text style={{ flexShrink: 1, color: 'rgba(255,255,255,0.45)', fontSize: 11, textAlign: 'center', paddingHorizontal: 8 }} numberOfLines={2}>
           {ttx('Drag a corner or edge, or pinch the photo')}
         </Text>
-        <Pressable onPress={() => applyRef.current?.()} accessibilityRole="button" hitSlop={10}>
+        <Pressable onPress={() => applyRef.current?.()} accessibilityRole="button" accessibilityLabel={ttx('Apply the crop')} hitSlop={14}>
           <Text style={{ color: '#fff', fontSize: 15, fontWeight: '800' }}>{ttx('Apply')}</Text>
         </Pressable>
       </View>
