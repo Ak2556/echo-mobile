@@ -17,6 +17,7 @@
 | [`runbook/monitoring.md`](runbook/monitoring.md) | Reading the health signals and what to do about each |
 | [`runbook/e2ee-rollout.md`](runbook/e2ee-rollout.md) | The encryption rollout and what may be claimed publicly |
 | [`deployment/android-build.md`](deployment/android-build.md) | Building the Android app locally |
+| [`android-pc-workflow.md`](android-pc-workflow.md) | Android on a separate PC and iOS on the Mac: setup, signing key, builds, OTA, git hand-off |
 | [`../supabase/recovery/README.md`](../supabase/recovery/README.md) | Rebuilding the database from the repository |
 
 | Compliance | |

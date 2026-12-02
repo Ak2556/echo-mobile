@@ -31,12 +31,14 @@ CI (`.github/workflows/ci.yml`) runs `lint`, `typecheck`, `test` on every push a
 
 E2E is Maestro (`e2e/*.yaml`, `.github/workflows/maestro-e2e.yml`), not part of `npm test`.
 
+**Android work runs on a separate PC; the Mac keeps iOS.** PC setup, the release key, building a signed APK/AAB, testing JS without a native rebuild, OTA publishing and the git hand-off are in [docs/android-pc-workflow.md](docs/android-pc-workflow.md). On the PC use `node scripts/verify-apk.mjs` and `node scripts/android-version-code.mjs` instead of the Mac-only `unzip`/`sed -i ''` recipes.
+
 ## Hard constraints
 
 - **`ios/` and `android/` are gitignored prebuild output** (Continuous Native Generation). Never edit native files — they are regenerated and your change is lost. Configure native behaviour in `app.json` / `app.config.js` / `plugins/`. `npm audit` findings in native build tooling are build-only, not shipped.
 - **Use the Supabase CLI, not the MCP server, for this project's database.** The `claude.ai Supabase` connector resolves to the wrong project. The local `supabase` server in `.mcp.json` is pinned to `eyokhisijabitzjiydmz` and is safe; the CLI (`supabase db`, `supabase migration`, `supabase functions`) is the primary path.
 - **Commits carry no AI attribution.** Strip `Co-Authored-By: Claude` and `Claude-Session:` trailers. Body text stays.
-- **`ls` is aliased to `eza`.** Never parse its output — use `stat`, `wc`, `find`.
+- **On the Mac, `ls` is aliased to `eza`.** Never parse its output — use `stat`, `wc`, `find`.
 - Supabase Preview branch replay is broken: migrations do not apply from scratch, so the PR migration check fails on every migration PR. Not caused by your change.
 
 ## Architecture
