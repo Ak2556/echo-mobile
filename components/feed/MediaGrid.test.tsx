@@ -1,5 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render } from '@testing-library/react';
+import { onlineManager } from '@tanstack/react-query';
+import { PHOTO_RETRY_DELAYS_MS } from '../../lib/media/photoRetry';
+import { imageStub } from '../../test/stubs/expo-image';
 
 /**
  * The loading props, not the layout.
@@ -30,6 +33,8 @@ vi.mock('../ui/ZoomableImageViewer', () => ({
 
 vi.mock('phosphor-react-native', () => ({
   MagnifyingGlassPlus: () => null,
+  ArrowClockwise: () => null,
+  ImageSquare: () => null,
 }));
 
 // The real tile takes a frame from the clip and needs native modules. What matters
@@ -223,5 +228,140 @@ describe('isTabletPortrait', () => {
     expect(isTabletPortrait(820, 1180)).toBe(true);
     expect(isTabletPortrait(1180, 820)).toBe(false);
     expect(isTabletPortrait(390, 844)).toBe(false);
+  });
+});
+
+/**
+ * A photo whose download fails. expo-image asks once; on a failure its view keeps the tint and nothing
+ * else happens, so a post whose photo hit one bad second stayed a flat block ("some posts load and some
+ * do not", owner's phone, 2026-12-02). The stub makes the image fail and load as the native view would.
+ */
+describe('a photo that fails to download', () => {
+  const photo = 'https://cdn.invalid/failing.jpg';
+  const [first, second, third, fourth] = PHOTO_RETRY_DELAYS_MS;
+
+  beforeEach(() => { vi.useFakeTimers(); imageStub.reset(); onlineManager.setOnline(true); });
+  afterEach(() => { vi.useRealTimers(); onlineManager.setOnline(true); });
+
+  const fail = (uri = photo) => act(() => { imageStub.fail(uri); });
+  const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+
+  it('is asked for again after a short wait, as a new request', () => {
+    render(<MediaGrid uris={[photo]} />);
+    expect(imageStub.mountCount(photo)).toBe(1);
+
+    fail();
+    wait(first - 1);
+    expect(imageStub.mountCount(photo)).toBe(1); // not before the wait
+    wait(1);
+    // A second mount, not the same view given the same source, which would not ask again.
+    expect(imageStub.mountCount(photo)).toBe(2);
+    expect(imageStub.mounted(photo).length).toBe(1);
+  });
+
+  it('waits longer each time, then stops asking', () => {
+    const { container } = render(<MediaGrid uris={[photo]} />);
+    for (const [i, delay] of [first, second, third, fourth].entries()) {
+      fail();
+      wait(delay - 1);
+      expect(imageStub.mountCount(photo), `still waiting after failure ${i + 1}`).toBe(i + 1);
+      wait(1);
+      expect(imageStub.mountCount(photo)).toBe(i + 2);
+    }
+    // The fifth failure has no retry left: the tint is replaced by a tile that says so, with no image mounted.
+    fail();
+    wait(60_000);
+    expect(imageStub.mountCount(photo)).toBe(5);
+    expect(container.textContent).toContain("Couldn't load photo");
+    expect(imageStub.mounted(photo).length).toBe(0);
+  });
+
+  it('counts several error reports of one failure as one', () => {
+    render(<MediaGrid uris={[photo]} />);
+    fail(); fail(); fail();
+    wait(first);
+    expect(imageStub.mountCount(photo)).toBe(2);
+    // Counted three times, the next wait would be the third (or the tile would already have given up).
+    fail();
+    wait(second - 1);
+    expect(imageStub.mountCount(photo)).toBe(2);
+    wait(1);
+    expect(imageStub.mountCount(photo)).toBe(3);
+  });
+
+  it('shows the photo again, and starts its waits over, once it loads', () => {
+    render(<MediaGrid uris={[photo]} />);
+    fail(); wait(first);          // second mount
+    fail(); wait(second);         // third mount
+    act(() => { imageStub.load(photo); });
+    fail();
+    wait(first - 1);
+    expect(imageStub.mountCount(photo)).toBe(3);
+    wait(1);
+    expect(imageStub.mountCount(photo)).toBe(4); // the short wait again, not the third
+  });
+
+  it('is asked for again by a tap on the tile that gave up', () => {
+    const { container, getByText } = render(<MediaGrid uris={[photo]} />);
+    for (const delay of [first, second, third, fourth]) { fail(); wait(delay); }
+    fail();
+    expect(container.textContent).toContain('Tap to try again');
+    const before = imageStub.mountCount(photo);
+
+    fireEvent.click(getByText("Couldn't load photo"));
+    expect(imageStub.mountCount(photo)).toBe(before + 1);
+    expect(container.textContent).not.toContain("Couldn't load photo");
+    // And it gets its quiet retries back.
+    fail();
+    wait(first);
+    expect(imageStub.mountCount(photo)).toBe(before + 2);
+  });
+
+  it('is asked for again, without a tap, when the phone comes back online', () => {
+    const { container } = render(<MediaGrid uris={[photo]} />);
+    for (const delay of [first, second, third, fourth]) { fail(); wait(delay); }
+    onlineManager.setOnline(false);
+    fail();
+    expect(container.textContent).toContain("Couldn't load photo");
+    const before = imageStub.mountCount(photo);
+
+    act(() => { onlineManager.setOnline(true); });
+    expect(imageStub.mountCount(photo)).toBe(before + 1);
+    expect(container.textContent).not.toContain("Couldn't load photo");
+  });
+
+  it('does not carry a failure over to the next photo when the cell is recycled', () => {
+    // FlashList hands the same MediaGrid another post. A retry waiting for the old photo must not fire
+    // for the new one, and the new one starts with all its retries.
+    const other = 'https://cdn.invalid/other.jpg';
+    const { rerender } = render(<MediaGrid uris={[photo]} />);
+    fail(); // a retry is now waiting for `photo`
+    rerender(<MediaGrid uris={[other]} />);
+    // The new photo fails straight away. Its retry must not be held up behind the old one's wait, which
+    // would leave it a blank tile for good.
+    fail(other);
+    wait(first - 1);
+    expect(imageStub.mountCount(other)).toBe(0); // the recycled view was handed a source: not a new mount
+    wait(1);
+    expect(imageStub.mountCount(other)).toBe(1); // its own short wait, then its retry
+    wait(60_000);
+    expect(imageStub.mountCount(photo)).toBe(1); // the old photo was never asked for again
+  });
+
+  it('does not ask again for a photo whose post has gone', () => {
+    const { unmount } = render(<MediaGrid uris={[photo]} />);
+    fail();
+    unmount();
+    wait(60_000);
+    expect(imageStub.mountCount(photo)).toBe(1);
+  });
+
+  it('retries the pages of a swipeable post the same way', () => {
+    const pages = [photo, 'https://cdn.invalid/page2.jpg'];
+    render(<MediaGrid uris={pages} />);
+    fail(pages[1]);
+    wait(first);
+    expect(imageStub.mountCount(pages[1])).toBe(2);
+    expect(imageStub.mountCount(pages[0])).toBe(1); // the page that loaded is left alone
   });
 });
