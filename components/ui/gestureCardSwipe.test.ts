@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resist, decideSwipe, DEFAULT_SWIPE } from './gestureCardSwipe';
+import { resist, decideSwipe, isSwipeEnabled, DEFAULT_SWIPE } from './gestureCardSwipe';
 
 const C = DEFAULT_SWIPE;
 
@@ -67,5 +67,26 @@ describe('decideSwipe', () => {
 
   it('lets distance win even when velocity disagrees', () => {
     expect(decideSwipe(C.threshold + 10, -2000)).toBe('right');
+  });
+});
+
+describe('isSwipeEnabled', () => {
+  const action = { id: 'like', label: 'Like', run: () => {} };
+
+  it('needs an action bound to a direction', () => {
+    expect(isSwipeEnabled({ disabled: false, swipeEnabled: true, swipeRight: action })).toBe(true);
+    expect(isSwipeEnabled({ disabled: false, swipeEnabled: true, swipeLeft: action })).toBe(true);
+    expect(isSwipeEnabled({ disabled: false, swipeEnabled: true })).toBe(false);
+  });
+
+  // A card holding a horizontal photo carousel must not also slide and like or
+  // save the post under the same drag. Only the pan is turned off: the actions
+  // stay bound, so they are still offered to a screen reader.
+  it('is off when the card gives its horizontal drag to something inside it', () => {
+    expect(isSwipeEnabled({ disabled: false, swipeEnabled: false, swipeRight: action, swipeLeft: action })).toBe(false);
+  });
+
+  it('is off for a disabled card', () => {
+    expect(isSwipeEnabled({ disabled: true, swipeEnabled: true, swipeRight: action })).toBe(false);
   });
 });

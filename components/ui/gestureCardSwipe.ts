@@ -72,3 +72,17 @@ export function decideSwipe(
 
   return flicked ? direction : 'none';
 }
+
+/**
+ * Whether the card's own horizontal drag is live. `swipeEnabled` is how a card
+ * hands that drag to something inside it (a photo carousel) without unbinding
+ * its actions, which are also republished to the screen-reader rotor.
+ */
+export function isSwipeEnabled(opts: {
+  disabled: boolean;
+  swipeEnabled: boolean;
+  swipeRight?: unknown;
+  swipeLeft?: unknown;
+}): boolean {
+  return !opts.disabled && opts.swipeEnabled && (opts.swipeRight != null || opts.swipeLeft != null);
+}

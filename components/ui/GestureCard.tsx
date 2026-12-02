@@ -18,7 +18,7 @@ import * as Haptics from 'expo-haptics';
 import { useAppStore } from '../../store/useAppStore';
 import { usePerformanceProfile } from '../../lib/ui/performance';
 import { MOTION } from '../../lib/ui/motion';
-import { resist, decideSwipe, DEFAULT_SWIPE, type SwipeOutcome } from './gestureCardSwipe';
+import { resist, decideSwipe, isSwipeEnabled, DEFAULT_SWIPE, type SwipeOutcome } from './gestureCardSwipe';
 import { buildActions, dispatch, type GestureCardAction } from './gestureCardA11y';
 
 /**
@@ -59,6 +59,12 @@ export interface GestureCardProps {
   revealLeft?: React.ReactNode;
   style?: ViewStyle;
   disabled?: boolean;
+  /**
+   * Turn off only the card's own horizontal drag, e.g. when a photo carousel
+   * inside it takes horizontal drags. The swipe actions stay bound, so a screen
+   * reader still gets them.
+   */
+  swipeEnabled?: boolean;
   accessibilityLabel?: string;
 }
 
@@ -73,6 +79,7 @@ export function GestureCard({
   revealLeft,
   style,
   disabled = false,
+  swipeEnabled = true,
   accessibilityLabel,
 }: GestureCardProps) {
   const hapticEnabled = useAppStore(s => s.hapticEnabled);
@@ -106,7 +113,7 @@ export function GestureCard({
     }
   }, [hapticEnabled]);
 
-  const canSwipe = !disabled && (!!swipeRight || !!swipeLeft);
+  const canSwipe = isSwipeEnabled({ disabled, swipeEnabled, swipeRight, swipeLeft });
 
   const pan = useMemo(
     () =>
