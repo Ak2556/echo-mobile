@@ -387,6 +387,11 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
     setShareOpen(true);
   };
 
+  // Who liked this post: reached by holding the heart and from the post menu, so the list
+  // is never behind a gesture alone. Anyone who can see a post can see its likes (RLS on
+  // echo_likes follows the post), so this is not limited to the author.
+  const openLikers = () => router.push(`/likes/${item.id}` as never);
+
   // Gestures on the card body. Each one is also published to the screen-reader
   // rotor by GestureCard, so nothing here is reachable only by swiping.
   //
@@ -448,11 +453,11 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
         });
       },
     }] : []),
-    ...(item.userId === currentUserId && likeCount > 0 ? [{
+    ...(likeCount > 0 ? [{
       key: 'likes',
       label: ttx('Who liked this'),
       icon: <HeartStraight color={colors.textSecondary} size={ICON_SIZE.md} />,
-      onPress: () => router.push(`/likes/${item.id}` as never),
+      onPress: openLikers,
     }] : []),
     {
       key: 'profile',
@@ -559,8 +564,8 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
           active={liked}
           color="#EF4444"
           onPress={(e) => { e.stopPropagation?.(); handleLikePress(); }}
-          // On your own post, hold the heart to see who liked it.
-          onLongPress={item.userId === currentUserId ? (e) => { e.stopPropagation?.(); router.push(`/likes/${item.id}` as never); } : undefined}
+          // Hold the heart to see who liked the post, on anyone's post.
+          onLongPress={(e) => { e.stopPropagation?.(); openLikers(); }}
           accessibilityLabel={liked ? 'Unlike' : 'Like'}
         />
         <ActionButton
