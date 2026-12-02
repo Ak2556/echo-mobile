@@ -53,7 +53,7 @@ import { persistGet, persistSet } from '../../store/persist';
 import { recordAppOpen } from '../../lib/ai/personalNudges';
 import { Avatar } from '../../components/ui/Avatar';
 import { useAppStore } from '../../store/useAppStore';
-import { useTheme } from '../../lib/ui/theme';
+import { useTheme, usePresenceUpdates } from '../../lib/ui/theme';
 import { isSupabaseRemote } from '../../lib/core/remoteConfig';
 import { HlsVideoPlayer } from '../../components/media/HlsVideoPlayer';
 import {
@@ -1906,6 +1906,7 @@ function DMViewInner({ id, echoId, echoTitle, echoPreview, echoAuthor }: DMViewP
   const readReceipts = useAppStore(s => s.readReceipts);
   const autoReadMessages = useAppStore(s => s.autoReadMessages);
   const { colors, radius, isUserOnline, reduceAnimations, font, fontSizes } = useTheme();
+  usePresenceUpdates(); // re-render when the other person comes or goes online
 
   const [text, setText] = useState(() => id ? persistGet<string>('chat:draft:' + id, '') : '');
   const [sharedPending, setSharedPending] = useState(Boolean(echoId));

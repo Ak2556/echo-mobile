@@ -7,7 +7,7 @@ import {
   Users, Waveform, MagnifyingGlass, X, Crown, SignOut, BellSlash, UserPlus,
 } from 'phosphor-react-native';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
-import { useTheme } from '../../lib/ui/theme';
+import { useTheme, usePresenceUpdates } from '../../lib/ui/theme';
 import { usePresence } from '../../lib/social/presence';
 import { Avatar } from '../../components/ui/Avatar';
 import { AnimatedPressable } from '../../components/ui/AnimatedPressable';
@@ -48,6 +48,7 @@ export default function GroupInfoScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { colors, isUserOnline, font, radius, fontSizes } = useTheme();
+  usePresenceUpdates(); // re-render when someone comes or goes online
   const myId = useAppStore(s => s.userId);
 
   const [conv, setConv] = useState<RemoteConversation | null>(null);

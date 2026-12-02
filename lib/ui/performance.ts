@@ -84,12 +84,21 @@ export function resolvePerformanceProfile(
   const useBlur = surfaceTier !== 'solid';
   const maxBlurIntensity = useBlur ? 100 : 0;
 
+  // A spring animation is cheap to run and expensive to set up: each one is several
+  // shared values, an animated style and a worklet, all serialised to the UI thread when
+  // the component mounts. On a low-end device that setup, repeated for every button of
+  // every card as it scrolls in, is where the dropped frames come from. These devices
+  // get the plain fade-and-shrink feedback instead, which needs none of it. It is not
+  // `reduceMotion`: swiping a card and the rest of the app's motion are left alone.
+  const lowEnd = deviceTier === 'low';
+  const animated = !reduceMotion && !isHot && !lowEnd;
+
   return {
     reduceMotion,
     useBlur,
-    pressAnimations: !reduceMotion && !isHot,
-    listAnimations: !reduceMotion && !isHot,
-    mountAnimations: !reduceMotion && !isHot,
+    pressAnimations: animated,
+    listAnimations: animated,
+    mountAnimations: animated,
     maxBlurIntensity,
     surfaceTier,
   };
