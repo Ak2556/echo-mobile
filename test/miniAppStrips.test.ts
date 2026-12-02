@@ -24,7 +24,6 @@ describe('strips that only echoed what is beside them are gone', () => {
 describe('strips that stay appear only once they say something', () => {
   it.each([
     ['json-formatter', /\{input\.trim\(\)\.length > 0 && \(\s*<MiniCommandDeck/],
-    ['planner', /\{stats\.total > 0 && \(\s*<MiniCommandDeck/],
     ['tasks', /\{stats\.open > 0 && \(\s*<MiniCommandDeck/],
     ['bmi', /\{bmi && \(\s*<MiniCommandDeck/],
   ])('%s', (app, pattern) => {

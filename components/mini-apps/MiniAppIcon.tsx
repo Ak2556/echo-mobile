@@ -5,14 +5,12 @@ import {
   ArrowsLeftRight,
   Barbell,
   Calculator,
-  CalendarBlank,
   Camera,
   CheckCircle,
   FileText,
   GraduationCap,
   Globe,
   ImageSquare,
-  Aperture,
   Storefront,
   Key,
   ListChecks,
@@ -50,7 +48,6 @@ export function MiniAppGlyph({ id, color, size = 24, weight = 'fill' }: MiniAppG
   switch (id) {
     case 'echo-ai': return <Waveform {...p} />;
     case 'tasks': return <ListChecks {...p} />;
-    case 'planner': return <CalendarBlank {...p} />;
     case 'notes': return <NotePencil {...p} />;
     case 'pomodoro': return <Timer {...p} />;
     case 'learn': return <GraduationCap {...p} />;
@@ -64,7 +61,6 @@ export function MiniAppGlyph({ id, color, size = 24, weight = 'fill' }: MiniAppG
     case 'bill-splitter': return <Receipt {...p} />;
     case 'password-gen': return <Key {...p} />;
     case 'voice-memo': return <Microphone {...p} />;
-    case 'studio': return <Aperture {...p} />;
     case 'world-clock': return <Globe {...p} />;
     case 'markdown': return <FileText {...p} />;
     case 'dice': return <DiceFive {...p} />;
@@ -100,9 +96,7 @@ export const TOOL_TINT: Record<string, string> = {
   pomodoro: '#E8775A',
   expenses: '#9A7BE8',
   learn: '#3EA8D8',
-  planner: '#7B83EB',
   'shopping-list': '#74B84A',
-  studio: '#B07FB0',
   editor: '#E38B3E',
   marketplace: '#C99A4E',
 };

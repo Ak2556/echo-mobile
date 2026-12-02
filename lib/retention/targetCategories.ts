@@ -8,14 +8,12 @@ export type TargetMiniAppId =
   | 'world-clock'
   | 'markdown'
   | 'tasks'
-  | 'planner'
   | 'shopping-list'
   | 'bmi'
   | 'fitness'
   | 'color-tools'
   | 'dice'
   | 'json-formatter'
-  | 'studio'
   | 'editor'
   | 'voice-memo'
   | 'notes'
@@ -50,7 +48,7 @@ export const TARGET_CATEGORIES: TargetCategory[] = [
     label: 'Fitness',
     outcome: 'Train consistently and track visible progress',
     prompt: 'Build a simple fitness routine I can actually repeat, including daily habits, body metrics, and weekly reflection.',
-    apps: ['fitness', 'habits', 'planner', 'notes'],
+    apps: ['fitness', 'habits', 'notes'],
     metrics: ['Workout streak', 'Body metric', 'Progress photos'],
     starter: 'Set one movement habit and log the first measurement.',
   },
@@ -122,7 +120,7 @@ export const TARGET_CATEGORIES: TargetCategory[] = [
     label: 'Content',
     outcome: 'Create posts, videos, and ideas consistently',
     prompt: 'Help me design a content system that captures raw ideas, turns them into drafts, and tracks publishing consistency.',
-    apps: ['studio', 'editor', 'voice-memo', 'notes'],
+    apps: ['editor', 'voice-memo', 'notes'],
     metrics: ['Ideas captured', 'Drafts', 'Published posts'],
     starter: 'Record one rough idea before polishing it.',
   },
@@ -140,7 +138,7 @@ export const TARGET_CATEGORIES: TargetCategory[] = [
     label: 'Sleep',
     outcome: 'Create a better evening rhythm',
     prompt: 'Help me improve my sleep routine with a repeatable wind-down habit, simple tracking, and realistic boundaries.',
-    apps: ['habits', 'planner', 'notes', 'pomodoro'],
+    apps: ['habits', 'notes', 'pomodoro'],
     metrics: ['Wind-down streak', 'Bedtime notes', 'Late sessions'],
     starter: 'Pick one wind-down habit for tonight.',
   },
@@ -158,7 +156,7 @@ export const TARGET_CATEGORIES: TargetCategory[] = [
     label: 'Travel',
     outcome: 'Plan trips with less friction',
     prompt: 'Help me plan a trip around time zones, budget, packing notes, and decisions I should make before I leave.',
-    apps: ['planner', 'expenses', 'world-clock', 'notes'],
+    apps: ['expenses', 'world-clock', 'notes'],
     metrics: ['Trip budget', 'Time zones', 'Packing notes'],
     starter: 'Save destination, dates, and the first cost estimate.',
   },
@@ -167,7 +165,7 @@ export const TARGET_CATEGORIES: TargetCategory[] = [
     label: 'Relationships',
     outcome: 'Be more intentional with people',
     prompt: 'Help me become more thoughtful in relationships with reminders, conversation notes, and better follow-through.',
-    apps: ['notes', 'habits', 'voice-memo', 'studio'],
+    apps: ['notes', 'habits', 'voice-memo'],
     metrics: ['Check-ins', 'Conversation notes', 'Follow-ups'],
     starter: 'Write the person and the next thoughtful action.',
   },
@@ -176,7 +174,7 @@ export const TARGET_CATEGORIES: TargetCategory[] = [
     label: 'Parenting',
     outcome: 'Organize family routines and memories',
     prompt: 'Help me make a parenting support system for routines, expenses, memories, and small weekly improvements.',
-    apps: ['habits', 'expenses', 'studio', 'notes'],
+    apps: ['habits', 'expenses', 'notes'],
     metrics: ['Family routines', 'Costs', 'Memories saved'],
     starter: 'Add one family routine or memory to preserve.',
   },
@@ -185,7 +183,7 @@ export const TARGET_CATEGORIES: TargetCategory[] = [
     label: 'Creativity',
     outcome: 'Make more original work',
     prompt: 'Help me build a creative practice that captures inspiration, schedules making time, and turns drafts into shareable work.',
-    apps: ['notes', 'studio', 'voice-memo', 'studio'],
+    apps: ['notes', 'voice-memo'],
     metrics: ['Drafts', 'Inspiration', 'Creative sessions'],
     starter: 'Capture the seed of one idea before judging it.',
   },
@@ -194,7 +192,7 @@ export const TARGET_CATEGORIES: TargetCategory[] = [
     label: 'Cooking',
     outcome: 'Cook better and plan meals',
     prompt: 'Help me build a cooking system with meal ideas, measurements, food budget, and repeatable recipes.',
-    apps: ['shopping-list', 'expenses', 'notes', 'studio'],
+    apps: ['shopping-list', 'expenses', 'notes'],
     metrics: ['Recipes', 'Food spend', 'Measurements'],
     starter: 'Save one recipe idea and the missing ingredients.',
   },
@@ -221,7 +219,7 @@ export const TARGET_CATEGORIES: TargetCategory[] = [
     label: 'Gaming',
     outcome: 'Improve play, content, or community',
     prompt: 'Help me build a gaming improvement system with practice sessions, clip notes, strategy logs, and content ideas.',
-    apps: ['tasks', 'notes', 'pomodoro', 'planner'],
+    apps: ['tasks', 'notes', 'pomodoro'],
     metrics: ['Practice blocks', 'Strategy notes', 'Clips reviewed'],
     starter: 'Save the game, rank or goal, and next skill to train.',
   },
@@ -239,7 +237,7 @@ export const TARGET_CATEGORIES: TargetCategory[] = [
     label: 'Research',
     outcome: 'Collect evidence and synthesize better',
     prompt: 'Help me organize a research workflow for notes, source summaries, questions, and weekly synthesis.',
-    apps: ['learn', 'planner', 'notes', 'pomodoro'],
+    apps: ['learn', 'notes', 'pomodoro'],
     metrics: ['Sources', 'Questions', 'Synthesis notes'],
     starter: 'Write the research question and first source.',
   },

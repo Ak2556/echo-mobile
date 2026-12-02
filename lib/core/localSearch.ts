@@ -5,7 +5,6 @@ import { getStreak, loadHabits, todayStr } from '../mini-apps/habits';
 import { loadNotes } from '../mini-apps/notes';
 import { loadMemos, formatMemoTime } from '../mini-apps/voiceMemos';
 import { loadTasks } from '../mini-apps/tasks';
-import { loadPlanner } from '../mini-apps/planner';
 import { loadShoppingData } from '../mini-apps/shoppingList';
 import { learningStats, loadLearningGoals } from '../mini-apps/learn';
 import { loadFitness, thisWeekWorkoutCount, todayMealTotals, todayWaterMl, weeklyStreak } from '../mini-apps/fitness';
@@ -17,7 +16,6 @@ export type LocalProductivityApp =
   | 'expenses'
   | 'voice-memo'
   | 'tasks'
-  | 'planner'
   | 'shopping-list'
   | 'learn'
   | 'fitness'
@@ -36,11 +34,6 @@ export interface TodayProductivity {
     open: number;
     dueToday: number;
     high: number;
-  };
-  planner: {
-    total: number;
-    open: number;
-    done: number;
   };
   shopping: {
     remaining: number;
@@ -87,13 +80,12 @@ export interface TodayProductivity {
 export async function searchLocalProductivity(query: string, limit = 12): Promise<LocalSearchResult[]> {
   const q = query.trim().toLowerCase();
   if (!q) return [];
-  const [notes, habits, txs, memos, tasks, planner, shopping, learningGoals, fitness, worldClockCities] = await Promise.all([
+  const [notes, habits, txs, memos, tasks, shopping, learningGoals, fitness, worldClockCities] = await Promise.all([
     loadNotes(),
     loadHabits(),
     loadTransactions(),
     loadMemos(),
     loadTasks(),
-    loadPlanner(),
     loadShoppingData(),
     loadLearningGoals(),
     loadFitness(),
@@ -153,17 +145,6 @@ export async function searchLocalProductivity(query: string, limit = 12): Promis
         title: task.title,
         subtitle: `${task.done ? 'Done' : 'Open'}${task.due ? ` · due ${task.due}` : ''}`,
         route: '/mini-apps/tasks',
-      });
-    }
-  }
-  for (const item of planner) {
-    if (matches(q, item.title, item.slot, item.date)) {
-      results.push({
-        app: 'planner',
-        id: item.id,
-        title: item.title,
-        subtitle: `${item.slot} · ${item.date}`,
-        route: '/mini-apps/planner',
       });
     }
   }
@@ -270,13 +251,12 @@ export async function searchLocalProductivity(query: string, limit = 12): Promis
 }
 
 export async function getTodayProductivity(): Promise<TodayProductivity> {
-  const [notes, habits, expenseSummary, memos, tasks, planner, shopping, learningGoals, fitness, worldClockCities] = await Promise.all([
+  const [notes, habits, expenseSummary, memos, tasks, shopping, learningGoals, fitness, worldClockCities] = await Promise.all([
     loadNotes(),
     loadHabits(),
     summarizeExpenses({ range: 'week' }),
     loadMemos(),
     loadTasks(),
-    loadPlanner(),
     loadShoppingData(),
     loadLearningGoals(),
     loadFitness(),
@@ -285,7 +265,6 @@ export async function getTodayProductivity(): Promise<TodayProductivity> {
   const today = todayStr();
   const done = habits.filter(habit => habit.completedDates.includes(today));
   const openTasks = tasks.filter(task => !task.done);
-  const todayPlans = planner.filter(item => item.date === today);
   const shoppingOpen = shopping.items.filter(item => !item.checked);
   const mealTotals = todayMealTotals(fitness.meals);
   return {
@@ -293,11 +272,6 @@ export async function getTodayProductivity(): Promise<TodayProductivity> {
       open: openTasks.length,
       dueToday: openTasks.filter(task => task.due === today).length,
       high: openTasks.filter(task => task.priority === 'high').length,
-    },
-    planner: {
-      total: todayPlans.length,
-      open: todayPlans.filter(item => !item.done).length,
-      done: todayPlans.filter(item => item.done).length,
     },
     shopping: {
       remaining: shoppingOpen.length,
