@@ -78,7 +78,11 @@ function buildMarkdownStyles(colors: any, textSize: number) {
 
 export function MessageBubble({ message, isStreaming, onCopy, onEdit, onRegenerate, onBranch }: MessageBubbleProps) {
   const isUser = message.role === 'user';
-  const { chatBubbleStyle, fontSize, reduceAnimations, fontScale } = useAppStore();
+  // One selector per value: a bubble must not re-render on every store write (one per message in the list).
+  const chatBubbleStyle = useAppStore(s => s.chatBubbleStyle);
+  const fontSize = useAppStore(s => s.fontSize);
+  const reduceAnimations = useAppStore(s => s.reduceAnimations);
+  const fontScale = useAppStore(s => s.fontScale);
   const { colors } = useTheme();
   const [sheetOpen, setSheetOpen] = useState(false);
   const speaking = useTtsStore((s) => s.speakingId === `msg:${message.id}`);

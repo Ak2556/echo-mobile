@@ -263,16 +263,27 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
   const heroHeight = layout.isTablet
     ? Math.round(Math.min((layout.width - 24) * 0.78, layout.height * 0.62))
     : 430;
-  const { isBookmarked, toggleBookmark, isReposted, toggleRepost, toggleLike,
-    compactFeed, showPreviewCards, votePoll, deleteEcho,
-  } = useAppStore();
+  // One selector per value. This used to be `useAppStore()` with no selector, which
+  // subscribes the card to the entire store: any write anywhere (a setting, a like on
+  // another post) re-rendered every card on screen. Booleans for the per-post answers,
+  // so a card re-renders only when its own answer changes.
+  const toggleBookmark = useAppStore(s => s.toggleBookmark);
+  const toggleRepost = useAppStore(s => s.toggleRepost);
+  const toggleLike = useAppStore(s => s.toggleLike);
+  const compactFeed = useAppStore(s => s.compactFeed);
+  const showPreviewCards = useAppStore(s => s.showPreviewCards);
+  const votePoll = useAppStore(s => s.votePoll);
+  const deleteEcho = useAppStore(s => s.deleteEcho);
+  const storeBookmarked = useAppStore(s => s.isBookmarked(item.id));
+  const storeReposted = useAppStore(s => s.isReposted(item.id));
+  const authorMuted = useAppStore(s => s.isMuted(item.userId));
   const currentUserId = useAppStore(s => s.userId);
   const { isFollowing: amFollowing, toggle: toggleFollowUser, pendingId: followPendingId } = useFollow();
   // Growth CTA: show "Follow" on a post only when it isn't yours and you don't
   // already follow the author. It disappears once followed.
   const showFollowCta = !!currentUserId && item.userId !== currentUserId && !amFollowing(item.userId);
-  const bookmarked = remote ? item.isBookmarked : isBookmarked(item.id);
-  const reposted = remote ? item.isReposted : isReposted(item.id);
+  const bookmarked = remote ? item.isBookmarked : storeBookmarked;
+  const reposted = remote ? item.isReposted : storeReposted;
   const [liked, setLiked] = useState(item.isLiked);
   const [likeCount, setLikeCount] = useState(item.likes);
   const [menuSheetOpen, setMenuSheetOpen] = useState(false);
@@ -468,7 +479,7 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
     },
     {
       key: 'mute',
-      label: isMuted(item.userId) ? t('feed.unmute', { username: item.username }) : t('feed.mute', { username: item.username }),
+      label: authorMuted ? t('feed.unmute', { username: item.username }) : t('feed.mute', { username: item.username }),
       icon: <UserMinus color={colors.textSecondary} size={ICON_SIZE.md} />,
       onPress: () => {
         const wasMuted = isMuted(item.userId);

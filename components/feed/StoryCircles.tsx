@@ -13,7 +13,12 @@ import { isSupabaseRemote } from '../../lib/core/remoteConfig';
 
 export function StoryCircles() {
   const router = useRouter();
-  const { getActiveStories, username, avatarColor, avatarUrl } = useAppStore();
+  const username = useAppStore(s => s.username);
+  const avatarColor = useAppStore(s => s.avatarColor);
+  const avatarUrl = useAppStore(s => s.avatarUrl);
+  // `stories` is read so this re-renders when one is added; getActiveStories() then drops the expired ones.
+  useAppStore(s => s.stories);
+  const getActiveStories = useAppStore(s => s.getActiveStories);
   const { colors, animation, isUserOnline } = useTheme();
   usePresenceUpdates(); // re-render the ring when its owner comes or goes online
   const stories = getActiveStories();
