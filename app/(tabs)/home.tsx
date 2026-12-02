@@ -35,6 +35,7 @@ import { EvolutionGroup, FeedItem } from '../../types';
 import { useTheme } from '../../lib/ui/theme';
 import { useLeading, useTracking } from '../../lib/ui/tracking';
 import { noteScroll } from '../../lib/ui/scrollActivity';
+import { useTabBarScroll } from '../../lib/ui/tabBarCollapse';
 import { useAppStore } from '../../store/useAppStore';
 import { FollowingEmptyState } from '../../components/feed/FollowingEmptyState';
 import { getDeviceTier } from '../../lib/ui/deviceTier';
@@ -496,16 +497,18 @@ export default function DiscoverScreen() {
   const railYRef = useRef<number | null>(null);
   const railPinnedRef = useRef(false);
   const [railPinned, setRailPinned] = useState(false);
+  const onTabBarScroll = useTabBarScroll();
   const handleScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const y = event.nativeEvent.contentOffset.y;
     scrollY.value = y;
     noteScroll();
+    onTabBarScroll(y);
     const pinned = railYRef.current != null && y > railYRef.current;
     if (pinned !== railPinnedRef.current) {
       railPinnedRef.current = pinned;
       setRailPinned(pinned);
     }
-  }, [scrollY]);
+  }, [scrollY, onTabBarScroll]);
 
   const headerHeight = insets.top + (layout.isDesktop ? 64 : NAV_BAR_HEIGHT);
   // The glass arrives as the feed moves under it. EdgeGlass owns everything the
