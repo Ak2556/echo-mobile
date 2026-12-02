@@ -31,7 +31,7 @@ CI (`.github/workflows/ci.yml`) runs `lint`, `typecheck`, `test` on every push a
 
 E2E is Maestro (`e2e/*.yaml`, `.github/workflows/maestro-e2e.yml`), not part of `npm test`.
 
-**Android work runs on a separate PC; the Mac keeps iOS.** PC setup, the release key, building a signed APK/AAB, testing JS without a native rebuild, OTA publishing and the git hand-off are in [docs/android-pc-workflow.md](docs/android-pc-workflow.md). On the PC use `node scripts/verify-apk.mjs` and `node scripts/android-version-code.mjs` instead of the Mac-only `unzip`/`sed -i ''` recipes.
+**Android work runs on a separate PC; the Mac keeps iOS.** On the Mac the two platforms live in separate checkouts (`echo-ios` for iOS, `echo-android` for Android, one native folder each; see section 1a of the doc below). PC setup, the release key, building a signed APK/AAB, testing JS without a native rebuild, OTA publishing and the git hand-off are in [docs/android-pc-workflow.md](docs/android-pc-workflow.md). On the PC use `node scripts/verify-apk.mjs` and `node scripts/android-version-code.mjs` instead of the Mac-only `unzip`/`sed -i ''` recipes.
 
 ## Hard constraints
 
