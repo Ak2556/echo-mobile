@@ -3,7 +3,7 @@ import { ensureHealthConsent, hasHealthConsent } from '../privacy/healthConsent'
 import { pullMiniAppIfNewer, pushMiniApp } from './miniAppSync';
 import { pushFitnessStructured } from './fitnessRemote';
 import { celebrateFitnessMilestones } from '../retention/milestones';
-import { localDayKeyOfIso } from '../core/localDate';
+import { localDayKey, localDayKeyOfIso, shiftDayKey } from '../core/localDate';
 
 export const FITNESS_KEY = 'mini:fitness';
 
@@ -25,12 +25,24 @@ export interface Meal {
   date: string;
 }
 
-export interface WorkoutExercise {
-  name: string;
-  sets: number;
+export interface SetEntry {
   reps: number;
   /** kg; 0 = bodyweight */
   weight: number;
+}
+
+export interface WorkoutExercise {
+  name: string;
+  sets: number;
+  /** With `setLog`: the reps of the top set. */
+  reps: number;
+  /** kg; 0 = bodyweight. With `setLog`: the weight of the top set. */
+  weight: number;
+  /**
+   * Every set as it was done, so 60 kg x 10, 70 kg x 8, 80 kg x 5 is kept as that and not flattened to
+   * one weight. Absent on older entries and on routine templates: those mean `sets` identical sets.
+   */
+  setLog?: SetEntry[];
 }
 
 export interface Workout {
@@ -279,8 +291,45 @@ export function todayMealTotals(meals: Meal[]) {
   };
 }
 
+/** The sets of an exercise: the log when there is one, else `sets` identical sets. */
+export function exerciseSets(e: WorkoutExercise): SetEntry[] {
+  if (e.setLog && e.setLog.length > 0) return e.setLog;
+  return Array.from({ length: Math.max(0, e.sets) }, () => ({ reps: e.reps, weight: e.weight }));
+}
+
+/** The set with the highest estimated one-rep max; null when nothing was lifted with weight. */
+export function topSet(e: WorkoutExercise): SetEntry | null {
+  let best: SetEntry | null = null;
+  for (const set of exerciseSets(e)) {
+    if (set.weight <= 0) continue;
+    if (!best || est1RM(set.weight, set.reps) > est1RM(best.weight, best.reps)) best = set;
+  }
+  return best;
+}
+
+/** A logged exercise from its sets: sets, reps and weight are the count and the top set, for everything that reads those. */
+export function exerciseFromSets(name: string, setLog: SetEntry[]): WorkoutExercise {
+  const clean = setLog.filter(set => set.reps > 0);
+  const top = topSet({ name, sets: clean.length, reps: 0, weight: 0, setLog: clean }) ?? clean[clean.length - 1] ?? { reps: 0, weight: 0 };
+  return { name, sets: clean.length, reps: top.reps, weight: top.weight, setLog: clean };
+}
+
+/** "3 × 10 @ 60 kg" when every set matches, "60×10 · 70×8 · 80×5 kg" when the weights differ. */
+export function describeSets(e: WorkoutExercise): string {
+  const sets = exerciseSets(e);
+  if (sets.length === 0) return '';
+  const same = sets.every(set => set.reps === sets[0].reps && set.weight === sets[0].weight);
+  if (same) return `${sets.length} × ${sets[0].reps}${sets[0].weight > 0 ? ` @ ${sets[0].weight} kg` : ''}`;
+  const weighted = sets.some(set => set.weight > 0);
+  return sets.map(set => (weighted ? `${set.weight}×${set.reps}` : String(set.reps))).join(' · ') + (weighted ? ' kg' : ' reps');
+}
+
+export function exerciseVolume(e: WorkoutExercise): number {
+  return exerciseSets(e).reduce((sum, set) => sum + set.reps * Math.max(set.weight, 0), 0);
+}
+
 export function workoutVolume(w: Workout): number {
-  return w.exercises.reduce((s, e) => s + e.sets * e.reps * Math.max(e.weight, 0), 0);
+  return w.exercises.reduce((s, e) => s + exerciseVolume(e), 0);
 }
 
 export function todayWaterMl(water: WaterEntry[]): number {
@@ -308,11 +357,12 @@ export function liftHistory(workouts: Workout[]): Map<string, { name: string; po
   const sorted = [...workouts].sort((a, b) => b.date.localeCompare(a.date));
   for (const w of sorted) {
     for (const e of w.exercises) {
-      if (e.weight <= 0) continue;
+      const top = topSet(e);
+      if (!top) continue;
       const key = e.name.trim().toLowerCase();
       if (!key) continue;
       const entry = map.get(key) ?? { name: e.name.trim(), points: [] };
-      entry.points.push({ date: w.date, sets: e.sets, reps: e.reps, weight: e.weight });
+      entry.points.push({ date: w.date, sets: exerciseSets(e).length, reps: top.reps, weight: top.weight });
       map.set(key, entry);
     }
   }
@@ -362,6 +412,29 @@ export function weeklySummaries(doc: FitnessDoc, weeks = 4): PeriodSummary[] {
   return out;
 }
 
+export interface WeekPoint {
+  /** Local day key (YYYY-MM-DD) of the Monday that starts the week. */
+  weekStart: string;
+  workouts: number;
+  volume: number;
+}
+
+/** The last `weeks` Monday-based weeks, oldest first, for a chart. Weeks with no workout are zeros, not gaps. */
+export function weeklyVolumeSeries(workouts: Workout[], weeks = 8, now = new Date()): WeekPoint[] {
+  const todayKey = localDayKey(now);
+  const mondayKey = shiftDayKey(todayKey, -((now.getDay() + 6) % 7));
+  const out: WeekPoint[] = [];
+  for (let i = weeks - 1; i >= 0; i--) out.push({ weekStart: shiftDayKey(mondayKey, -7 * i), workouts: 0, volume: 0 });
+  for (const w of workouts) {
+    const day = localDayKeyOfIso(w.date);
+    const slot = out.find(p => day >= p.weekStart && day <= shiftDayKey(p.weekStart, 6));
+    if (!slot) continue;
+    slot.workouts += 1;
+    slot.volume += workoutVolume(w);
+  }
+  return out.map(p => ({ ...p, volume: Math.round(p.volume) }));
+}
+
 /** Workouts in the current Monday-based week. */
 export function thisWeekWorkoutCount(workouts: Workout[]): number {
   const now = new Date();
@@ -399,9 +472,11 @@ export function bestLiftFor(workouts: Workout[], exerciseName: string): { weight
   let best: { weight: number; reps: number; est: number } | null = null;
   for (const w of workouts) {
     for (const e of w.exercises) {
-      if (e.name.trim().toLowerCase() !== key || e.weight <= 0) continue;
-      const est = est1RM(e.weight, e.reps);
-      if (!best || est > best.est) best = { weight: e.weight, reps: e.reps, est };
+      if (e.name.trim().toLowerCase() !== key) continue;
+      const top = topSet(e);
+      if (!top) continue;
+      const est = est1RM(top.weight, top.reps);
+      if (!best || est > best.est) best = { weight: top.weight, reps: top.reps, est };
     }
   }
   return best;
@@ -422,10 +497,11 @@ export function lastLiftFor(workouts: Workout[], exerciseName: string): WorkoutE
 export function detectPRs(history: Workout[], next: Workout): { name: string; weight: number; reps: number }[] {
   const prs: { name: string; weight: number; reps: number }[] = [];
   for (const e of next.exercises) {
-    if (e.weight <= 0) continue;
+    const top = topSet(e);
+    if (!top) continue;
     const prev = bestLiftFor(history, e.name);
-    if (!prev || est1RM(e.weight, e.reps) > prev.est + 0.1) {
-      prs.push({ name: e.name, weight: e.weight, reps: e.reps });
+    if (!prev || est1RM(top.weight, top.reps) > prev.est + 0.1) {
+      prs.push({ name: e.name, weight: top.weight, reps: top.reps });
     }
   }
   return prs;
