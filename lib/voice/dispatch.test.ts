@@ -65,7 +65,7 @@ describe('voice dispatch — navigate (English · Devanagari · Romanized)', () 
   });
 });
 
-describe('voice dispatch — open_mini_app (all 22, Hindi)', () => {
+describe('voice dispatch — open_mini_app (all 20, Hindi)', () => {
   const cases: Array<[string, string]> = [
     ['pomodoro', '/mini-apps/pomodoro'], ['टाइमर', '/mini-apps/pomodoro'], ['samay', '/mini-apps/pomodoro'],
     ['tasks', '/mini-apps/tasks'], ['टास्क', '/mini-apps/tasks'], ['काम', '/mini-apps/tasks'],
@@ -74,12 +74,10 @@ describe('voice dispatch — open_mini_app (all 22, Hindi)', () => {
     ['expenses', '/mini-apps/expenses'], ['खर्च', '/mini-apps/expenses'], ['पैसा', '/mini-apps/expenses'],
     ['fitness', '/mini-apps/fitness'], ['कसरत', '/mini-apps/fitness'], ['व्यायाम', '/mini-apps/fitness'],
     ['learn', '/mini-apps/learn'], ['पढ़ाई', '/mini-apps/learn'], ['सीखो', '/mini-apps/learn'],
-    ['planner', '/mini-apps/planner'], ['योजना', '/mini-apps/planner'],
     ['world-clock', '/mini-apps/world-clock'], ['घड़ी', '/mini-apps/world-clock'], ['समय क्षेत्र', '/mini-apps/world-clock'],
     ['calculator', '/mini-apps/calculator'], ['हिसाब', '/mini-apps/calculator'],
     ['shopping-list', '/mini-apps/shopping-list'], ['खरीदारी', '/mini-apps/shopping-list'],
     ['voice-memo', '/mini-apps/voice-memo'], ['रिकॉर्ड', '/mini-apps/voice-memo'],
-    ['camera', '/mini-apps/studio'], ['कैमरा', '/mini-apps/studio'],
     // Catalogued 2026-09-03. These routes existed all along but were absent
     // from MINI_APP_CATALOG, which is the list matchMiniApp walks — so voice
     // could not open them at all.

@@ -45,8 +45,8 @@ describe('Mono surfaces', () => {
     // Read from source: importing the component pulls the store, which this file mocks.
     const block = read('components/mini-apps/MiniAppIcon.tsx').split('export const TOOL_TINT')[1].split('};')[0];
     const hues = [...block.matchAll(/'(#[0-9A-Fa-f]{6})'/g)].map(m => m[1].toUpperCase());
-    expect(hues).toHaveLength(12);
-    expect(new Set(hues).size).toBe(12);
+    expect(hues).toHaveLength(10);
+    expect(new Set(hues).size).toBe(10);
     for (const h of hues) expect(['#EF4444', '#E06030', '#F0506E']).not.toContain(h);
   });
 

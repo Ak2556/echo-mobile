@@ -139,7 +139,7 @@ describe('reminders the app schedules on the device', () => {
   });
 
   it('prefers a route the payload carries, but only an in-app one', () => {
-    expect(tapRoute({ kind: 'task_reminder', route: '/mini-apps/planner' })).toBe('/mini-apps/planner');
+    expect(tapRoute({ kind: 'task_reminder', route: '/mini-apps/tasks' })).toBe('/mini-apps/tasks');
     expect(tapRoute({ kind: 'task_reminder', route: 'https://evil.example' })).toBe('/mini-apps/tasks');
   });
 

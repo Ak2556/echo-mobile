@@ -5,7 +5,6 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from
 import { AnimatedPressable } from '../../components/ui/AnimatedPressable';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import {
-  BookOpen,
   ChalkboardTeacher,
   CheckCircle,
   CircleDashed,
@@ -58,7 +57,6 @@ import {
   loadLearningSettings,
   MODE_LABELS,
   requestOneOnOneBooking,
-  scheduleLearningBlock,
   saveLearningSettings,
   saveLearningGoals,
   scoreRubricCriterion,
@@ -308,11 +306,6 @@ export default function LearnScreen() {
     await createLearningTask(activeGoal, open?.title);
     showToast('Added to Tasks', 'Learn');
   };
-  const schedule = async () => {
-    if (!activeGoal) return;
-    await scheduleLearningBlock(activeGoal);
-    showToast('Study block added to Planner', 'Learn');
-  };
 
   const createCard = () => {
     if (!activeGoal) return;
@@ -539,7 +532,6 @@ export default function LearnScreen() {
               onToggleTask={(moduleId, taskId) => updateGoal(toggleLearningTask(activeGoal, moduleId, taskId))}
               onSaveNote={saveNote}
               onAddTask={addTask}
-              onSchedule={schedule}
               onPomodoro={() => router.push('/mini-apps/pomodoro' as Href)}
             />
           )}
@@ -881,13 +873,12 @@ function Hero({ goal, stats }: { goal: LearningGoal; stats: ReturnType<typeof le
   );
 }
 
-function TodayTab({ goal, stats, onToggleTask, onSaveNote, onAddTask, onSchedule, onPomodoro }: {
+function TodayTab({ goal, stats, onToggleTask, onSaveNote, onAddTask, onPomodoro }: {
   goal: LearningGoal;
   stats: ReturnType<typeof learningStats>;
   onToggleTask: (moduleId: string, taskId: string) => void;
   onSaveNote: () => void;
   onAddTask: () => void;
-  onSchedule: () => void;
   onPomodoro: () => void;
 }) {
   const { colors, font, radius, fontSizes } = useTheme();
@@ -896,7 +887,6 @@ function TodayTab({ goal, stats, onToggleTask, onSaveNote, onAddTask, onSchedule
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
         <ActionButton icon={<NotePencil color={colors.bgPure} size={ICON_SIZE.sm} weight="bold" />} label={ttx("Notes")} onPress={onSaveNote} filled />
         <ActionButton icon={<Target color={colors.accent} size={ICON_SIZE.sm} weight="bold" />} label={ttx("Task")} onPress={onAddTask} />
-        <ActionButton icon={<BookOpen color={colors.accent} size={ICON_SIZE.sm} weight="bold" />} label={ttx("Plan")} onPress={onSchedule} />
         <ActionButton icon={<Timer color={colors.accent} size={ICON_SIZE.sm} weight="bold" />} label={ttx("Focus")} onPress={onPomodoro} />
       </View>
       <SectionTitle title={ttx("Today")} subtitle={stats.activeModule?.title ?? 'Next step'} />

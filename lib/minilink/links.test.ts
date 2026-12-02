@@ -6,9 +6,9 @@ import { LINKS } from './links';
  * Note the asymmetry: a declared role need not be wired (a Tracker with no
  * incoming link is valid), but a wired link must match the roles.
  */
-const TRACKERS = ['tasks', 'expenses', 'notes', 'fitness', 'habits', 'planner', 'shopping-list', 'learn'];
+const TRACKERS = ['tasks', 'expenses', 'notes', 'fitness', 'habits', 'shopping-list', 'learn'];
 const EMITTERS = ['bill-splitter', 'pomodoro', 'bmi', 'marketplace'];
-const UTILITIES = ['calculator', 'converter', 'dice', 'color-tools', 'json-formatter', 'world-clock', 'markdown', 'studio', 'editor'];
+const UTILITIES = ['calculator', 'converter', 'dice', 'color-tools', 'json-formatter', 'world-clock', 'markdown', 'editor'];
 
 describe('minilink link table', () => {
   it('never routes to or from a Utility app', () => {
