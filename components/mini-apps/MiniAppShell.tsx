@@ -55,6 +55,26 @@ export function MiniAppShell({
           header and faded out halfway down (2026-11-27). The icon carries the
           colour; the page is the app's own. */}
 
+      {/* In the floating panel the panel owns the header, and headerRight is drawn inside
+          the header the panel replaces, so it was dropped there: Tasks, Shopping, Habits,
+          World Clock and Notes lost their only "add" button ("Tap + to add your first
+          item" with no +), and Dice, Markdown, Bill Split and others lost clear/share.
+          The actions get a slim row above the content instead. */}
+      {embedded && headerRight ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'flex-end',
+            alignItems: 'center',
+            paddingHorizontal: scrollPadding ?? layout.gutter,
+            paddingTop: 8,
+            paddingBottom: 2,
+          }}
+        >
+          {headerRight}
+        </View>
+      ) : null}
+
       {/* Content */}
       {scrollable ? (
         <ScrollView
