@@ -132,3 +132,29 @@ export function clampCropRect(
 
   return { x, y, width, height };
 }
+
+/** Which edges of the crop box a handle drags. A corner drags two, an edge handle one. */
+export interface CropEdges { left?: boolean; top?: boolean; right?: boolean; bottom?: boolean }
+
+/**
+ * The crop box after dragging some of its edges by (dx, dy) from where the drag began.
+ *
+ * Each edge is clamped on its own, to the preview and to the minimum size against the opposite edge, so a
+ * box shrunk to its minimum stops there instead of sliding along with the finger, and a drag that
+ * overshoots the preview leaves the other edges where they were.
+ */
+export function resizeRect(start: Rect, dx: number, dy: number, edges: CropEdges, bounds: Size, minSize = 56): Rect {
+  'worklet';
+  let left = start.x;
+  let top = start.y;
+  let right = start.x + start.width;
+  let bottom = start.y + start.height;
+  const min = Math.min(minSize, bounds.width, bounds.height);
+
+  if (edges.left) left = Math.min(Math.max(start.x + dx, 0), right - min);
+  if (edges.right) right = Math.max(Math.min(start.x + start.width + dx, bounds.width), left + min);
+  if (edges.top) top = Math.min(Math.max(start.y + dy, 0), bottom - min);
+  if (edges.bottom) bottom = Math.max(Math.min(start.y + start.height + dy, bounds.height), top + min);
+
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}

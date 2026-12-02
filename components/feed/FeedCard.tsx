@@ -327,6 +327,12 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
         });
       },
     }] : []),
+    ...(item.userId === currentUserId && likeCount > 0 ? [{
+      key: 'likes',
+      label: ttx('Who liked this'),
+      icon: <HeartStraight color={colors.textSecondary} size={ICON_SIZE.md} />,
+      onPress: () => router.push(`/likes/${item.id}` as never),
+    }] : []),
     {
       key: 'profile',
       label: t('feed.viewProfile'),
@@ -507,6 +513,8 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
           active={liked}
           color="#EF4444"
           onPress={(e) => { e.stopPropagation?.(); handleLikePress(); }}
+          // On your own post, hold the heart to see who liked it.
+          onLongPress={item.userId === currentUserId ? (e) => { e.stopPropagation?.(); router.push(`/likes/${item.id}` as never); } : undefined}
           accessibilityLabel={liked ? 'Unlike' : 'Like'}
         />
         <ActionButton

@@ -3,9 +3,10 @@ import { openRoute } from '../lib/routing/openRoute';
 import { ICON_SIZE } from '../lib/ui/icons';
 import { useVoiceScreenActions } from '../lib/voice/useVoiceScreenActions';
 import {
-  View, Text, TextInput, ScrollView, KeyboardAvoidingView,
+  View, Text, TextInput, ScrollView,
   Platform, Pressable, Alert, Modal, StyleSheet,
 } from 'react-native';
+import { KeyboardAvoidingView } from '../components/ui/KeyboardAvoidingView';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -755,7 +756,7 @@ export default function CreatePostScreen() {
       />
 
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView style={{ flex: 1, paddingHorizontal: 16 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
 
           {/* Author */}

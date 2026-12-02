@@ -5,7 +5,7 @@ import { View, Text, TextInput, Pressable, Modal, StyleSheet, ScrollView, Switch
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import Svg, { Circle, Polyline } from 'react-native-svg';
+import Svg, { Circle, Polyline, Rect } from 'react-native-svg';
 import { Plus, Barbell, ForkKnife, TrendUp, Trash, X, CaretDown, CaretUp, PencilSimple, MagnifyingGlass, Drop, Minus, Play, Fire, FloppyDisk, GearSix, Star, ClockCounterClockwise, Globe } from 'phosphor-react-native';
 import { GlassPanel } from '../../components/ui/GlassPanel';
 import { MiniAppShell } from '../../components/mini-apps/MiniAppShell';
@@ -24,12 +24,13 @@ import {
   MeasurementEntry, MEASUREMENT_FIELDS, Routine, CustomFood,
   FitnessSettings, FitnessGoals, Sex, ActivityLevel, GoalType, ACTIVITY_LABELS, computeTargets,
   loadFitness, saveFitness, todayMealTotals, todayWaterMl, workoutVolume, isSameDay,
-  liftHistory, est1RM, weeklySummaries, monthlySummaries,
+  liftHistory, est1RM, weeklySummaries, monthlySummaries, exerciseFromSets, describeSets, weeklyVolumeSeries, type LiftPoint,
   thisWeekWorkoutCount, weeklyStreak, detectPRs, DEFAULT_GOALS, DEFAULT_SETTINGS,
 } from '../../lib/mini-apps/fitness';
 import { localDayKey } from '../../lib/core/localDate';
 import { syncFitnessReminders } from '../../lib/mini-apps/fitnessReminders';
 import { WorkoutSession } from '../../components/mini-apps/WorkoutSession';
+import { ACTION_AFTER_CLOSE_MS } from '../../components/common/ActionSheet';
 import { EXERCISES, EXERCISE_CATALOG, MUSCLE_GROUPS, MuscleGroup, searchExercises } from '../../lib/mini-apps/exerciseLibrary';
 import { FoodItem, FOOD_GROUPS, FoodGroupId, foodsForGroup, searchFoods, foodById } from '../../lib/mini-apps/foodDatabase';
 import { searchOnlineFoods } from '../../lib/mini-apps/foodApi';
@@ -257,7 +258,7 @@ function AddMealModal({ customFoods, recentMeals, favoriteIds, onToggleFavorite,
     <Modal animationType="slide" presentationStyle="formSheet" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         <SheetHeader title={ttx("Log Meal")} onClose={onClose} />
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 20 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: 20, gap: 20 }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
           {/* Food database search */}
           <View>
             <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption, fontWeight: '700', letterSpacing: 0.8, marginBottom: 6 }}>{ttx("FOOD DATABASE")}</Text>
@@ -612,7 +613,7 @@ function SettingsModal({ doc, weightKg, onSave, onClose }: {
     <Modal animationType="slide" presentationStyle="formSheet" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         <SheetHeader title={ttx("Fitness Settings")} onClose={onClose} />
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: 60 }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
           <SectionLabel>{ttx("Body")}</SectionLabel>
           <Seg label={ttx("SEX")} value={sex} onChange={setSex} options={[{ v: 'male', label: 'Male' }, { v: 'female', label: 'Female' }]} />
           <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -668,23 +669,30 @@ function SettingsModal({ doc, weightKg, onSave, onClose }: {
 
 // ── Add workout ──────────────────────────────────────────────────────────────
 
-interface DraftExercise { name: string; sets: string; reps: string; weight: string }
-const emptyDraft = (): DraftExercise => ({ name: '', sets: '3', reps: '10', weight: '' });
+interface DraftSet { reps: string; weight: string }
+interface DraftExercise {
+  name: string; sets: string; reps: string; weight: string;
+  /** Logging a session: one row per set, each with its own weight. */
+  setRows: DraftSet[];
+}
+const emptyDraft = (): DraftExercise => ({ name: '', sets: '3', reps: '10', weight: '', setRows: [{ reps: '10', weight: '' }] });
 
 const REST_OPTIONS = [60, 90, 120, 180];
 
-function AddWorkoutModal({ mode = 'log', initial, onAdd, onSaveRoutine, onClose }: {
+function AddWorkoutModal({ mode = 'log', initial, onAdd, onSaveRoutine, onStartLive, onClose }: {
   mode?: 'log' | 'routine';
   initial?: Routine | null;
   onAdd?: (w: Workout) => void;
   onSaveRoutine?: (r: Routine) => void;
+  /** Log mode: run what is typed as a live session, with the clock and the rest timer. */
+  onStartLive?: (r: Routine) => void;
   onClose: () => void;
 }) {
   const { colors, radius, fontSizes } = useTheme();
   const [title, setTitle] = useState(initial?.title ?? '');
   const [rows, setRows] = useState<DraftExercise[]>(() =>
     initial?.exercises.length
-      ? initial.exercises.map(e => ({ name: e.name, sets: String(e.sets), reps: String(e.reps), weight: e.weight > 0 ? String(e.weight) : '' }))
+      ? initial.exercises.map(e => ({ name: e.name, sets: String(e.sets), reps: String(e.reps), weight: e.weight > 0 ? String(e.weight) : '', setRows: [{ reps: String(e.reps), weight: e.weight > 0 ? String(e.weight) : '' }] }))
       : [emptyDraft()],
   );
   const [restSec, setRestSec] = useState(initial?.restSec ?? 90);
@@ -695,10 +703,31 @@ function AddWorkoutModal({ mode = 'log', initial, onAdd, onSaveRoutine, onClose 
 
   const suggestions = suggestFor != null ? searchExercises(rows[suggestFor]?.name ?? '') : [];
 
+  const setSetRow = (i: number, k: number, patch: Partial<DraftSet>) =>
+    setRow(i, { setRows: rows[i].setRows.map((r, j) => (j === k ? { ...r, ...patch } : r)) });
+  // A new set starts as a copy of the last one: most sets repeat or step the weight a little.
+  const addSetRow = (i: number) => {
+    const last = rows[i].setRows[rows[i].setRows.length - 1] ?? { reps: '10', weight: '' };
+    setRow(i, { setRows: [...rows[i].setRows, { ...last }] });
+  };
+
+  const buildExercises = (): WorkoutExercise[] => rows
+    .filter(r => r.name.trim())
+    .map(r => mode === 'routine'
+      ? { name: r.name.trim(), sets: Math.max(1, Math.round(num(r.sets))), reps: Math.max(1, Math.round(num(r.reps))), weight: num(r.weight) }
+      : exerciseFromSets(r.name.trim(), r.setRows.map(set => ({ reps: Math.round(num(set.reps)), weight: num(set.weight) }))))
+    .filter(e => e.sets > 0);
+
+  // The same rows as a routine, to run live. Each set's weight is carried as the planned weight of the first.
+  const startLive = () => {
+    const exercises = buildExercises().map(e => ({ name: e.name, sets: e.sets, reps: e.reps, weight: e.weight }));
+    if (exercises.length === 0) { showToast('Add at least one exercise', 'Required'); return; }
+    onStartLive?.({ id: Date.now().toString(), title: title.trim() || 'Workout', exercises, restSec });
+    onClose();
+  };
+
   const submit = () => {
-    const exercises: WorkoutExercise[] = rows
-      .filter(r => r.name.trim())
-      .map(r => ({ name: r.name.trim(), sets: Math.max(1, Math.round(num(r.sets))), reps: Math.max(1, Math.round(num(r.reps))), weight: num(r.weight) }));
+    const exercises = buildExercises();
     if (exercises.length === 0) { showToast('Add at least one exercise', 'Required'); return; }
     if (mode === 'routine') {
       onSaveRoutine?.({ id: initial?.id ?? Date.now().toString(), title: title.trim() || 'Routine', exercises, restSec });
@@ -712,7 +741,7 @@ function AddWorkoutModal({ mode = 'log', initial, onAdd, onSaveRoutine, onClose 
     <Modal animationType="slide" presentationStyle="formSheet" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         <SheetHeader title={mode === 'routine' ? (initial ? 'Edit Routine' : 'New Routine') : 'Log Workout'} onClose={onClose} />
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
           <Field
             label={mode === 'routine' ? 'ROUTINE NAME' : 'SESSION'}
             value={title} onChange={setTitle}
@@ -750,11 +779,31 @@ function AddWorkoutModal({ mode = 'log', initial, onAdd, onSaveRoutine, onClose 
                   ))}
                 </View>
               )}
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Field label={ttx("SETS")} value={row.sets} onChange={v => setRow(i, { sets: v })} keyboard="decimal-pad" />
-                <Field label={ttx("REPS")} value={row.reps} onChange={v => setRow(i, { reps: v })} keyboard="decimal-pad" />
-                <Field label={ttx("KG")} value={row.weight} onChange={v => setRow(i, { weight: v })} placeholder={ttx("0 = body")} keyboard="decimal-pad" />
-              </View>
+              {mode === 'routine' ? (
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <Field label={ttx("SETS")} value={row.sets} onChange={v => setRow(i, { sets: v })} keyboard="decimal-pad" />
+                  <Field label={ttx("REPS")} value={row.reps} onChange={v => setRow(i, { reps: v })} keyboard="decimal-pad" />
+                  <Field label={ttx("KG")} value={row.weight} onChange={v => setRow(i, { weight: v })} placeholder={ttx("0 = body")} keyboard="decimal-pad" />
+                </View>
+              ) : (
+                <View style={{ gap: 8 }}>
+                  {row.setRows.map((set, k) => (
+                    <View key={k} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+                      <Text style={{ color: colors.textMuted, fontSize: 13, fontWeight: '700', width: 44, paddingBottom: 14 }}>{ttx("Set")} {k + 1}</Text>
+                      <Field label={ttx("KG")} value={set.weight} onChange={v => setSetRow(i, k, { weight: v })} placeholder={ttx("0 = body")} keyboard="decimal-pad" />
+                      <Field label={ttx("REPS")} value={set.reps} onChange={v => setSetRow(i, k, { reps: v })} keyboard="decimal-pad" />
+                      {row.setRows.length > 1 && (
+                        <AnimatedPressable onPress={() => setRow(i, { setRows: row.setRows.filter((_, j) => j !== k) })} scaleValue={0.85} haptic="light" style={{ paddingBottom: 12 }} accessibilityRole="button" accessibilityLabel={`Remove set ${k + 1}`}>
+                          <X color={colors.textMuted} size={ICON_SIZE.sm} />
+                        </AnimatedPressable>
+                      )}
+                    </View>
+                  ))}
+                  <Pressable onPress={() => addSetRow(i)} hitSlop={6} accessibilityRole="button" accessibilityLabel={ttx("Add set")}>
+                    <Text style={{ color: colors.accent, fontSize: 13, fontWeight: '700', paddingVertical: 4 }}>+ {ttx("Add set")}</Text>
+                  </Pressable>
+                </View>
+              )}
             </GlassPanel>
           ))}
           <Pressable onPress={() => setRows([...rows, emptyDraft()])}>
@@ -763,19 +812,25 @@ function AddWorkoutModal({ mode = 'log', initial, onAdd, onSaveRoutine, onClose 
               <Text style={{ color: colors.accent, fontWeight: '700', fontSize: fontSizes.label }}>{ttx("Add exercise")}</Text>
             </View>
           </Pressable>
-          {mode === 'routine' && (
-            <View>
-              <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption, fontWeight: '700', letterSpacing: 0.8, marginBottom: 8 }}>{ttx("REST BETWEEN SETS")}</Text>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                {REST_OPTIONS.map(sec => (
-                  <Pressable key={sec} onPress={() => setRestSec(sec)} style={{ flex: 1 }}>
-                    <View style={{ paddingVertical: 10, borderRadius: radius.md, alignItems: 'center', backgroundColor: restSec === sec ? colors.accent : (colors.surfaceHover), borderWidth: StyleSheet.hairlineWidth, borderColor: restSec === sec ? 'transparent' : colors.glassBorder }}>
-                      <Text style={{ color: restSec === sec ? colors.bgPure : colors.text, fontWeight: '700', fontSize: fontSizes.small }}>{sec}s</Text>
-                    </View>
-                  </Pressable>
-                ))}
-              </View>
+          <View>
+            <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption, fontWeight: '700', letterSpacing: 0.8, marginBottom: 8 }}>{ttx("REST BETWEEN SETS")}</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {REST_OPTIONS.map(sec => (
+                <Pressable key={sec} onPress={() => setRestSec(sec)} style={{ flex: 1 }}>
+                  <View style={{ paddingVertical: 10, borderRadius: radius.md, alignItems: 'center', backgroundColor: restSec === sec ? colors.accent : (colors.surfaceHover), borderWidth: StyleSheet.hairlineWidth, borderColor: restSec === sec ? 'transparent' : colors.glassBorder }}>
+                    <Text style={{ color: restSec === sec ? colors.bgPure : colors.text, fontWeight: '700', fontSize: fontSizes.small }}>{sec}s</Text>
+                  </View>
+                </Pressable>
+              ))}
             </View>
+          </View>
+          {mode === 'log' && onStartLive && (
+            <Pressable onPress={startLive} accessibilityRole="button" accessibilityLabel={ttx("Start live workout")}>
+              <View style={{ paddingVertical: 14, borderRadius: radius.md, alignItems: 'center', borderWidth: 1, borderColor: colors.accent }}>
+                <Text style={{ color: colors.accent, fontWeight: '800', fontSize: fontSizes.label }}>{ttx("Start live workout")}</Text>
+                <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption, marginTop: 2 }}>{ttx("Timer and rest countdown, log each set as you go")}</Text>
+              </View>
+            </Pressable>
           )}
           <SubmitBtn label={mode === 'routine' ? 'Save Routine' : 'Save Workout'} onPress={submit} />
         </ScrollView>
@@ -810,7 +865,7 @@ function MeasurementModal({ latest, onAdd, onClose }: {
     <Modal animationType="slide" presentationStyle="formSheet" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         <SheetHeader title={ttx("Body Measurements")} onClose={onClose} />
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
           <Text style={{ color: colors.textMuted, fontSize: fontSizes.label, lineHeight: 20 }}>
             {ttx("All in centimetres. Fill only what you measured. The rest carries over on the trend.")}
           </Text>
@@ -866,6 +921,82 @@ function WeightChart({ entries, colors }: { entries: WeightEntry[]; colors: any 
   );
 }
 
+
+/** A line through `values` (oldest first), scaled to its own min and max. */
+function chartLine(values: number[], W: number, H: number, padX: number, padY: number) {
+  const min = Math.min(...values); const max = Math.max(...values);
+  const span = Math.max(max - min, 1e-6);
+  const flat = max - min < 1e-6;
+  const x = (i: number) => (values.length === 1 ? W / 2 : padX + (i / (values.length - 1)) * (W - padX * 2));
+  const y = (v: number) => (flat ? H / 2 : padY + (1 - (v - min) / span) * (H - padY * 2));
+  return { min, max, pts: values.map((v, i) => ({ x: x(i), y: y(v) })) };
+}
+
+/** The small trend line beside a lift: estimated one-rep max, oldest to newest. */
+function Sparkline({ values, color, muted }: { values: number[]; color: string; muted: string }) {
+  if (values.length < 2) return null;
+  const W = 64; const H = 26;
+  const { pts } = chartLine(values, W, H, 3, 4);
+  const last = pts[pts.length - 1];
+  return (
+    <Svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Polyline points={pts.map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke={muted} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" />
+      <Circle cx={last.x} cy={last.y} r={3} fill={color} />
+    </Svg>
+  );
+}
+
+/** One lift over time: the estimated one-rep max of its best set each session, with its range and dates. */
+function LiftChart({ points, colors }: { points: LiftPoint[]; colors: any }) {
+  const sessions = [...points].reverse().slice(-20); // points are newest first
+  if (sessions.length < 2) {
+    return <Text style={{ color: colors.textMuted, fontSize: 12.5, paddingBottom: 10 }}>{ttx("Log this lift once more to see a trend.")}</Text>;
+  }
+  const W = 300; const H = 110;
+  const vals = sessions.map(p => est1RM(p.weight, p.reps));
+  const { min, max, pts } = chartLine(vals, W, H, 10, 14);
+  return (
+    <View style={{ paddingBottom: 12 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ color: colors.textMuted, fontSize: 11 }}>{ttx("est 1RM")}</Text>
+        <Text style={{ color: colors.textMuted, fontSize: 11 }}>{Math.round(min)}–{Math.round(max)} {ttx("kg")}</Text>
+      </View>
+      <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`}>
+        <Polyline points={pts.map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke={colors.accent} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+        {pts.map((p, i) => (
+          <Circle key={i} cx={p.x} cy={p.y} r={i === pts.length - 1 ? 4.5 : 2.5} fill={i === pts.length - 1 ? colors.accent : colors.textMuted} />
+        ))}
+      </Svg>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ color: colors.textMuted, fontSize: 11 }}>{chartDate(sessions[0].date)}</Text>
+        <Text style={{ color: colors.textMuted, fontSize: 11 }}>{chartDate(sessions[sessions.length - 1].date)}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** Training volume (kg lifted) for each of the last weeks; the current week is the filled bar. */
+function VolumeBars({ series, colors }: { series: { weekStart: string; workouts: number; volume: number }[]; colors: any }) {
+  const W = 300; const H = 96; const gap = 8;
+  const max = Math.max(...series.map(p => p.volume), 1);
+  const bw = (W - gap * (series.length - 1)) / series.length;
+  return (
+    <View>
+      <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`}>
+        {series.map((p, i) => {
+          const h = p.volume > 0 ? Math.max(4, (p.volume / max) * (H - 6)) : 2;
+          const current = i === series.length - 1;
+          return <Rect key={p.weekStart} x={i * (bw + gap)} y={H - h} width={bw} height={h} rx={3} fill={current ? colors.accent : colors.textMuted} opacity={current ? 1 : p.volume > 0 ? 0.55 : 0.25} />;
+        })}
+      </Svg>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
+        <Text style={{ color: colors.textMuted, fontSize: 11 }}>{chartDate(`${series[0].weekStart}T12:00:00`)}</Text>
+        <Text style={{ color: colors.textMuted, fontSize: 11 }}>{ttx("This week")}</Text>
+      </View>
+    </View>
+  );
+}
+
 // ── Screen ───────────────────────────────────────────────────────────────────
 
 export default function FitnessApp() {
@@ -874,6 +1005,7 @@ export default function FitnessApp() {
   const [tab, setTab] = useState<Tab>('meals');
   const [showAddMeal, setShowAddMeal] = useState(false);
   const [showAddWorkout, setShowAddWorkout] = useState(false);
+  const [openLift, setOpenLift] = useState<string | null>(null);
   const [showGoals, setShowGoals] = useState(false);
   const [weightInput, setWeightInput] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -978,6 +1110,8 @@ export default function FitnessApp() {
   const liftMap = liftHistory(doc.workouts);
   const lifts = [...liftMap.values()].slice(0, 8);
   const weekly = weeklySummaries(doc, 4);
+  const volumeSeries = weeklyVolumeSeries(doc.workouts, 8);
+  const hasVolume = volumeSeries.some(p => p.volume > 0);
   const monthly = monthlySummaries(doc, 2);
   const libraryList = EXERCISE_CATALOG.filter(e =>
     (libGroup === 'All' || e.muscle === libGroup) &&
@@ -1237,7 +1371,7 @@ export default function FitnessApp() {
                   <View key={j} style={{ flexDirection: 'row', paddingVertical: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.glassBorder }}>
                     <Text style={{ color: colors.text, fontSize: 13.5, flex: 1 }}>{e.name}</Text>
                     <Text style={{ color: colors.textMuted, fontSize: fontSizes.small, fontVariant: ['tabular-nums'] }}>
-                      {e.sets} × {e.reps}{e.weight > 0 ? ` @ ${e.weight} kg` : ''}
+                      {describeSets(e)}
                     </Text>
                   </View>
                 ))}
@@ -1349,6 +1483,17 @@ export default function FitnessApp() {
           )}
           </CollapsibleSection>
 
+          {/* Training volume per week */}
+          {hasVolume && (
+            <GlassPanel variant="light" borderRadius={radius.card} contentStyle={{ padding: 16 }} style={{ marginBottom: 14 }}>
+              <Text style={[font.eyebrow, { color: colors.textMuted, marginBottom: 10 }]}>{ttx("Volume per week")}</Text>
+              <VolumeBars series={volumeSeries} colors={colors} />
+              <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 8 }}>
+                {volumeSeries[volumeSeries.length - 1].volume.toLocaleString()} {ttx("kg this week")} · {volumeSeries[volumeSeries.length - 1].workouts} {ttx("workouts")}
+              </Text>
+            </GlassPanel>
+          )}
+
           {/* Lift progress */}
           {lifts.length > 0 && (
             <CollapsibleSection
@@ -1364,17 +1509,23 @@ export default function FitnessApp() {
                   const prev1rm = prev ? est1RM(prev.weight, prev.reps) : null;
                   const up = prev1rm != null && cur1rm > prev1rm + 0.1;
                   const down = prev1rm != null && cur1rm < prev1rm - 0.1;
+                  const isOpen = openLift === name;
+                  const trend = [...points].reverse().slice(-12).map(p => est1RM(p.weight, p.reps));
                   return (
-                    <View key={name} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderBottomWidth: i < lifts.length - 1 ? StyleSheet.hairlineWidth : 0, borderBottomColor: colors.glassBorder }}>
+                    <View key={name} style={{ borderBottomWidth: i < lifts.length - 1 ? StyleSheet.hairlineWidth : 0, borderBottomColor: colors.glassBorder }}>
+                    <Pressable onPress={() => setOpenLift(isOpen ? null : name)} accessibilityRole="button" accessibilityState={{ expanded: isOpen }} accessibilityLabel={`${name} chart`} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, gap: 10 }}>
                       <View style={{ flex: 1 }}>
                         <Text style={{ color: colors.text, fontSize: 14.5, fontWeight: '700' }}>{name}</Text>
                         <Text style={{ color: colors.textMuted, fontSize: fontSizes.meta, marginTop: 1 }}>
                           {latest.sets} × {latest.reps} @ {latest.weight} {ttx("kg · est 1RM")} {Math.round(cur1rm)} {ttx("kg")}
                         </Text>
                       </View>
+                      <Sparkline values={trend} color={up ? colors.success : down ? colors.warning : colors.accent} muted={colors.textMuted} />
                       {up ? <TrendUp color={colors.success} size={18} weight="bold" /> : null}
                       {down ? <TrendUp color={colors.warning} size={18} weight="bold" style={{ transform: [{ scaleY: -1 }] }} /> : null}
                       {!up && !down ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.meta }}>{points.length}×</Text> : null}
+                    </Pressable>
+                    {isOpen ? <LiftChart points={points} colors={colors} /> : null}
                     </View>
                   );
                 })}
@@ -1547,7 +1698,14 @@ export default function FitnessApp() {
           onClose={() => setShowAddMeal(false)}
         />
       )}
-      {showAddWorkout && <AddWorkoutModal onAdd={saveLoggedWorkout} onClose={() => setShowAddWorkout(false)} />}
+      {showAddWorkout && (
+        <AddWorkoutModal
+          onAdd={saveLoggedWorkout}
+          // The live session is its own full-screen modal: iOS drops one opened while this sheet is still closing.
+          onStartLive={r => setTimeout(() => setActiveRoutine(r), ACTION_AFTER_CLOSE_MS)}
+          onClose={() => setShowAddWorkout(false)}
+        />
+      )}
       {routineEditor !== null && (
         <AddWorkoutModal
           mode="routine"

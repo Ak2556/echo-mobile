@@ -1207,6 +1207,10 @@ export async function setRemoteLike(echoId: string, like: boolean): Promise<void
   if (like) {
     const { error } = await supabase.from('echo_likes').insert({ echo_id: echoId, user_id: uid });
     if (error && !error.message.includes('duplicate')) throw error;
+    // Only a card tap recorded a view, but a like also comes from the feed
+    // button, a Reverb double-tap, the thread page and voice. Liking a post is
+    // proof it was seen, so count it: likes must never outrun views.
+    void recordRemoteEchoView(echoId);
   } else {
     const { error } = await supabase
       .from('echo_likes')
@@ -2021,6 +2025,30 @@ export async function fetchRemoteFollowingProfiles(userId: string): Promise<Supa
     .in('id', ids);
   if (e2) throw e2;
   return (profiles || []) as SupabaseProfileRow[];
+}
+
+/** Who liked a post, newest like first. Likes are readable on any post the viewer can see (RLS), so no migration is needed. */
+export async function fetchEchoLikers(echoId: string, limit = 200): Promise<{ profile: SupabaseProfileRow; likedAt: string }[]> {
+  const { data: rows, error } = await supabase
+    .from('echo_likes')
+    .select('user_id, created_at')
+    .eq('echo_id', echoId)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  const likes = (rows || []) as { user_id: string; created_at: string }[];
+  if (!likes.length) return [];
+  const { data: profiles, error: e2 } = await supabase
+    .from('profiles')
+    .select(PROFILE_SELECT)
+    .in('id', likes.map(l => l.user_id));
+  if (e2) throw e2;
+  const byId = new Map(((profiles || []) as SupabaseProfileRow[]).map(p => [p.id, p]));
+  // A like whose profile is gone (deleted account) is dropped rather than shown blank.
+  return likes.flatMap(l => {
+    const profile = byId.get(l.user_id);
+    return profile ? [{ profile, likedAt: l.created_at }] : [];
+  });
 }
 
 // The current viewer's follow relationships, for annotating connection lists:

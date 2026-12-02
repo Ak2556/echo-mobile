@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Text, KeyboardAvoidingView, Platform, View, Pressable } from 'react-native';
+import { Text, View, Pressable } from 'react-native';
+import { KeyboardAvoidingView } from '../../components/ui/KeyboardAvoidingView';
 import { useQuery } from '@tanstack/react-query';
 import { ResponsiveScreen } from '../../components/ui/ResponsiveScreen';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -61,7 +62,7 @@ export default function CommentsScreen() {
       ) : null}
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
       >
         <CommentsPanel echoId={id} onCountChange={setCount} />
       </KeyboardAvoidingView>

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ICON_SIZE } from '../../lib/ui/icons';
-import { View, Text, ScrollView, TextInput, Pressable, KeyboardAvoidingView, Platform, Modal, StyleSheet, Share } from 'react-native';
+import { View, Text, ScrollView, TextInput, Pressable, Modal, StyleSheet, Share } from 'react-native';
+import { KeyboardAvoidingView } from '../../components/ui/KeyboardAvoidingView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useFocusEffect, useRouter, useLocalSearchParams } from 'expo-router';
@@ -253,7 +254,7 @@ function NoteEditor({
   return (
     <Modal animationType="slide" presentationStyle="pageSheet" onRequestClose={() => { save(); onClose(); }}>
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: insets.top + 8, paddingBottom: 10 }}>
             <Pressable onPress={() => { save(); onClose(); }} hitSlop={10} accessibilityRole="button" accessibilityLabel={tt('Done')}>
               <View style={{ paddingVertical: 6, paddingRight: 8 }}>
