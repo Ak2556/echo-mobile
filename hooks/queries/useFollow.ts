@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isSupabaseRemote } from '../../lib/core/remoteConfig';
 import { fetchMyFollowRequestIds, fetchMyFollowSets } from '../../lib/supabaseEchoApi';
@@ -17,6 +17,7 @@ export function useFollow() {
   const storeFollowingIds = useAppStore(s => s.followingIds);
   const storeToggle = useAppStore(s => s.toggleFollow);
   const mut = useToggleRemoteFollow();
+  const mutate = mut.mutate; // stable; `mut` itself is a new object on every render
 
   const { data: remoteList } = useQuery({
     queryKey: ['my-following'],
@@ -32,11 +33,22 @@ export function useFollow() {
     staleTime: 60_000,
     queryFn: fetchMyFollowRequestIds,
   });
-  const requested = new Set<string>(Array.isArray(requestedList) ? requestedList : []);
+  // The sets are built when the lists change, not on every render. This hook runs in every
+  // feed card, and rebuilding two Sets of the whole following list per card per render meant
+  // a feed scroll re-did that work dozens of times, growing with how many people you follow;
+  // a new `following` each render also made `isFollowing` and `toggle` new functions each render.
+  const requested = useMemo(
+    () => new Set<string>(Array.isArray(requestedList) ? requestedList : []),
+    [requestedList],
+  );
 
   // Guard against corrupted MMKV cache (where Set previously stringified to {})
-  const safeRemoteArray = Array.isArray(remoteList) ? remoteList : [];
-  const following = remote ? new Set<string>(safeRemoteArray) : new Set(storeFollowingIds);
+  const following = useMemo(
+    () => (remote
+      ? new Set<string>(Array.isArray(remoteList) ? remoteList : [])
+      : new Set(storeFollowingIds)),
+    [remote, remoteList, storeFollowingIds],
+  );
 
   const isFollowing = useCallback((id: string) => following.has(id), [following]);
   const isRequested = useCallback((id: string) => requested.has(id), [requested]);
@@ -62,8 +74,8 @@ export function useFollow() {
       if (asRequest) nextSet.add(id); else nextSet.delete(id);
       return Array.from(nextSet);
     });
-    mut.mutate({ userId: id, follow: willFollow, mode: asRequest ? 'request' : wasRequested ? 'cancel-request' : undefined });
-  }, [remote, following, requested, qc, storeToggle, mut]);
+    mutate({ userId: id, follow: willFollow, mode: asRequest ? 'request' : wasRequested ? 'cancel-request' : undefined });
+  }, [remote, following, requested, qc, storeToggle, mutate]);
 
   return {
     isFollowing,

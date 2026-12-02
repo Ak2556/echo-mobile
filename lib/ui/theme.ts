@@ -1,4 +1,6 @@
-import { useColorScheme } from 'react-native';
+import { useMemo } from 'react';
+import { useColorScheme, type ColorSchemeName } from 'react-native';
+import { useShallow } from 'zustand/react/shallow';
 import { resolveIsDark } from './appearance';
 import { useAppStore } from '../../store/useAppStore';
 import { usePresenceStore } from '../social/presenceCore';
@@ -401,21 +403,47 @@ export function readableOn(hex: string): string {
   return luminance > 0.1925 ? '#09090B' : '#FFFFFF';
 }
 
-export function useTheme() {
-  const themeName = useAppStore(s => s.theme);
-  const appearance = useAppStore(s => s.appearance);
-  const systemScheme = useColorScheme();
+/** Everything the theme is computed from. Read in one shallow-compared subscription. */
+const selectThemeInputs = (s: ReturnType<typeof useAppStore.getState>) => ({
+  themeName: s.theme,
+  appearance: s.appearance,
+  accentColor: s.accentColor,
+  pureBlackBg: s.pureBlackBackground,
+  fontSize: s.fontSize,
+  fontStyle: s.fontStyle,
+  fontScale: s.fontScale,
+  reduceAnimations: s.reduceAnimations,
+  showAvatars: s.showAvatars,
+  roundedCorners: s.roundedCorners,
+  onlineStatus: s.onlineStatus,
+});
+type ThemeInputs = ReturnType<typeof selectThemeInputs>;
+
+/**
+ * Subscribe a component to who is online. `isUserOnline` from `useTheme` reads the
+ * presence store when it is called and does not subscribe, so a component that shows
+ * an online dot calls this once to re-render when presence changes.
+ *
+ * `useTheme` used to subscribe every caller to presence. It is called from 190 files,
+ * so each presence change re-rendered most of the app to serve five screens.
+ */
+export function usePresenceUpdates() {
+  return usePresenceStore(s => s.byUser);
+}
+
+/**
+ * The theme, built once per distinct set of inputs.
+ *
+ * `useTheme` runs in every themed component on every render, 350 call sites. It used
+ * to subscribe to thirteen store slices and rebuild the whole theme (a copy of the
+ * palette, two font-size tables, the font preset) as a new object each call. That was
+ * the biggest single block of JavaScript in a feed scroll, and the new identity every
+ * time defeated `memo` and `useMemo` in everything that received `colors`, and made
+ * Reanimated re-serialise any worklet that captured it.
+ */
+function buildTheme(inputs: ThemeInputs, systemScheme: ColorSchemeName) {
+  const { themeName, appearance, accentColor, pureBlackBg, fontSize, fontStyle, fontScale, reduceAnimations, showAvatars, roundedCorners, onlineStatus } = inputs;
   const darkMode = resolveIsDark(appearance, systemScheme);
-  const accentColor = useAppStore(s => s.accentColor);
-  const pureBlackBg = useAppStore(s => s.pureBlackBackground);
-  const fontSize = useAppStore(s => s.fontSize);
-  const fontStyle = useAppStore(s => s.fontStyle);
-  const fontScale = useAppStore(s => s.fontScale);
-  const reduceAnimations = useAppStore(s => s.reduceAnimations);
-  const showAvatars = useAppStore(s => s.showAvatars);
-  const roundedCorners = useAppStore(s => s.roundedCorners);
-  const onlineStatus = useAppStore(s => s.onlineStatus);
-  const presenceByUser = usePresenceStore(s => s.byUser);
 
   const base = getPairedTheme(themeName, darkMode);
 
@@ -457,8 +485,9 @@ export function useTheme() {
 
   const switchTrack = { false: colors.surfaceHover, true: colors.accent };
 
+  // Read when called, not subscribed to: see usePresenceUpdates.
   const isUserOnline = (userId: string): boolean => {
-    return onlineStatus && presenceByUser[userId]?.online === true;
+    return onlineStatus && usePresenceStore.getState().byUser[userId]?.online === true;
   };
 
   const font = buildFontPreset(fontStyle);
@@ -477,6 +506,12 @@ export function useTheme() {
     isUserOnline,
     font,
   };
+}
+
+export function useTheme() {
+  const inputs = useAppStore(useShallow(selectThemeInputs));
+  const systemScheme = useColorScheme();
+  return useMemo(() => buildTheme(inputs, systemScheme), [inputs, systemScheme]);
 }
 
 export { THEMES };

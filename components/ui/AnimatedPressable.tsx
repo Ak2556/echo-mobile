@@ -100,8 +100,31 @@ interface AnimatedPressableProps extends PressableProps {
  * the previous always-on heavy path.
  */
 export function AnimatedPressable(props: AnimatedPressableProps) {
-  const isHeavy = props.scaleValue !== undefined || props.depth !== undefined || props.tilt3D === true;
-  return isHeavy ? <HeavyPressable {...props} /> : <LitePressable {...props} />;
+  const wantsHeavy = props.scaleValue !== undefined || props.depth !== undefined || props.tilt3D === true;
+  return wantsHeavy ? <HeavyOrLite {...props} /> : <LitePressable {...props} />;
+}
+
+/**
+ * A caller that asked for the spring feedback gets it only where it will run.
+ *
+ * The heavy path creates five shared values, an animated style and a worklet per button,
+ * and the worklet is serialised to the UI thread when the button mounts. A feed card has
+ * seven of them, so scrolling a new card in meant dozens of those at once, which on a
+ * slow device was the largest block of JavaScript in a scroll (profiled on a 2-core
+ * emulator, about 200 ms of worklet cloning per few cards). When animations are off
+ * (reduced motion, Data Saver, glass off) or the device is low-end, the heavy path only
+ * ever set an opacity, so it was paying that set-up for nothing: those cases take the
+ * plain path, which uses no Reanimated at all.
+ */
+function HeavyOrLite(props: AnimatedPressableProps) {
+  const reduceAnimations = useAppStore(s => s.reduceAnimations);
+  const performance = usePerformanceProfile(props.performanceMode);
+  if (!reduceAnimations && performance.pressAnimations) return <HeavyPressable {...props} />;
+  const { scaleValue, depth, tilt3D, sinkOnPress, performanceMode, ...plain } = props;
+  // Anything that asked for less movement (reduced motion, Data Saver, glass off, the OS
+  // setting) keeps the opacity change and loses the shrink, as the heavy path did there.
+  // A low-end device with none of those on gets the standard plain-path shrink.
+  return <LitePressable {...plain} pressScale={performance.reduceMotion || reduceAnimations ? 1 : undefined} />;
 }
 
 // Lite path
@@ -115,8 +138,9 @@ function LitePressable({
   disabled,
   accessibilityRole,
   accessibilityLabel,
+  pressScale = 0.97,
   ...rest
-}: AnimatedPressableProps) {
+}: AnimatedPressableProps & { pressScale?: number }) {
   const hapticEnabled = useAppStore(s => s.hapticEnabled);
 
   // Infer an accessibility label from a string child when the caller didn't
@@ -155,7 +179,7 @@ function LitePressable({
         accessibilityState={disabled ? { disabled: true } : undefined}
         hitSlop={DEFAULT_HIT_SLOP}
         style={({ pressed }) => {
-          const t = outer.transform ? [...outer.transform, { scale: pressed ? 0.97 : 1 }] : [{ scale: pressed ? 0.97 : 1 }];
+          const t = outer.transform ? [...outer.transform, { scale: pressed ? pressScale : 1 }] : [{ scale: pressed ? pressScale : 1 }];
           return { ...outer, opacity: pressOpacity(pressed), transform: t };
         }}
         {...rest}
@@ -178,7 +202,7 @@ function LitePressable({
       // see the ActionSheet regression note. A flat merged object survives.
       style={({ pressed }) => {
         const flat = StyleSheet.flatten(resolved) || {};
-        const t = (flat as any).transform ? [...(flat as any).transform, { scale: pressed ? 0.97 : 1 }] : [{ scale: pressed ? 0.97 : 1 }];
+        const t = (flat as any).transform ? [...(flat as any).transform, { scale: pressed ? pressScale : 1 }] : [{ scale: pressed ? pressScale : 1 }];
         return { ...flat, opacity: pressOpacity(pressed), transform: t };
       }}
       {...rest}

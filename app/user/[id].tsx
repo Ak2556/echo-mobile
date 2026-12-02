@@ -25,7 +25,7 @@ import { ProfileAvatar } from '../../components/ui/ProfileAvatar';
 import { ProfilePhotoPreview } from '../../components/ui/ProfilePhotoPreview';
 import { showToast } from '../../components/ui/Toast';
 import { useAppStore } from '../../store/useAppStore';
-import { useTheme } from '../../lib/ui/theme';
+import { useTheme, usePresenceUpdates } from '../../lib/ui/theme';
 import { usePresence } from '../../lib/social/presence';
 import { presencePhrase, usePresenceStore } from '../../lib/social/presenceCore';
 import { useResponsiveLayout } from '../../lib/ui/responsive';
@@ -126,6 +126,7 @@ function ProfileSections({ section, onChange, counts, colors }: any) {
 
 function ProfileHeader({ user, echoeCount, following, requested, blocked, muted, onFollow, onMessage, messageLoading, onReport, onBlock, onMute, onShare, showMenu, setShowMenu, isSelf, router, creatorProfile, fingerprintUserId, section, onSectionChange, sectionCounts }: any) {
   const { colors, radius, animation, isUserOnline, fontSizes, font } = useTheme();
+  usePresenceUpdates(); // re-render when this person comes or goes online
   const online = isUserOnline(user.id);
   usePresence(isSelf ? [] : [user.id]);
   const presenceText = presencePhrase(usePresenceStore(s => s.byUser[user.id]));
