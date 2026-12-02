@@ -10,8 +10,8 @@ import { AnimatedPressable } from '../ui/AnimatedPressable';
 import { ExerciseDemo } from './ExerciseDemo';
 import { EXERCISES, EXERCISE_CATALOG } from '../../lib/mini-apps/exerciseLibrary';
 import {
-  Routine, Workout, WorkoutExercise,
-  bestLiftFor, detectPRs, lastLiftFor, workoutVolume,
+  Routine, SetEntry, Workout, WorkoutExercise,
+  bestLiftFor, detectPRs, exerciseFromSets, lastLiftFor, workoutVolume,
 } from '../../lib/mini-apps/fitness';
 import { ttx } from '../../lib/i18n/i18n';
 import { confirmAction } from '../../lib/ui/confirm';
@@ -21,7 +21,10 @@ import { parseAmount } from '../../lib/mini-apps/amount';
 interface ExerciseState {
   weight: string;
   reps: string;
-  setsDone: number;
+  /** Sets finished so far, each with the weight and reps it was done at. */
+  log: SetEntry[];
+  /** Planned sets; "Add set" raises it so a workout is not capped at what was planned. */
+  planned: number;
 }
 
 function fmtClock(totalSec: number): string {
@@ -53,7 +56,8 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
       return {
         weight: String(last?.weight ?? e.weight ?? 0),
         reps: String(last?.reps ?? e.reps ?? 10),
-        setsDone: 0,
+        log: [],
+        planned: Math.max(1, e.sets),
       };
     }),
   );
@@ -85,7 +89,8 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
   const best = useMemo(() => bestLiftFor(history, exercise.name), [history, exercise.name]);
 
   const isLastExercise = exIndex === routine.exercises.length - 1;
-  const allSetsDone = state.setsDone >= exercise.sets;
+  const setsDone = state.log.length;
+  const allSetsDone = setsDone >= state.planned;
 
   const stopRest = () => {
     if (restTimerRef.current) { clearInterval(restTimerRef.current); restTimerRef.current = null; }
@@ -93,10 +98,10 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
     setRestLeft(null);
   };
 
-  const startRest = () => {
+  const startRest = (seconds = routine.restSec) => {
     stopRest();
-    if (routine.restSec <= 0) return;
-    setRestLeft(routine.restSec);
+    if (seconds <= 0) return;
+    setRestLeft(seconds);
     restTimerRef.current = setInterval(() => {
       setRestLeft(prev => {
         if (prev === null || prev <= 1) {
@@ -110,17 +115,37 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
     // Backgrounded rest still ends loudly.
     void Notifications.scheduleNotificationAsync({
       content: { title: 'Rest over', body: `Back to ${exercise.name}.`, sound: true, data: { kind: 'workout_rest' } },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: routine.restSec },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds },
     }).then(id => { restNotifRef.current = id; }).catch(() => {});
   };
 
   const completeSet = () => {
     if (allSetsDone) return;
     tap('medium');
-    const nextDone = state.setsDone + 1;
-    setStates(prev => prev.map((s, i) => (i === exIndex ? { ...s, setsDone: nextDone } : s)));
-    const lastSetOfLastExercise = isLastExercise && nextDone >= exercise.sets;
+    // The weight and reps in the fields are this set's: change them between sets and each is kept as done.
+    const entry: SetEntry = {
+      reps: Math.max(1, Math.round(parseAmount(state.reps) || exercise.reps)),
+      weight: Math.max(0, parseAmount(state.weight)),
+    };
+    const nextDone = setsDone + 1;
+    setStates(prev => prev.map((s, i) => (i === exIndex ? { ...s, log: [...s.log, entry] } : s)));
+    const lastSetOfLastExercise = isLastExercise && nextDone >= state.planned;
     if (!lastSetOfLastExercise) startRest();
+  };
+
+  const undoSet = () => {
+    if (setsDone === 0) return;
+    stopRest();
+    const gone = state.log[setsDone - 1];
+    setState({ log: state.log.slice(0, -1), weight: String(gone.weight), reps: String(gone.reps) });
+  };
+
+  const addSet = () => setState({ planned: state.planned + 1 });
+
+  /** Rest shorter or longer than planned: the countdown and the "rest over" alert both move. */
+  const adjustRest = (delta: number) => {
+    if (restLeft === null) return;
+    startRest(Math.max(5, restLeft + delta));
   };
 
   const setState = (patch: Partial<ExerciseState>) =>
@@ -134,12 +159,7 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
   const finish = () => {
     stopRest();
     const exercises: WorkoutExercise[] = routine.exercises
-      .map((e, i) => ({
-        name: e.name,
-        sets: states[i].setsDone,
-        reps: Math.max(1, Math.round(parseAmount(states[i].reps) || e.reps)),
-        weight: Math.max(0, parseAmount(states[i].weight)),
-      }))
+      .map((e, i) => exerciseFromSets(e.name, states[i].log))
       .filter(e => e.sets > 0);
     if (exercises.length === 0) {
       Alert.alert('Nothing logged', 'Complete at least one set, or close without saving.');
@@ -157,7 +177,7 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
   };
 
   const confirmClose = () => {
-    const anyDone = states.some(s => s.setsDone > 0);
+    const anyDone = states.some(s => s.log.length > 0);
     if (!anyDone) { onClose(); return; }
     void confirmAction({
       title: 'Leave workout?',
@@ -234,15 +254,19 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
           <View style={{ flex: 1 }}>
             <Text style={{ color: colors.text, fontSize: 19, ...font.displayBlack }}>{routine.title}</Text>
             <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 1 }}>
-              {ttx("Exercise")} {exIndex + 1} {ttx("of")} {routine.exercises.length} · {fmtClock(elapsed)}
+              {ttx("Exercise")} {exIndex + 1} {ttx("of")} {routine.exercises.length}
             </Text>
+          </View>
+          {/* The running session clock, big enough to read mid-set. */}
+          <View accessibilityRole="timer" accessibilityLabel={`Workout time ${fmtClock(elapsed)}`} style={{ backgroundColor: TEAL + '1A', borderRadius: radius.full, paddingHorizontal: 12, paddingVertical: 6, marginRight: 4 }}>
+            <Text style={{ color: TEAL, fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{fmtClock(elapsed)}</Text>
           </View>
           <AnimatedPressable onPress={confirmClose} scaleValue={0.9} haptic="light" style={{ padding: 8 }}>
             <X color={colors.textMuted} size={22} />
           </AnimatedPressable>
         </View>
 
-        <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 28, gap: 16 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 28, gap: 16 }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
           {/* Current exercise */}
           <View style={{ borderRadius: radius.card, backgroundColor: colors.surface, padding: 18, borderWidth: StyleSheet.hairlineWidth, borderColor: TEAL + '44' }}>
             <Text style={{ color: colors.text, fontSize: 24, ...font.displayBlack, letterSpacing: -0.5 }}>
@@ -288,23 +312,43 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
               ))}
             </View>
 
-            {/* Set dots */}
-            <View style={{ flexDirection: 'row', gap: 10, marginTop: 16, justifyContent: 'center' }}>
-              {Array.from({ length: exercise.sets }).map((_, i) => {
-                const done = i < state.setsDone;
+            {/* Sets: each finished one with the weight and reps it was done at */}
+            {state.log.length > 0 && (
+              <View style={{ marginTop: 16 }}>
+                {state.log.map((entry, i) => (
+                  <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, borderTopWidth: i === 0 ? 0 : StyleSheet.hairlineWidth, borderTopColor: colors.glassBorder }}>
+                    <View style={{ width: 26, height: 26, borderRadius: radius.full, backgroundColor: TEAL, alignItems: 'center', justifyContent: 'center' }}>
+                      <Check color={colors.bgPure} size={ICON_SIZE.xs} weight="bold" />
+                    </View>
+                    <Text style={{ color: colors.textMuted, fontSize: 13, fontWeight: '700', width: 46 }}>{ttx("Set")} {i + 1}</Text>
+                    <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700', flex: 1, fontVariant: ['tabular-nums'] }}>
+                      {entry.weight > 0 ? `${entry.weight} kg × ${entry.reps}` : `${entry.reps} ${ttx("reps")}`}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 14, justifyContent: 'center', alignItems: 'center' }}>
+              {Array.from({ length: state.planned }).map((_, i) => {
+                const done = i < setsDone;
                 return (
                   <View key={i} style={{
-                    width: 40, height: 40, borderRadius: radius.full,
-                    alignItems: 'center', justifyContent: 'center',
+                    width: 12, height: 12, borderRadius: radius.full,
                     backgroundColor: done ? TEAL : 'transparent',
-                    borderWidth: 2, borderColor: done ? TEAL : colors.glassBorder,
-                  }}>
-                    {done
-                      ? <Check color={colors.bgPure} size={ICON_SIZE.sm} weight="bold" />
-                      : <Text style={{ color: colors.textMuted, fontSize: 14, fontWeight: '700' }}>{i + 1}</Text>}
-                  </View>
+                    borderWidth: 2, borderColor: done || i === setsDone ? TEAL : colors.glassBorder,
+                  }} />
                 );
               })}
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 22, marginTop: 10 }}>
+              <Pressable onPress={addSet} hitSlop={8} accessibilityRole="button" accessibilityLabel={ttx("Add set")}>
+                <Text style={{ color: TEAL, fontSize: 13, fontWeight: '700' }}>+ {ttx("Add set")}</Text>
+              </Pressable>
+              {setsDone > 0 && (
+                <Pressable onPress={undoSet} hitSlop={8} accessibilityRole="button" accessibilityLabel={ttx("Undo last set")}>
+                  <Text style={{ color: colors.textMuted, fontSize: 13, fontWeight: '700' }}>{ttx("Undo last set")}</Text>
+                </Pressable>
+              )}
             </View>
           </View>
 
@@ -315,10 +359,18 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
               <Text style={{ color: colors.text, fontSize: 44, ...font.displayBlack, fontVariant: ['tabular-nums'] }}>
                 {fmtClock(restLeft)}
               </Text>
-              <Pressable onPress={stopRest} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4 }}>
-                <SkipForward color={colors.textMuted} size={ICON_SIZE.xs} weight="fill" />
-                <Text style={{ color: colors.textMuted, fontSize: 13, fontWeight: '700' }}>{ttx("Skip rest")}</Text>
-              </Pressable>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 22 }}>
+                <Pressable onPress={() => adjustRest(-15)} hitSlop={8} accessibilityRole="button" accessibilityLabel={ttx("15 seconds shorter")}>
+                  <Text style={{ color: colors.textSecondary, fontSize: 15, fontWeight: '800' }}>−15s</Text>
+                </Pressable>
+                <Pressable onPress={stopRest} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4 }}>
+                  <SkipForward color={colors.textMuted} size={ICON_SIZE.xs} weight="fill" />
+                  <Text style={{ color: colors.textMuted, fontSize: 13, fontWeight: '700' }}>{ttx("Skip rest")}</Text>
+                </Pressable>
+                <Pressable onPress={() => adjustRest(15)} hitSlop={8} accessibilityRole="button" accessibilityLabel={ttx("15 seconds longer")}>
+                  <Text style={{ color: colors.textSecondary, fontSize: 15, fontWeight: '800' }}>+15s</Text>
+                </Pressable>
+              </View>
             </View>
           ) : (
             <AnimatedPressable
@@ -329,7 +381,7 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
               <Text style={{ color: colors.bgPure, fontWeight: '800', fontSize: 17 }}>
                 {allSetsDone
                   ? (isLastExercise ? 'Finish workout' : 'Next exercise')
-                  : `Complete set ${state.setsDone + 1}`}
+                  : `Complete set ${setsDone + 1}`}
               </Text>
             </AnimatedPressable>
           )}
