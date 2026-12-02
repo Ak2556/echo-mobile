@@ -122,9 +122,9 @@ function matchMiniApp(spoken: string): string | null {
     timer: 'pomodoro', focus: 'pomodoro', money: 'expenses', expense: 'expenses', budget: 'expenses',
     workout: 'fitness', gym: 'fitness', exercise: 'fitness', task: 'tasks', todo: 'tasks', note: 'notes',
     habit: 'habits', shopping: 'shopping-list', grocery: 'shopping-list', calculator: 'calculator', calc: 'calculator',
-    study: 'learn', course: 'learn', planner: 'planner', schedule: 'planner',
+    study: 'learn', course: 'learn',
     memo: 'voice-memo', 'voice memo': 'voice-memo', recording: 'voice-memo',
-    photo: 'studio', camera: 'studio', 'image editor': 'editor', 'photo editor': 'editor',
+    photo: 'editor', 'image editor': 'editor', 'photo editor': 'editor',
     clock: 'world-clock', 'world clock': 'world-clock', timezone: 'world-clock',
     write: 'markdown', writing: 'markdown',
     // Utilities added to the catalog on 2026-09-03. Exact names already match
@@ -146,21 +146,20 @@ function matchMiniApp(spoken: string): string | null {
     'शॉपिंग': 'shopping-list', 'खरीदारी': 'shopping-list', 'सामान': 'shopping-list',
     'कैलकुलेटर': 'calculator', 'हिसाब': 'calculator', 'गणना': 'calculator',
     'सीखो': 'learn', 'सीखें': 'learn', 'पढ़ाई': 'learn', 'लर्न': 'learn', 'कोर्स': 'learn',
-    'प्लानर': 'planner', 'योजना': 'planner',
     'वॉइस मेमो': 'voice-memo', 'आवाज़ नोट': 'voice-memo', 'रिकॉर्ड': 'voice-memo', 'रिकॉर्डिंग': 'voice-memo',
-    'कैमरा': 'studio', 'फोटो': 'studio', 'तस्वीर': 'studio',
+    'फोटो': 'editor', 'तस्वीर': 'editor',
     'फोटो एडिटर': 'editor', 'इमेज एडिटर': 'editor',
     'घड़ी': 'world-clock', 'वर्ल्ड क्लॉक': 'world-clock', 'समय क्षेत्र': 'world-clock',
     'लिखो': 'markdown', 'लेखन': 'markdown',
     // Romanized Hindi
     samay: 'pomodoro', kaam: 'tasks', aadat: 'habits', paisa: 'expenses', kharch: 'expenses',
     kasrat: 'fitness', vyayam: 'fitness', hisab: 'calculator', ganna: 'calculator',
-    padhai: 'learn', seekho: 'learn', yojana: 'planner', ghadi: 'world-clock',
+    padhai: 'learn', seekho: 'learn', ghadi: 'world-clock',
     likho: 'markdown', kharidari: 'shopping-list', saman: 'shopping-list',
     // Punjabi
     'ਟਾਈਮਰ': 'pomodoro', 'ਕੰਮ': 'tasks', 'ਨੋਟਸ': 'notes', 'ਆਦਤ': 'habits',
     'ਪੈਸਾ': 'expenses', 'ਖਰਚਾ': 'expenses', 'ਕਸਰਤ': 'fitness', 'ਹਿਸਾਬ': 'calculator',
-    'ਖਰੀਦਦਾਰੀ': 'shopping-list', 'ਪੜ੍ਹਾਈ': 'learn', 'ਯੋਜਨਾ': 'planner',
+    'ਖਰੀਦਦਾਰੀ': 'shopping-list', 'ਪੜ੍ਹਾਈ': 'learn',
   };
   for (const [k, id] of Object.entries(SYN)) {
     if (q.includes(k)) { const a = MINI_APP_CATALOG.find((x) => x.id === id); if (a) return a.route as string; }

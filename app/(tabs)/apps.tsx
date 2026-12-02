@@ -28,7 +28,7 @@ const AnimatedBlurView = Animated.createAnimatedComponent(BlurView);
 
 type MiniApp = MiniAppCatalogItem;
 const APPS: MiniApp[] = MINI_APP_CATALOG.filter(a => 
-  ['tasks', 'habits', 'notes', 'expenses', 'planner', 'shopping-list', 'pomodoro', 'learn', 'fitness', 'studio', 'editor', 'marketplace'].includes(a.id)
+  ['tasks', 'habits', 'notes', 'expenses', 'shopping-list', 'pomodoro', 'learn', 'fitness', 'editor', 'marketplace'].includes(a.id)
 );
 
 /** Eyebrow section label — quiet, letterspaced, the app's editorial voice. */
@@ -227,7 +227,7 @@ export default function AppsScreen() {
   );
   // The Today cards only when one of them has something in it: four zeros say nothing.
   const hasToday = !!dashboard && (
-    dashboard.tasks.open > 0 || dashboard.planner.total > 0 || dashboard.shopping.remaining > 0
+    dashboard.tasks.open > 0 || dashboard.shopping.remaining > 0
     || dashboard.expenses.expense > 0 || dashboard.expenses.balance !== 0
   );
 
@@ -307,7 +307,6 @@ export default function AppsScreen() {
                 <Eyebrow>{ttx("Today")}</Eyebrow>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: GAP }} style={{ marginHorizontal: -PAD, paddingHorizontal: PAD }}>
                   <StatChip value={`${dashboard.tasks.open}`} label={ttx("Open tasks")} sub={`${dashboard.tasks.dueToday} due today`} onPress={() => router.push('/mini-apps/tasks' as Href)} />
-                  <StatChip value={`${dashboard.planner.open}`} label={ttx("Plan open")} sub={`${dashboard.planner.done}/${dashboard.planner.total} done`} onPress={() => router.push('/mini-apps/planner' as Href)} />
                   <StatChip value={`${dashboard.shopping.remaining}`} label={ttx("Shopping")} sub={`${dashboard.shopping.checked} checked`} onPress={() => router.push('/mini-apps/shopping-list' as Href)} />
                   <StatChip value={`${getCurrencySymbol(dashboard.expenses.currency)}${formatMoney(Math.abs(dashboard.expenses.balance))}`} label={ttx("Weekly balance")} sub={`${getCurrencySymbol(dashboard.expenses.currency)}${formatMoney(dashboard.expenses.expense)} spent`} onPress={() => router.push('/mini-apps/expenses' as Href)} />
                 </ScrollView>

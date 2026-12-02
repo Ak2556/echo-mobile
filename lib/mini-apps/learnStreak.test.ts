@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: {} }));
 vi.mock('./miniAppSync', () => ({ pullMiniAppIfNewer: vi.fn(), pushMiniApp: vi.fn() }));
 vi.mock('./notes', () => ({ createNote: vi.fn() }));
-vi.mock('./planner', () => ({ loadPlanner: vi.fn(), plannerToday: vi.fn(), savePlanner: vi.fn() }));
 
 import { addLearningSession, createLearningGoal, toggleLearningTask, type LearningGoal } from './learn';
 

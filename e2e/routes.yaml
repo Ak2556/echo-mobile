@@ -203,12 +203,6 @@ appId: com.downloadecho.echo
     timeout: 15000
 - back
 
-- openLink: echo://mini-apps/planner
-- extendedWaitUntil:
-    visible: "Planner"
-    timeout: 15000
-- back
-
 - openLink: echo://mini-apps/pomodoro
 - extendedWaitUntil:
     visible: "Pomodoro"
@@ -218,12 +212,6 @@ appId: com.downloadecho.echo
 - openLink: echo://mini-apps/shopping-list
 - extendedWaitUntil:
     visible: "AnyList Pro|Shopping List"
-    timeout: 15000
-- back
-
-- openLink: echo://mini-apps/studio
-- extendedWaitUntil:
-    visible: "Studio"
     timeout: 15000
 - back
 

@@ -148,12 +148,6 @@ const MINI_APP_NUDGE_POOL: Record<string, Line[]> = {
     { title: 'Money', body: 'Your wallet kept receipts — emotionally and literally. Log them.' },
     { title: 'Money', body: 'Money doesn’t vanish, it just goes unlogged. Solve the mystery.' },
   ],
-  planner: [
-    { title: 'Planner', body: 'A day without a plan is just vibes. Give it a shape.' },
-    { title: 'Planner', body: 'Block out today before today blocks out you.' },
-    { title: 'Planner', body: 'Five minutes of planning saves an hour of “wait, what was I doing?”' },
-    { title: 'Planner', body: 'Give your day a spine. It’s flopping around out there.' },
-  ],
   'shopping-list': [
     { title: 'Shopping', body: 'Add it now, or “remember” it dramatically in the store aisle later.' },
     { title: 'Shopping', body: 'The list is one item short and you know exactly which. Add it.' },
