@@ -38,7 +38,7 @@ interface CommentCardProps {
 const ACTION_HIT_SLOP = { top: 15, bottom: 15, left: 10, right: 10 };
 
 export function CommentCard({ comment, echoId, indented, onReply }: CommentCardProps) {
-  const { likeComment } = useAppStore();
+  const likeComment = useAppStore(s => s.likeComment); // not the whole store: one comment re-rendered per write anywhere
   const hapticEnabled = useAppStore(s => s.hapticEnabled);
   const { colors, fontSizes, showAvatars } = useTheme();
   const heartScale = useSharedValue(1);

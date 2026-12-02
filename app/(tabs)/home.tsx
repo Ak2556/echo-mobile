@@ -444,7 +444,14 @@ export default function DiscoverScreen() {
 
   const { t } = useI18n();
   const performance = usePerformanceProfile('hot');
-  const { username, displayName, avatarColor, avatarUrl, interests, followingIds } = useAppStore();
+  // One selector per value: this was `useAppStore()` with no selector, which re-rendered the
+  // whole Home screen, and so rebuilt the feed list's props, on any write anywhere in the store.
+  const username = useAppStore(s => s.username);
+  const displayName = useAppStore(s => s.displayName);
+  const avatarColor = useAppStore(s => s.avatarColor);
+  const avatarUrl = useAppStore(s => s.avatarUrl);
+  const interests = useAppStore(s => s.interests);
+  const followingIds = useAppStore(s => s.followingIds);
   const publishedCount = useAppStore(s => s.publishedEchoes.length);
   const hasCompletedFirstRun = useAppStore(s => s.hasCompletedFirstRun);
   const messagesBySession = useAppStore(s => s.messagesBySession);
