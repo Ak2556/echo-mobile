@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  clampCropRect, containFit, resizeRect, screenRectToImageCrop, NO_TRANSFORM,
-  CROP_INSET, insetArea, moveRectInside, resizeRectInside,
+  boxOverlapsImage, clampCropRect, containFit, resizeRect, screenRectToImageCrop, NO_TRANSFORM,
+  CROP_INSET, coversWholeImage, insetArea, moveRectInside, resizeRectInside,
 } from './cropGeometry';
 
 // A 4000×3000 photo shown in a 300×400 preview: it fits by width, so there are
@@ -223,5 +223,68 @@ describe('the crop inset', () => {
       inner, image,
     );
     expect(crop).toEqual({ x: 0, y: 0, width: 3000, height: 4000 });
+  });
+});
+
+// With the crop open whenever the Crop tab is, most Done presses arrive with the box untouched. Applying
+// that re-encodes the photo for nothing, and each re-encode costs a little quality.
+describe('coversWholeImage', () => {
+  const image = { width: 3000, height: 4000 };
+
+  it('is true for a crop of the whole image', () => {
+    expect(coversWholeImage({ x: 0, y: 0, width: 3000, height: 4000 }, image)).toBe(true);
+  });
+
+  it('forgives the rounding of the box edges, a pixel or two', () => {
+    expect(coversWholeImage({ x: 1, y: 2, width: 2998, height: 3997 }, image)).toBe(true);
+  });
+
+  it('is false once any edge has moved in by more than that', () => {
+    expect(coversWholeImage({ x: 5, y: 0, width: 2995, height: 4000 }, image)).toBe(false);
+    expect(coversWholeImage({ x: 0, y: 5, width: 3000, height: 3995 }, image)).toBe(false);
+    expect(coversWholeImage({ x: 0, y: 0, width: 2990, height: 4000 }, image)).toBe(false);
+    expect(coversWholeImage({ x: 0, y: 0, width: 3000, height: 3990 }, image)).toBe(false);
+  });
+
+  it('is false for a real crop, such as a centre square', () => {
+    expect(coversWholeImage({ x: 0, y: 500, width: 3000, height: 3000 }, image)).toBe(false);
+  });
+
+  it('can be told a different tolerance', () => {
+    expect(coversWholeImage({ x: 5, y: 0, width: 2995, height: 4000 }, image, 6)).toBe(true);
+    expect(coversWholeImage({ x: 1, y: 0, width: 2999, height: 4000 }, image, 0)).toBe(false);
+  });
+});
+
+describe('boxOverlapsImage', () => {
+  // IMAGE in BOX: drawn 300×225 at y 87.5, so there is a bar 87.5 high above the photo and one below it.
+  const fit = containFit(BOX, IMAGE);
+
+  it('is true for a box over the photo, whole or part', () => {
+    expect(boxOverlapsImage({ x: fit.x, y: fit.y, width: fit.width, height: fit.height }, BOX, IMAGE)).toBe(true);
+    expect(boxOverlapsImage({ x: 100, y: 150, width: 80, height: 80 }, BOX, IMAGE)).toBe(true);
+  });
+
+  it('is true for a box that hangs over the photo\'s edge: it crops what is under it', () => {
+    expect(boxOverlapsImage({ x: 0, y: 40, width: 100, height: 100 }, BOX, IMAGE)).toBe(true);
+  });
+
+  it('is false for a box wholly in a letterbox bar', () => {
+    // Without this the crop is a one-pixel strip, because the result has to lie inside the photo.
+    const inTopBar = { x: 100, y: 10, width: 80, height: 60 };
+    expect(boxOverlapsImage(inTopBar, BOX, IMAGE)).toBe(false);
+    expect(screenRectToImageCrop(inTopBar, BOX, IMAGE).height).toBe(1);
+    expect(boxOverlapsImage({ x: 100, y: 330, width: 80, height: 60 }, BOX, IMAGE)).toBe(false);
+  });
+
+  it('follows the photo when it is panned away from the box', () => {
+    const middle = { x: 100, y: 150, width: 80, height: 80 };
+    expect(boxOverlapsImage(middle, BOX, IMAGE, { zoom: 1, translateX: 0, translateY: 0 })).toBe(true);
+    // Dragged 250 right, the photo has left the box behind.
+    expect(boxOverlapsImage(middle, BOX, IMAGE, { zoom: 1, translateX: 250, translateY: 0 })).toBe(false);
+  });
+
+  it('is true when there is nothing to measure against, so the whole-image answer stands', () => {
+    expect(boxOverlapsImage({ x: 0, y: 0, width: 10, height: 10 }, { width: 0, height: 0 }, IMAGE)).toBe(true);
   });
 });

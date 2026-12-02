@@ -52,22 +52,12 @@ export interface ViewTransform {
 
 export const NO_TRANSFORM: ViewTransform = { zoom: 1, translateX: 0, translateY: 0 };
 
-/**
- * Map a crop rectangle in box coordinates to a crop in image pixels.
- *
- * The result is clamped to the image and always at least one pixel, because
- * expo-image-manipulator throws on a zero or out-of-bounds crop and a thrown
- * error here reads to the user as "the crop button does nothing" — which is
- * exactly the complaint this feature exists to answer.
- */
-export function screenRectToImageCrop(
-  rect: Rect,
-  box: Size,
-  image: Size,
-  view: ViewTransform = NO_TRANSFORM,
-): Rect {
+/** The edges of a crop box in image pixels, before they are held to the image: they can lie outside it. */
+interface ImageEdges { left: number; top: number; right: number; bottom: number }
+
+function boxInImagePixels(rect: Rect, box: Size, image: Size, view: ViewTransform): ImageEdges | null {
   const fit = containFit(box, image);
-  if (fit.width === 0) return { x: 0, y: 0, width: image.width, height: image.height };
+  if (fit.width === 0) return null;
 
   // Undo the pinch-zoom, which scales about the centre of the box.
   const cx = box.width / 2;
@@ -90,11 +80,35 @@ export function screenRectToImageCrop(
 
   const a = toImage(topLeft);
   const b = toImage(bottomRight);
+  return {
+    left: Math.min(a.x, b.x),
+    top: Math.min(a.y, b.y),
+    right: Math.max(a.x, b.x),
+    bottom: Math.max(a.y, b.y),
+  };
+}
 
-  const left = Math.round(Math.max(0, Math.min(a.x, b.x)));
-  const top = Math.round(Math.max(0, Math.min(a.y, b.y)));
-  const right = Math.round(Math.min(image.width, Math.max(a.x, b.x)));
-  const bottom = Math.round(Math.min(image.height, Math.max(a.y, b.y)));
+/**
+ * Map a crop rectangle in box coordinates to a crop in image pixels.
+ *
+ * The result is clamped to the image and always at least one pixel, because
+ * expo-image-manipulator throws on a zero or out-of-bounds crop and a thrown
+ * error here reads to the user as "the crop button does nothing" — which is
+ * exactly the complaint this feature exists to answer.
+ */
+export function screenRectToImageCrop(
+  rect: Rect,
+  box: Size,
+  image: Size,
+  view: ViewTransform = NO_TRANSFORM,
+): Rect {
+  const edges = boxInImagePixels(rect, box, image, view);
+  if (!edges) return { x: 0, y: 0, width: image.width, height: image.height };
+
+  const left = Math.round(Math.max(0, edges.left));
+  const top = Math.round(Math.max(0, edges.top));
+  const right = Math.round(Math.min(image.width, edges.right));
+  const bottom = Math.round(Math.min(image.height, edges.bottom));
 
   return {
     x: Math.min(left, image.width - 1),
@@ -102,6 +116,21 @@ export function screenRectToImageCrop(
     width: Math.max(1, right - left),
     height: Math.max(1, bottom - top),
   };
+}
+
+/**
+ * Whether any of the photo is under the crop box.
+ *
+ * The box is held inside the crop area, not inside the photo, and the photo can be panned: a box can sit
+ * wholly over a letterbox bar or beyond the photo's edge. `screenRectToImageCrop` still answers with a
+ * one-pixel strip then (it has to answer with something inside the image), and cropping to that would
+ * leave the person a sliver of their photo. Any overlap at all counts as framing something: a box that
+ * only grazes the photo's edge is the person's own choice, however thin.
+ */
+export function boxOverlapsImage(rect: Rect, box: Size, image: Size, view: ViewTransform = NO_TRANSFORM): boolean {
+  const edges = boxInImagePixels(rect, box, image, view);
+  if (!edges) return true; // nothing to measure against: leave it to screenRectToImageCrop's whole-image answer
+  return edges.right > 0 && edges.left < image.width && edges.bottom > 0 && edges.top < image.height;
 }
 
 /**
@@ -157,6 +186,22 @@ export function resizeRect(start: Rect, dx: number, dy: number, edges: CropEdges
   if (edges.bottom) bottom = Math.max(Math.min(start.y + start.height + dy, bounds.height), top + min);
 
   return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+/**
+ * Whether a pixel crop is, to within a pixel or two, the whole image.
+ *
+ * With the crop open whenever the Crop tab is, most Done presses arrive with the box untouched.
+ * Applying that would re-encode the photo for nothing, and every re-encode costs a little quality,
+ * so an untouched box is left alone. The tolerance covers the rounding of the box's edges.
+ */
+export function coversWholeImage(crop: Rect, image: Size, tolerance = 2): boolean {
+  return (
+    crop.x <= tolerance &&
+    crop.y <= tolerance &&
+    image.width - (crop.x + crop.width) <= tolerance &&
+    image.height - (crop.y + crop.height) <= tolerance
+  );
 }
 
 /**

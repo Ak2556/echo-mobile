@@ -5,6 +5,7 @@ import React, {
 import { ICON_SIZE } from '../../lib/ui/icons';
 import {
   Modal, View, Text, Pressable, ActivityIndicator, Image as RNImage, ScrollView, LayoutChangeEvent, TextInput,
+  AccessibilityInfo, Platform,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -23,7 +24,7 @@ import {
 } from '../../lib/media/photoFilters';
 import { ttx } from '../../lib/i18n/i18n';
 import { InteractiveCrop } from './InteractiveCrop';
-import { screenRectToImageCrop, type Rect as CropRect, type ViewTransform } from '../../lib/media/cropGeometry';
+import { boxOverlapsImage, coversWholeImage, screenRectToImageCrop, type Rect as CropRect, type ViewTransform } from '../../lib/media/cropGeometry';
 import { editingResize } from '../../lib/media/editorInput';
 
 type OptionalManipulator = {
@@ -50,6 +51,19 @@ function getFileSystem(): OptionalFileSystem | null {
 }
 
 type WorkingCopy = { uri: string; w: number; h: number };
+
+const offPhotoNotice = () => ttx('The crop box is not over the photo, so nothing was cropped.');
+
+/** The pixel size of an edited photo, handed back with its uri so the caller can show it in its real shape. */
+export type EditedSize = { width: number; height: number };
+
+/** What the Skia bake hands back: the file, and the size it was drawn at. */
+type BakedPhoto = EditedSize & { uri: string };
+
+/** The size of a working copy, or none when it is only the placeholder `readSize` gives for a file it cannot read. */
+function sizeOf(copy: WorkingCopy): EditedSize | undefined {
+  return copy.w > 1 && copy.h > 1 ? { width: copy.w, height: copy.h } : undefined;
+}
 
 function readSize(uri: string): Promise<WorkingCopy> {
   return new Promise(resolve => {
@@ -79,7 +93,8 @@ async function prepareForEditing(uri: string): Promise<WorkingCopy> {
 interface PhotoEditorProps {
   visible: boolean;
   uri: string | null;
-  onDone: (uri: string) => void;
+  /** The edited photo's file, and its size when that is known: a crop changes the shape the caller should show. */
+  onDone: (uri: string, size?: EditedSize) => void;
   onCancel: () => void;
 }
 
@@ -111,7 +126,17 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [box, setBox] = useState({ w: 0, h: 0 });
-  const [cropping, setCropping] = useState(false);
+  // The crop is open whenever the Crop tab is (`cropOn` below). `showRatios` is the "More" row under it;
+  // `cropEpoch` puts the box back over the whole photo by remounting the crop.
+  const [showRatios, setShowRatios] = useState(false);
+  const [cropEpoch, setCropEpoch] = useState(0);
+  // Done was pressed on the Crop tab with colour edits pending: the Skia preview that bakes them is
+  // mounted out of sight until it has, and the editor finishes then.
+  const [finishing, setFinishing] = useState(false);
+  // What the editor has to tell the person while it stays open. The app's toast cannot do it: it is drawn
+  // in the app's own window, which this full-screen Modal covers (a toast raised here was never seen).
+  const [notice, setNotice] = useState<string | null>(null);
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showOriginal, setShowOriginal] = useState(false);
   const [drawPaths, setDrawPaths] = useState<DrawPath[]>([]);
   const [currentPath, setCurrentPath] = useState<DrawPoint[] | null>(null);
@@ -120,21 +145,41 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
   const [overlayText, setOverlayText] = useState('');
   const [textPos, setTextPos] = useState({ x: 0.5, y: 0.5 });
   const [textColor, setTextColor] = useState('#FFFFFF');
-  const skiaRef = useRef<{ bake: () => Promise<string | null> }>(null);
+  const skiaRef = useRef<{ bake: () => Promise<BakedPhoto | null> }>(null);
   // Applies the crop that is framed right now; set while the crop is open, so Done can apply it too.
   const pendingCrop = useRef<(() => void | Promise<unknown>) | null>(null);
+  // Set when the last framed crop was refused because the box was over none of the photo.
+  const boxMissed = useRef(false);
 
   const matrix = useMemo(() => finalMatrix(preset, adjust), [preset, adjust]);
   const displayMatrix = showOriginal ? IDENTITY : matrix;
   const colorDirty = preset !== 'none' || hasAdjustments(adjust) || drawPaths.length > 0 || overlayText.length > 0;
+  // Free crop is the default: the crop is on screen whenever the Crop tab is, with no button to press first.
+  const cropOn = mode === 'transform' && !!cur;
 
   // The prepared copy of the picked photo, so Reset returns to it without
   // re-encoding the original again.
   const baseRef = useRef<WorkingCopy | null>(null);
 
+  // Counts the photos the editor has been opened on. A transform or a bake that was started for one
+  // finds it changed when it finishes, and drops its result: it must not write into the next photo, and
+  // Cancel pressed while it ran must not be followed by an onDone.
+  const session = useRef(0);
+
+  // Says something while the editor stays open: shown for a few seconds, and announced to a screen reader
+  // (TalkBack reads the live region on the notice itself; VoiceOver needs the announcement).
+  const tell = (message: string) => {
+    if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    setNotice(message);
+    noticeTimer.current = setTimeout(() => { noticeTimer.current = null; setNotice(null); }, 4500);
+    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(message);
+  };
+  useEffect(() => () => { if (noticeTimer.current) clearTimeout(noticeTimer.current); }, []);
+
   useEffect(() => {
-    // `cropping` too: backing out in the middle of a crop left it on, so the next photo opened on the crop.
-    if (!visible || !uri) { baseRef.current = null; setCur(null); setMode('transform'); setAdjust(NO_ADJUST); setPreset('none'); setDrawPaths([]); setOverlayText(''); setDirty(false); setCropping(false); return; }
+    session.current += 1;
+    // The Crop tab is where it opens, and nothing of the last photo's crop, ratios or finishing carries over.
+    if (!visible || !uri) { baseRef.current = null; setCur(null); setMode('transform'); setAdjust(NO_ADJUST); setPreset('none'); setDrawPaths([]); setOverlayText(''); setDirty(false); setShowRatios(false); setCropEpoch(0); setFinishing(false); setBusy(false); setNotice(null); return; }
     let live = true;
     void prepareForEditing(uri).then(copy => {
       if (!live) return;
@@ -145,80 +190,162 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
   }, [visible, uri]);
 
   // Geometry ops bake into the file eagerly via expo-image-manipulator. Resolves to the new working
-  // copy, or to null when nothing changed.
-  const runTransform = async (build: (m: NonNullable<ReturnType<typeof getManipulator>>) => unknown[]): Promise<WorkingCopy | null> => {
-    if (!cur || busy) return null;
+  // copy, or to null when nothing changed. `source` is the photo to work on when it is not `cur`: a
+  // transform that follows a framed crop works on the cropped copy, which `cur` does not hold yet
+  // in the render that started it.
+  const runTransform = async (build: (m: NonNullable<ReturnType<typeof getManipulator>>) => unknown[], source: WorkingCopy | null = cur): Promise<WorkingCopy | null> => {
+    if (!source || busy) return null;
     const m = getManipulator();
-    if (!m) { showToast('Editing needs the latest app version', 'Update needed'); return null; }
+    if (!m) { tell(ttx('Editing needs the latest app version')); return null; }
+    const mine = session.current;
     setBusy(true);
     try {
-      const r = await m.manipulateAsync(cur.uri, build(m) as never, { compress: 0.9, format: m.SaveFormat.JPEG });
+      const r = await m.manipulateAsync(source.uri, build(m) as never, { compress: 0.9, format: m.SaveFormat.JPEG });
+      if (mine !== session.current) return null; // closed, or opened on another photo, while it ran
       const next = { uri: r.uri, w: r.width, h: r.height };
       setCur(next);
       setDirty(true);
       return next;
-    } catch { return null; /* keep current on failure */ } finally { setBusy(false); }
+    } catch {
+      // Keep the photo as it was, and say so: a crop that quietly does nothing is what "not applied" looks like.
+      // Not for a photo that has been closed since: the notice would land on the next one.
+      if (mine === session.current) tell(ttx("That edit couldn't be applied. Try again, or use Reset."));
+      return null;
+    } finally {
+      // Likewise the flag: a reopened editor may have started work of its own, which this must not end.
+      if (mine === session.current) setBusy(false);
+    }
   };
 
-  const cropTo = (ratio: number) => {
-    if (!cur) return;
-    const a = cur.w / cur.h;
-    let cw = cur.w, ch = cur.h, ox = 0, oy = 0;
-    if (a > ratio) { cw = Math.round(cur.h * ratio); ox = Math.round((cur.w - cw) / 2); }
-    else { ch = Math.round(cur.w / ratio); oy = Math.round((cur.h - ch) / 2); }
-    void runTransform(() => [{ crop: { originX: ox, originY: oy, width: cw, height: ch } }]);
+  const cropTo = (ratio: number, source: WorkingCopy | null = cur) => {
+    if (!source) return;
+    const a = source.w / source.h;
+    let cw = source.w, ch = source.h, ox = 0, oy = 0;
+    if (a > ratio) { cw = Math.round(source.h * ratio); ox = Math.round((source.w - cw) / 2); }
+    else { ch = Math.round(source.w / ratio); oy = Math.round((source.h - ch) / 2); }
+    return runTransform(() => [{ crop: { originX: ox, originY: oy, width: cw, height: ch } }], source);
   };
 
   /**
-   * Interactive crop. cropTo() above is the one-tap ratio crop and stays as it
-   * was; this is the freeform path, and it only touches the image on Apply.
+   * The free crop, which is what the Crop tab shows. cropTo() above is the one-tap ratio crop, kept under
+   * "More". Resolves to the copy the crop produced, or to the current one when the box has not been
+   * touched: that is the whole photo, and re-encoding it for nothing would cost a little quality each time.
    */
-  const applyInteractiveCrop = (rect: CropRect, view: ViewTransform, area: { width: number; height: number }): Promise<WorkingCopy | null> => {
-    setCropping(false);
-    if (!cur || area.width === 0) return Promise.resolve(null);
-    const pixels = screenRectToImageCrop(
-      rect,
-      area,
-      { width: cur.w, height: cur.h },
-      view,
-    );
+  const applyInteractiveCrop = async (rect: CropRect, view: ViewTransform, area: { width: number; height: number }): Promise<WorkingCopy | null> => {
+    if (!cur || area.width === 0) return cur;
+    const image = { width: cur.w, height: cur.h };
+    if (!boxOverlapsImage(rect, area, image, view)) {
+      // The box is over a bar or past the photo's edge: it frames none of the photo, and the crop it maps to
+      // is a one-pixel strip. Keep the photo whole, and say so rather than looking as if Apply did nothing.
+      // handleDone raises it as a toast too, because the editor closes at once there.
+      boxMissed.current = true;
+      tell(offPhotoNotice());
+      return cur;
+    }
+    const pixels = screenRectToImageCrop(rect, area, image, view);
+    if (coversWholeImage(pixels, image)) return cur;
     return runTransform(() => [{
       crop: { originX: pixels.x, originY: pixels.y, width: pixels.width, height: pixels.height },
     }]);
   };
 
+  /**
+   * Applies the crop as it is framed, so that nothing the person did to the box is lost on the way to
+   * something else (another tab, a turn of the photo, Done). Resolves to the copy to carry on with.
+   */
+  const flushCrop = async (): Promise<WorkingCopy | null> => {
+    boxMissed.current = false;
+    if (!cropOn || !pendingCrop.current) return cur;
+    // null means the framed crop could not be applied (it has said so). Whoever asked stays where it is, with
+    // the box as it was, rather than carrying on with a photo that is not the one that was framed.
+    return ((await pendingCrop.current()) as WorkingCopy | null | undefined) ?? null;
+  };
+
+  // A turn, a flip or a ratio acts on the photo as framed: the crop goes in first, then the change.
+  const afterCrop = async (act: (source: WorkingCopy) => unknown) => {
+    if (busy || finishing) return;
+    const mine = session.current;
+    const source = await flushCrop();
+    if (mine === session.current && source) act(source);
+  };
+
+  const goToMode = async (next: Mode) => {
+    if (next === mode || finishing) return;
+    if (mode === 'transform') {
+      if (busy) return;
+      const mine = session.current;
+      const flushed = await flushCrop();
+      if (mine !== session.current || (cur && !flushed)) return;
+      setShowRatios(false);
+    }
+    setMode(next);
+  };
+
   const patchAdjust = (k: keyof Adjustments, v: number) => { setAdjust(a => ({ ...a, [k]: v })); setDirty(true); };
   const resetColor = () => { setAdjust(NO_ADJUST); setPreset('none'); setDrawPaths([]); setOverlayText(''); };
   
+  // Back to the photo as picked, and the box back over all of it. The epoch matters when the photo has
+  // not been changed yet: its uri is then the same, and the crop would not remount on its own.
   const resetTransform = () => {
-    if (!baseRef.current) return;
+    // Not while a transform is running: its result would land after the reset and undo it.
+    if (!baseRef.current || busy || finishing) return;
     setCur(baseRef.current);
+    setCropEpoch(e => e + 1);
     setDirty(true);
   };
 
-  const handleDone = async () => {
+  // Bakes the colour, drawing and text edits from the Skia preview and hands the result on. When the bake
+  // gives nothing the working copy goes on without those edits (the crop and turns are still in it), and
+  // the person is told: Done used to drop them without a word.
+  const bakeAndFinish = async () => {
     if (!cur) return;
-    // A crop that is framed but not applied is not in the photo yet, and Done used to leave without it,
-    // which read as the crop doing nothing. Done applies it. Colour edits are baked from the preview,
-    // which only comes back once the crop is closed, so with those pending the editor stays open for a
-    // second Done.
-    if (cropping && pendingCrop.current) {
-      const next = (await pendingCrop.current()) as WorkingCopy | null | undefined;
-      if (next && !colorDirty) onDone(next.uri);
+    const mine = session.current;
+    setBusy(true);
+    let baked: BakedPhoto | null = null;
+    try {
+      baked = (await skiaRef.current?.bake()) ?? null;
+    } catch { baked = null; } finally {
+      // Not for a closed photo: a reopened editor may be busy or finishing for itself by now.
+      if (mine === session.current) { setBusy(false); setFinishing(false); }
+    }
+    if (mine !== session.current) return; // Cancel was pressed while it baked
+    if (baked) { onDone(baked.uri, { width: baked.width, height: baked.height }); return; }
+    showToast(ttx("The colour, drawing and text edits couldn't be applied. Saved without them."), 'Error');
+    onDone(cur.uri, sizeOf(cur));
+  };
+
+  const handleDone = async () => {
+    if (!cur || busy || finishing) return;
+    if (cropOn) {
+      // A crop that is framed but not applied is not in the photo yet. Done applies it and goes on.
+      const mine = session.current;
+      const work = await flushCrop();
+      if (mine !== session.current || !work) return; // closed meanwhile, or the crop failed and said so
+      // The editor is about to close, which takes its notice with it: say it as a toast, which shows over the composer.
+      if (boxMissed.current) showToast(offPhotoNotice(), 'Crop');
+      if (colorDirty && SKIA_OK && Sk) {
+        // The colour edits are baked from the Skia preview, which is not on screen on the Crop tab.
+        // Mount it out of sight; the effect below finishes once it can bake.
+        setFinishing(true);
+        return;
+      }
+      if (colorDirty) showToast(ttx('Color edits need the latest app build'), 'Applied crop only');
+      onDone(work.uri, sizeOf(work));
       return;
     }
     // Bake color via Skia if any was applied and Skia is available.
-    if (colorDirty && SKIA_OK && skiaRef.current) {
-      setBusy(true);
-      try {
-        const baked = await skiaRef.current.bake();
-        onDone(baked ?? cur.uri);
-        return;
-      } catch { /* fall through */ } finally { setBusy(false); }
-    }
-    if (colorDirty && !SKIA_OK) showToast('Color edits need the latest app build', 'Applied crop only');
-    onDone(cur.uri);
+    if (colorDirty && SKIA_OK && skiaRef.current) { await bakeAndFinish(); return; }
+    if (colorDirty && !SKIA_OK) showToast(ttx('Color edits need the latest app build'), 'Applied crop only');
+    onDone(cur.uri, sizeOf(cur));
   };
+
+  // The hidden preview is mounted in the same commit that sets `finishing`, so its handle is there by now.
+  // If it somehow is not, the bake finds nothing and the editor finishes without the edits, with a toast,
+  // rather than staying shut to every button.
+  useEffect(() => {
+    if (finishing) void bakeAndFinish();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finishing]);
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onCancel}>
@@ -233,8 +360,8 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
             <Text style={{ color: '#fff', fontSize: 17, fontWeight: '400' }}>{ttx("Cancel")}</Text>
           </Pressable>
           <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700', letterSpacing: 0.5 }}>{ttx("EDIT")}</Text>
-          <Pressable onPress={handleDone} hitSlop={10} disabled={!cur || busy} accessibilityRole="button" accessibilityLabel={ttx("Apply edits")}>
-            <Text style={{ color: dirty ? stageAccent : '#fff', fontSize: 17, fontWeight: '600', opacity: (!cur || busy) ? 0.5 : 1 }}>{ttx("Done")}</Text>
+          <Pressable onPress={handleDone} hitSlop={10} disabled={!cur || busy || finishing} accessibilityRole="button" accessibilityLabel={ttx("Apply edits")}>
+            <Text style={{ color: dirty ? stageAccent : '#fff', fontSize: 17, fontWeight: '600', opacity: (!cur || busy || finishing) ? 0.5 : 1 }}>{ttx("Done")}</Text>
           </Pressable>
         </View>
 
@@ -244,21 +371,26 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
           onLayout={(e: LayoutChangeEvent) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
           // Hold to peek at the original. Not while cropping: every touch of a handle would re-render the
           // crop mid-drag, and there is no edit on screen to compare with.
-          onPressIn={cropping ? undefined : () => setShowOriginal(true)}
-          onPressOut={cropping ? undefined : () => setShowOriginal(false)}
+          onPressIn={cropOn ? undefined : () => setShowOriginal(true)}
+          onPressOut={cropOn ? undefined : () => setShowOriginal(false)}
         >
           {!cur ? (
             <ActivityIndicator color="#fff" />
-          ) : cropping ? (
+          ) : cropOn ? (
+            // Keyed by the working photo: a turn, a flip or a ratio crop makes a new file of a new shape, and
+            // the crop seeds its box from the photo it is first shown. The epoch is Reset.
             <InteractiveCrop
+              key={`${cur.uri}:${cropEpoch}`}
               uri={cur.uri}
               image={{ width: cur.w, height: cur.h }}
-              onCancel={() => setCropping(false)}
+              onReset={() => setCropEpoch(e => e + 1)}
               onApply={applyInteractiveCrop}
               pendingRef={pendingCrop}
             />
           ) : SKIA_OK && Sk ? (
-            <SkiaColorPreview ref={skiaRef} uri={cur.uri} matrix={displayMatrix} vignette={adjust.vignette} boxW={box.w} boxH={box.h} skia={Sk} 
+            // Keyed by the working photo: Skia's useImage keeps showing (and baking) the previous file until the
+            // new one has decoded, so a new file gets a new preview that has no image until it is the right one.
+            <SkiaColorPreview key={cur.uri} ref={skiaRef} uri={cur.uri} matrix={displayMatrix} vignette={adjust.vignette} boxW={box.w} boxH={box.h} skia={Sk}
               drawPaths={drawPaths}
               currentPath={currentPath}
               activeDrawColor={activeDrawColor}
@@ -282,11 +414,40 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
           ) : (
             <Image source={{ uri: cur.uri }} style={{ flex: 1, width: '100%' }} contentFit="contain" transition={120} />
           )}
+          {finishing && cur && SKIA_OK && Sk ? (
+            // Done on the Crop tab with colour edits pending: the preview that bakes them, out of sight.
+            <View pointerEvents="none" style={{ position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' }}>
+              <SkiaColorPreview
+                key={cur.uri}
+                ref={skiaRef}
+                uri={cur.uri}
+                matrix={matrix}
+                vignette={adjust.vignette}
+                boxW={box.w}
+                boxH={box.h}
+                skia={Sk}
+                drawPaths={drawPaths}
+                overlayText={overlayText}
+                textPos={textPos}
+                textColor={textColor}
+              />
+            </View>
+          ) : null}
           {busy && (
             <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)' }}>
               <ActivityIndicator color="#fff" />
             </View>
           )}
+          {notice ? (
+            // Over the top of the preview and out of the way of touches. Nothing moves in or out.
+            <View pointerEvents="none" style={{ position: 'absolute', top: 8, left: 24, right: 24, alignItems: 'center' }}>
+              <View style={{ backgroundColor: 'rgba(28,28,30,0.94)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 9 }}>
+                <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ color: '#fff', fontSize: 13, fontWeight: '600', textAlign: 'center' }}>
+                  {notice}
+                </Text>
+              </View>
+            </View>
+          ) : null}
         </Pressable>
 
         {/* Mode controls */}
@@ -294,46 +455,50 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
           {mode === 'transform' && (
             <>
               <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 16, paddingBottom: 20 }}>
-                <ToolBtn icon={<ArrowCounterClockwise color="#fff" size={ICON_SIZE.md} weight="bold" />} onPress={() => runTransform(() => [{ rotate: -90 }])} />
-                <ToolBtn icon={<ArrowClockwise color="#fff" size={ICON_SIZE.md} weight="bold" />} onPress={() => runTransform(() => [{ rotate: 90 }])} />
-                <ToolBtn icon={<FlipHorizontal color="#fff" size={ICON_SIZE.md} weight="bold" />} onPress={() => runTransform(m => [{ flip: m.FlipType.Horizontal }])} />
-                <ToolBtn icon={<FlipVertical color="#fff" size={ICON_SIZE.md} weight="bold" />} onPress={() => runTransform(m => [{ flip: m.FlipType.Vertical }])} />
-                <ToolBtn icon={<ArrowUUpLeft color="#fff" size={ICON_SIZE.md} weight="bold" />} onPress={resetTransform} />
+                <ToolBtn label={ttx('Rotate left')} icon={<ArrowCounterClockwise color="#fff" size={ICON_SIZE.md} weight="bold" />} onPress={() => void afterCrop(src => runTransform(() => [{ rotate: -90 }], src))} />
+                <ToolBtn label={ttx('Rotate right')} icon={<ArrowClockwise color="#fff" size={ICON_SIZE.md} weight="bold" />} onPress={() => void afterCrop(src => runTransform(() => [{ rotate: 90 }], src))} />
+                <ToolBtn label={ttx('Flip horizontally')} icon={<FlipHorizontal color="#fff" size={ICON_SIZE.md} weight="bold" />} onPress={() => void afterCrop(src => runTransform(m => [{ flip: m.FlipType.Horizontal }], src))} />
+                <ToolBtn label={ttx('Flip vertically')} icon={<FlipVertical color="#fff" size={ICON_SIZE.md} weight="bold" />} onPress={() => void afterCrop(src => runTransform(m => [{ flip: m.FlipType.Vertical }], src))} />
+                <ToolBtn label={ttx('Reset the photo')} icon={<ArrowUUpLeft color="#fff" size={ICON_SIZE.md} weight="bold" />} onPress={resetTransform} />
               </View>
-              <View>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 10, alignItems: 'center' }}>
-                  {/* A label for the ratios beside it, not a control. It was
-                      read as a button and tapped, because a lone icon in a
-                      toolbar looks like one — the word makes what it is
-                      unambiguous. The ratio pills are what actually crop. */}
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessible={false} importantForAccessibility="no-hide-descendants">
+              {/* Free crop is what the Crop tab is: the box is on the photo above. A particular shape is under
+                  More. The row keeps one height open or shut, because a taller one would resize the preview and
+                  the crop above it would start its box over. */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 20, gap: 12 }}>
+                {showRatios ? (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 10, alignItems: 'center' }}>
+                    {ASPECTS.map(a => (
+                      <Pressable key={a.key} onPress={() => { setShowRatios(false); void afterCrop(src => cropTo(a.ratio, src)); }} hitSlop={{ top: 4, bottom: 4 }} accessibilityRole="button" accessibilityLabel={`${ttx('Crop')} ${a.label}`}
+                        style={({ pressed }) => ({ paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20, backgroundColor: pressed ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.08)' })}>
+                        <Text style={{ color: '#fff', fontSize: 13, fontWeight: '600', letterSpacing: 0.5 }}>{a.label}</Text>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                ) : (
+                  // A label, not a control: a lone icon in a toolbar was read as a button and tapped.
+                  <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }} accessible={false} importantForAccessibility="no-hide-descendants">
                     <Crop color="rgba(255,255,255,0.6)" size={ICON_SIZE.md} weight="bold" />
                     <Text style={{ color: 'rgba(255,255,255,0.6)', fontSize: 12, fontWeight: '700', letterSpacing: 0.6 }}>
                       {ttx('Crop')}
                     </Text>
                   </View>
-                  <View style={{ width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.2)', marginHorizontal: 4 }} />
-                  <Pressable
-                    onPress={() => setCropping(true)}
-                    accessibilityRole="button"
-                    accessibilityLabel={ttx('Freeform crop')}
-                    accessibilityHint={ttx('Drag the corners, or pinch the photo')}
-                    style={({ pressed }) => ({
-                      paddingHorizontal: 16,
-                      paddingVertical: 10,
-                      borderRadius: 20,
-                      backgroundColor: pressed ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.16)',
-                    })}
-                  >
-                    <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700', letterSpacing: 0.5 }}>{ttx('Free')}</Text>
-                  </Pressable>
-                  {ASPECTS.map(a => (
-                    <Pressable key={a.key} onPress={() => cropTo(a.ratio)} accessibilityRole="button" accessibilityLabel={`Crop ${a.label}`}
-                      style={({ pressed }) => ({ paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20, backgroundColor: pressed ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.08)' })}>
-                      <Text style={{ color: '#fff', fontSize: 13, fontWeight: '600', letterSpacing: 0.5 }}>{a.label}</Text>
-                    </Pressable>
-                  ))}
-                </ScrollView>
+                )}
+                <Pressable
+                  onPress={() => setShowRatios(v => !v)}
+                  hitSlop={{ top: 4, bottom: 4 }}
+                  accessibilityRole="button"
+                  // The name carries the word that is on the button, so that voice control can say "Less" as well as "More".
+                  accessibilityLabel={showRatios ? ttx('Less crop options: aspect ratios') : ttx('More crop options: aspect ratios')}
+                  accessibilityState={{ expanded: showRatios }}
+                  style={({ pressed }) => ({
+                    paddingHorizontal: 16,
+                    paddingVertical: 10,
+                    borderRadius: 20,
+                    backgroundColor: showRatios ? 'rgba(255,255,255,0.16)' : pressed ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.08)',
+                  })}
+                >
+                  <Text style={{ color: '#fff', fontSize: 13, fontWeight: '600', letterSpacing: 0.5 }}>{showRatios ? ttx('Less') : ttx('More')}</Text>
+                </Pressable>
               </View>
             </>
           )}
@@ -447,12 +612,14 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
 
         {/* Mode tabs */}
         <View style={{ flexDirection: 'row', justifyContent: 'center', paddingVertical: 16, gap: 24, flexWrap: 'wrap' }}>
-          <ModeTab label={ttx("DRAW")} active={mode === 'draw'} onPress={() => setMode('draw')} accent={stageAccent} />
-          <ModeTab label={ttx("TEXT")} active={mode === 'text'} onPress={() => setMode('text')} accent={stageAccent} />
-          <ModeTab label={ttx("ADJUST")} active={mode === 'adjust'} onPress={() => setMode('adjust')} accent={stageAccent} />
-          <ModeTab label={ttx("FILTERS")} active={mode === 'filter'} onPress={() => setMode('filter')} accent={stageAccent} />
-          <ModeTab label={ttx("CROP")} active={mode === 'transform'} onPress={() => setMode('transform')} accent={stageAccent} />
-          {colorDirty && (
+          <ModeTab label={ttx("DRAW")} active={mode === 'draw'} onPress={() => void goToMode('draw')} accent={stageAccent} />
+          <ModeTab label={ttx("TEXT")} active={mode === 'text'} onPress={() => void goToMode('text')} accent={stageAccent} />
+          <ModeTab label={ttx("ADJUST")} active={mode === 'adjust'} onPress={() => void goToMode('adjust')} accent={stageAccent} />
+          <ModeTab label={ttx("FILTERS")} active={mode === 'filter'} onPress={() => void goToMode('filter')} accent={stageAccent} />
+          <ModeTab label={ttx("CROP")} active={mode === 'transform'} onPress={() => void goToMode('transform')} accent={stageAccent} />
+          {/* Not on the Crop tab: it resets colour edits, which that tab does not show, and where the tab row wraps
+              (narrow phones) its appearing or going would resize the preview and start a framed box over. */}
+          {colorDirty && mode !== 'transform' && (
             <ModeTab label={ttx("RESET")} active={false} onPress={resetColor} accent={stageAccent} />
           )}
         </View>
@@ -463,9 +630,9 @@ export function PhotoEditor({ visible, uri, onDone, onCancel }: PhotoEditorProps
   );
 }
 
-function ToolBtn({ icon, onPress }: { icon: React.ReactNode; onPress: () => void }) {
+function ToolBtn({ icon, onPress, label }: { icon: React.ReactNode; onPress: () => void; label?: string }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' }}>
       {icon}
     </Pressable>
   );
@@ -507,7 +674,7 @@ function buildSvgPath(pts: DrawPoint[], w: number, h: number) {
   if (!pts || pts.length === 0) return '';
   return pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x * w} ${p.y * h}`).join(' ');
 }
-const SkiaColorPreview = forwardRef<{ bake: () => Promise<string | null> }, SkiaPreviewProps>(
+const SkiaColorPreview = forwardRef<{ bake: () => Promise<BakedPhoto | null> }, SkiaPreviewProps>(
   function SkiaColorPreview({ uri, matrix, vignette, boxW, boxH, skia, cover, drawPaths, currentPath, activeDrawColor, activeStrokeWidth, isDrawingMode, isTextMode, overlayText, textPos, textColor, onTextDrag, onDrawStart, onDrawMove, onDrawEnd }, ref) {
     const { useImage, Canvas, Image: SkImageComp, ColorMatrix, drawAsImage, ImageFormat, RadialGradient, vec, Rect, Group, Path, Text: SkText, useFont } = skia;
     // useImage resolves to null, with no other signal, when Skia cannot decode
@@ -518,8 +685,26 @@ const SkiaColorPreview = forwardRef<{ bake: () => Promise<string | null> }, Skia
     // We require the font statically for Metro, then use it in Skia
     const fontPreview = useFont(require('@expo-google-fonts/inter/900Black/Inter_900Black.ttf'), 48);
 
+    // What bake() works from. The handle below is made once per image, matrix and vignette, so reading the
+    // props through its closure baked whatever drawing and text there were when it was made: text typed
+    // since, or a stroke drawn, never reached the saved photo. A ref refreshed after every render is
+    // always current when bake() runs.
+    const failed = !img && failedUri === uri;
+    const live = useRef({ img, failed, matrix, vignette, drawPaths, overlayText, textPos, textColor, boxW, fontPreview });
+    useEffect(() => {
+      live.current = { img, failed, matrix, vignette, drawPaths, overlayText, textPos, textColor, boxW, fontPreview };
+    });
+
     useImperativeHandle(ref, () => ({
       async bake() {
+        // A preview that has just been mounted (the editor is finishing from the Crop tab) has no photo or
+        // font yet. Wait for them, a few seconds at most, instead of baking nothing or baking without the
+        // text, which would hand back the photo without the edits that were asked for. A file Skia cannot
+        // decode will never arrive, so that stops the wait.
+        const deadline = Date.now() + 4000;
+        const notReady = () => !live.current.img || (!!live.current.overlayText && !live.current.fontPreview);
+        while (notReady() && !live.current.failed && Date.now() < deadline) await new Promise<void>(r => setTimeout(r, 40));
+        const { img, matrix, vignette, drawPaths, overlayText, textPos, textColor, boxW, fontPreview } = live.current;
         if (!img) return null;
         let w = img.width(), h = img.height();
         // Cap export dimensions to 1920 to prevent JS thread hanging and OOM crashes on 48MP+ images
@@ -555,9 +740,9 @@ const SkiaColorPreview = forwardRef<{ bake: () => Promise<string | null> }, Skia
         if (!FS?.cacheDirectory) return null;
         const out = `${FS.cacheDirectory}echo-edit-${Date.now()}.jpg`;
         await FS.writeAsStringAsync(out, b64, { encoding: FS.EncodingType.Base64 });
-        return out;
+        return { uri: out, width: w, height: h };
       },
-    }), [img, matrix, vignette, drawAsImage, SkImageComp, ColorMatrix, ImageFormat, Group, Rect, RadialGradient, vec]);
+    }), [drawAsImage, SkImageComp, ColorMatrix, ImageFormat, Group, Rect, RadialGradient, vec, Path, SkText]);
 
     if (!img && failedUri === uri) {
       // Crop, rotate and Done still work on the file; only the live colour

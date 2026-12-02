@@ -39,3 +39,40 @@ export function scrubFraction(x: number, width: number): number {
  * left out of the published post.
  */
 export const MAX_POST_PHOTOS = 6;
+
+/** What the photo editor hands back: the file it wrote, and that file's pixel size when it knows it. */
+export interface EditedPhoto {
+  uri: string;
+  width?: number | null;
+  height?: number | null;
+}
+
+interface PhotoLike {
+  uri: string;
+  base64?: string | null;
+  mimeType?: string | null;
+  fileName?: string | null;
+  width?: number | null;
+  height?: number | null;
+}
+
+/**
+ * `images` with the photo at `index` replaced by its edited version.
+ *
+ * The picker's description of a photo (its type, file name and pixel size) stops being true the moment
+ * the editor writes a new file: the editor always saves a JPEG, and a crop changes the shape. Carried
+ * over, the old size framed a cropped photo in the original's shape in the composer, so a crop that was
+ * applied looked as if it was not, and a PNG's type labelled JPEG bytes at upload. What is still true of
+ * the photo (the description for screen readers) is kept.
+ */
+export function withEditedPhoto<T extends PhotoLike>(images: readonly T[], index: number, edited: EditedPhoto): T[] {
+  return images.map((img, i) => (i !== index ? img : {
+    ...img,
+    uri: edited.uri,
+    base64: null,
+    mimeType: 'image/jpeg',
+    fileName: null,
+    width: edited.width ?? null,
+    height: edited.height ?? null,
+  }));
+}
