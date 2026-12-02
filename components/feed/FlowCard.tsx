@@ -56,12 +56,13 @@ function formatCount(n: number): string {
 // carry their name for screen readers.
 const RAIL_BUTTON = 48;
 
-function ActionButton({ icon: Icon, color = '#fff', label, count, onPress, dimmed = false }: {
-  icon: any; color?: string; label: string; count?: string; onPress: () => void; dimmed?: boolean;
+function ActionButton({ icon: Icon, color = '#fff', label, count, onPress, onLongPress, dimmed = false }: {
+  icon: any; color?: string; label: string; count?: string; onPress: () => void; onLongPress?: () => void; dimmed?: boolean;
 }) {
   return (
     <Pressable
       onPress={onPress}
+      onLongPress={onLongPress}
       hitSlop={4}
       accessibilityRole="button"
       accessibilityLabel={count ? `${label}, ${count}` : label}
@@ -365,6 +366,8 @@ export function FlowCard({ item, index, height: heightProp }: { item: FeedItem; 
             label={item.isLiked ? 'Unlike' : 'Like'}
             count={formatCount(item.likes) || '0'}
             onPress={() => toggleLike({ echoId: item.id, like: !item.isLiked })}
+            // Hold the heart to see who liked it.
+            onLongPress={() => router.push(`/likes/${item.id}` as never)}
           />
           <ActionButton
             icon={ChatCircle}

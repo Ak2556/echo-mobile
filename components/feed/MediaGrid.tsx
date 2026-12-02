@@ -5,12 +5,13 @@ import {
   type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent,
 } from 'react-native';
 import { Image } from 'expo-image';
-import { ImageSquare, MagnifyingGlassPlus } from 'phosphor-react-native';
+import { ArrowClockwise, ImageSquare, MagnifyingGlassPlus } from 'phosphor-react-native';
 import { useTheme } from '../../lib/ui/theme';
 import { ZoomableImageViewer } from '../ui/ZoomableImageViewer';
 import { MEDIA_FADE_MS, mediaPlaceholderTint } from './mediaPlaceholder';
 import { isTabletPortrait, knownPhotoAspect, PHOTO_CROP_POSITION, rememberPhotoAspect, singlePhotoFrame } from '../../lib/media/mediaFrame';
 import { useDataSaverPhoto } from '../../lib/media/dataSaverImages';
+import { usePhotoRetry } from '../../lib/media/usePhotoRetry';
 import { useAppStore } from '../../store/useAppStore';
 import { ttx } from '../../lib/i18n/i18n';
 import { useA11ySignals } from '../../lib/ui/a11ySignals';
@@ -59,10 +60,15 @@ function GridImage({ uri, onSize, centered = false, priority }: {
 }) {
   const dataSaver = useAppStore(s => s.dataSaver);
   const { held, load } = useDataSaverPhoto(uri, dataSaver);
+  // expo-image asks once and leaves a failed photo as its background tint for good; this asks again.
+  const retry = usePhotoRetry(uri);
   // Data Saver: nothing is downloaded until the person asks for this photo.
   if (held) return <HeldPhoto uri={uri} onLoad={load} />;
+  if (retry.failed) return <FailedPhoto uri={uri} onRetry={retry.retry} />;
   return (
     <Image
+      // A retry is a new view, hence a new request: the same view told the same source would not ask again.
+      key={retry.generation}
       source={{ uri }}
       style={{ width: '100%', height: '100%', backgroundColor: mediaPlaceholderTint(uri) }}
       contentFit="cover"
@@ -71,7 +77,8 @@ function GridImage({ uri, onSize, centered = false, priority }: {
       // frame gets that percentage applied to free space of either sign, which
       // pushed it down and left a band of tint along its top. Those centre.
       contentPosition={centered ? undefined : PHOTO_CROP_POSITION}
-      onLoad={onSize ? e => onSize(e.source.width, e.source.height) : undefined}
+      onLoad={e => { retry.onLoad(); onSize?.(e.source.width, e.source.height); }}
+      onError={retry.onError}
       priority={priority}
       cachePolicy="memory-disk"
       // Ties the decoded bitmap to this URI rather than to the recycled view,
@@ -99,6 +106,26 @@ function HeldPhoto({ uri, onLoad }: { uri: string; onLoad: () => void }) {
       <ImageSquare color="rgba(255,255,255,0.85)" size={26} weight="duotone" />
       <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: '600' }}>{ttx('Tap to load photo')}</Text>
       <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11 }}>{ttx('Data Saver is on')}</Text>
+    </Pressable>
+  );
+}
+
+/**
+ * The tile a photo shows once its downloads have failed and the quiet retries are used up. A tap asks
+ * again, and so does the connection coming back. It is a Pressable of its own, like HeldPhoto, so the
+ * tap is not taken by the card around it.
+ */
+function FailedPhoto({ uri, onRetry }: { uri: string; onRetry: () => void }) {
+  return (
+    <Pressable
+      onPress={onRetry}
+      accessibilityRole="button"
+      accessibilityLabel={ttx("Couldn't load photo. Tap to try again")}
+      style={{ width: '100%', height: '100%', backgroundColor: mediaPlaceholderTint(uri), alignItems: 'center', justifyContent: 'center', gap: 6 }}
+    >
+      <ArrowClockwise color="rgba(255,255,255,0.85)" size={26} weight="bold" />
+      <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: '600' }}>{ttx("Couldn't load photo")}</Text>
+      <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11 }}>{ttx('Tap to try again')}</Text>
     </Pressable>
   );
 }

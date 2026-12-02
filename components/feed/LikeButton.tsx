@@ -16,9 +16,16 @@ interface LikeButtonProps {
   echoId: string;
   initialLikes: number;
   initialLiked?: boolean;
+  /**
+   * Held press. With it set, holding the heart runs this instead of toggling the like
+   * (Pressable skips onPress once a long press has fired), so a hold can open the list of
+   * who liked the post without also unliking it.
+   */
+  onLongPress?: () => void;
+  accessibilityHint?: string;
 }
 
-export function LikeButton({ echoId, initialLikes, initialLiked = false }: LikeButtonProps) {
+export function LikeButton({ echoId, initialLikes, initialLiked = false, onLongPress, accessibilityHint }: LikeButtonProps) {
   const remote = isSupabaseRemote();
   const qc = useQueryClient();
   const toggleLocalLike = useAppStore(s => s.toggleLike);
@@ -77,12 +84,14 @@ export function LikeButton({ echoId, initialLikes, initialLiked = false }: LikeB
   return (
     <AnimatedPressable
       onPress={handlePress}
+      onLongPress={onLongPress}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 99 }}
       depth="medium"
       fadeOnPress
       haptic="none"
       performanceMode="hot"
       accessibilityLabel={liked ? 'Unlike' : 'Like'}
+      accessibilityHint={accessibilityHint}
       accessibilityRole="button"
     >
       <Animated.View style={heartStyle}>
