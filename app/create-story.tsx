@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { ICON_SIZE } from '../lib/ui/icons';
 import { V2FeatureGuard } from '../components/common/V2FeatureGuard';
 import { useVoiceScreenActions } from '../lib/voice/useVoiceScreenActions';
-import { View, Text, TextInput, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, TextInput, ScrollView, } from 'react-native';
+import { KeyboardAvoidingView } from '../components/ui/KeyboardAvoidingView';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Animated, { FadeInDown, FadeIn } from 'react-native-reanimated';
@@ -112,7 +113,7 @@ function CreateStoryScreenInner() {
         <Button label={ttx("Share")} onPress={handlePublish} size="compact" disabled={!canPublish} loading={publishing} leftIcon={PaperPlaneTilt} />
       </View>
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView style={{ flex: 1, paddingHorizontal: 16, paddingTop: 16 }} showsVerticalScrollIndicator={false}>
           <Animated.View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }} entering={animation(FadeIn.delay(50))}>
             <View style={[{ marginRight: 12 }, { borderRadius: 24, borderWidth: 2.5, borderColor: colors.accent }]}>

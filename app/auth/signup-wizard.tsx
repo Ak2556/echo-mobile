@@ -4,9 +4,9 @@ import { useVoiceScreenActions } from '../../lib/voice/useVoiceScreenActions';
 import { saveMyDateOfBirth, syncInterests } from '../../lib/supabaseEchoApi';
 import { cleanUsername } from '../../lib/social/username';
 import {
-  View, Text, TextInput, ScrollView, Platform, useWindowDimensions,
-  KeyboardAvoidingView, ActivityIndicator, Image, Alert,
+  View, Text, TextInput, ScrollView, useWindowDimensions, ActivityIndicator, Image, Alert,
 } from 'react-native';
+import { KeyboardAvoidingView } from '../../components/ui/KeyboardAvoidingView';
 import * as ImagePicker from 'expo-image-picker';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -666,7 +666,7 @@ export default function SignupWizard() {
     <SafeAreaView style={{ flex: 1, backgroundColor: DARK.bg }}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
       >
         <View style={{ height: 3, backgroundColor: DARK.raised, width: '100%' }}>
           <Animated.View style={[{ height: 3, backgroundColor: ACCENT }, progressBarStyle]} />

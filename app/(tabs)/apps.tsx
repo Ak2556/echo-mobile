@@ -246,7 +246,7 @@ export default function AppsScreen() {
         onScroll={handleScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
       >
         {/* Unified search: tools and your content in one box, the same field Explore uses. */}
         <SearchBar value={query} onChangeText={runSearch} placeholder={ttx("Search tools, notes, habits…")} />
