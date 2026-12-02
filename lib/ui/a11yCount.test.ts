@@ -41,7 +41,9 @@ describe('audit fixes', () => {
     expect(explore).toMatch(/<View\s+style=\{\{\s+minHeight: 36,/);
   });
 
-  it('N2: Flow cards clear the floating tab bar with the shared padding', () => {
-    expect(src('components/feed/FlowCard.tsx')).toMatch(/paddingBottom: layout\.bottomChromePadding/);
+  it('N2: Flow cards clear the floating tab bar with the shared clearance', () => {
+    // bottomBarClearance is the pill's height and offset plus a 12pt gap. bottomChromePadding is the
+    // scroll-list padding and left an empty band under a full-screen card.
+    expect(src('components/feed/FlowCard.tsx')).toMatch(/layout\.bottomBarClearance/);
   });
 });

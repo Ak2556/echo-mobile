@@ -293,8 +293,11 @@ export function FlowCard({ item, index, height: heightProp }: { item: FeedItem; 
         locations={[0, 0.45, 1]}
         style={{
           position: 'absolute', bottom: 0, left: 0, right: 0,
-          // Clear the floating tab bar the way every other screen does.
-          paddingTop: 96, paddingBottom: layout.bottomChromePadding,
+          // Sit 12pt above the floating tab pill, not the scroll-list padding every other screen
+          // uses: that one reserves 110pt plus the inset so the last row can scroll clear, which on
+          // a full-screen card left a ~56pt empty band between the caption and the pill.
+          // Desktop has no pill, so it keeps its own padding.
+          paddingTop: 96, paddingBottom: layout.isDesktop ? layout.bottomChromePadding : layout.bottomBarClearance,
           paddingHorizontal: 16, flexDirection: 'row', alignItems: 'flex-end',
           justifyContent: 'space-between', pointerEvents: 'box-none'
         }}
