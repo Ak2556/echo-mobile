@@ -70,6 +70,11 @@ export interface ReactionCounts {
   disagree: number;
 }
 
+/** One page of a post that mixes photos and a video, in display order. */
+export type MediaItem =
+  | { kind: 'photo'; uri: string }
+  | { kind: 'video'; uri: string };
+
 export interface FeedItem {
   id: string;
   userId: string;
@@ -118,8 +123,14 @@ export interface FeedItem {
   };
   // Rich media
   postType?: 'text' | 'photo' | 'video' | 'poll' | 'musing';
-  mediaUris?: string[];   // up to 4 photo URIs (local device or remote Supabase Storage)
+  mediaUris?: string[];   // photo URIs, up to 6 (local device or remote Supabase Storage)
   videoUri?: string;      // single video URI (local or remote)
+  /**
+   * The post's media in the order it is shown, set only when it holds both photos
+   * and a video. `mediaUris` then lists just the photos and `videoUri` the video,
+   * so every screen that knows only those two fields still shows the photos.
+   */
+  mediaItems?: MediaItem[];
   videoQualities?: { label: string; uri: string }[]; // quality tiers for picker
   poll?: Poll;
   // If this is a repost

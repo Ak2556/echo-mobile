@@ -249,12 +249,13 @@ export default function ThreadDetailScreen() {
         {/* Entrance choreography: the screen lifts in (fade_from_bottom on
             the stack), then media settles first and the article staggers
             in beneath it — reads as continuity from the tapped feed card. */}
-        {item.postType === 'photo' && item.mediaUris && item.mediaUris.length > 0 ? (
+        {(item.postType === 'photo' || !!item.mediaItems) && item.mediaUris && item.mediaUris.length > 0 ? (
           <Animated.View entering={FadeIn.duration(260)} style={{ marginBottom: 18, marginHorizontal: -8, borderRadius: 22, overflow: 'hidden' }}>
-            <MediaGrid echoId={item.id} uris={item.mediaUris} allowDownloads={item.allowDownloads !== false} />
+            {/* A post that mixes photos and a video swipes through both; its video page opens the same full-screen view a plain video post does. */}
+            <MediaGrid echoId={item.id} uris={item.mediaUris} items={item.mediaItems} onOpenVideo={openVideoFullscreen} allowDownloads={item.allowDownloads !== false} />
           </Animated.View>
         ) : null}
-        {item.postType === 'video' && item.videoUri ? (
+        {item.postType === 'video' && item.videoUri && !item.mediaItems ? (
           <Animated.View entering={FadeIn.duration(260)} style={{ marginBottom: 18, marginHorizontal: -8, borderRadius: 22, overflow: 'hidden' }}>
             <InlineVideo
               uri={item.videoUri}

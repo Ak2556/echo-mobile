@@ -14,6 +14,16 @@ interface VideoTileProps {
   borderRadius: number;
   viewCount?: number;
   onPress: () => void;
+  /**
+   * Fill whatever box it is in instead of taking the feed's own video frame. For a
+   * video that is one page of a photo carousel, which already sets the frame.
+   */
+  fill?: boolean;
+  /**
+   * False holds back taking a frame from the clip. A carousel turns it on for the
+   * page on screen only, so a video two swipes away costs nothing until it is near.
+   */
+  posterEnabled?: boolean;
 }
 
 /**
@@ -26,17 +36,17 @@ interface VideoTileProps {
  * tile costs nothing to scroll past, shows what the clip is, and a tap opens the
  * tab for scrolling short video, on this clip (see tapTarget.flowRoute).
  */
-export function VideoTile({ uri, borderRadius, viewCount, onPress }: VideoTileProps) {
+export function VideoTile({ uri, borderRadius, viewCount, onPress, fill = false, posterEnabled = true }: VideoTileProps) {
   const { t } = useI18n();
   const { width, height } = useWindowDimensions();
-  const poster = useVideoPoster(uri);
+  const poster = useVideoPoster(posterEnabled ? uri : undefined);
   const place = t('nav.watch');
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${ttx('Watch')} · ${place}`}
-      style={[{ borderRadius, overflow: 'hidden', backgroundColor: '#0B0B0F' }, singleMediaFrame(width, height)]}
+      style={[{ borderRadius, overflow: 'hidden', backgroundColor: '#0B0B0F' }, fill ? { width: '100%', height: '100%' } : singleMediaFrame(width, height)]}
     >
       {poster ? (
         <Image source={poster} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={160} />

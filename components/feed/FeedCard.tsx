@@ -312,13 +312,22 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
 
   // A photo post's thread page is the same photo, title and actions again, so
   // tapping the card shows the photo full screen instead of opening it.
-  const isPhotoPost = item.postType === 'photo' && (item.mediaUris?.length ?? 0) > 0;
+  // A post that mixes photos and a video counts as a photo post: it has photos, and
+  // its video is one more page of the same swipeable set.
+  const isPhotoPost = (item.postType === 'photo' || !!item.mediaItems) && (item.mediaUris?.length ?? 0) > 0;
+  // A video page of that set is a still frame; tapping it opens the clip in Watch,
+  // as the tile of a plain video post does.
+  const openClipInWatch = useCallback(
+    () => openRoute({ pathname: '/(tabs)/watch', params: { echoId: item.id } } as Href),
+    [item.id],
+  );
 
   // Several photos are a row you swipe through, so the card's own horizontal
   // swipe (like / save) is switched off for them: one drag must not scroll the
   // photos and also like the post. The actions stay bound for screen readers
   // and are one tap away on the action row.
-  const hasPhotoCarousel = item.postType === 'photo' && isPhotoCarousel(item.mediaUris?.length ?? 0);
+  // A mixed post counts its video as a page too (mediaItems is every page in order).
+  const hasPhotoCarousel = isPhotoPost && isPhotoCarousel(item.mediaItems?.length ?? item.mediaUris?.length ?? 0);
 
   const handleMainPress = useCallback(() => {
     if (remote) void recordRemoteEchoView(item.id);
@@ -420,7 +429,7 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
 
   const isHero =
     isPhotoPost ||
-    (item.postType === 'video' && !!item.videoUri);
+    (item.postType === 'video' && !!item.videoUri && !item.mediaItems);
 
   const menuActions: ActionItem[] = [
     ...(item.userId === currentUserId ? [{
@@ -623,10 +632,10 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
           style={{ borderRadius: 28, overflow: 'hidden', backgroundColor: colors.isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(255, 255, 255, 0.8)', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.glassBorder, shadowColor: colors.isDark ? '#000' : '#888', shadowOpacity: colors.isDark ? 0.35 : 0.15, shadowRadius: 24, shadowOffset: { width: 0, height: 12 } }}
         >
           <View style={{ height: heroHeight }}>
-            {item.postType === 'photo' && (
-              <MediaGrid echoId={item.id} uris={item.mediaUris!} height={heroHeight} allowDownloads={item.allowDownloads !== false} />
+            {isPhotoPost && (
+              <MediaGrid echoId={item.id} uris={item.mediaUris!} items={item.mediaItems} onOpenVideo={openClipInWatch} height={heroHeight} allowDownloads={item.allowDownloads !== false} />
             )}
-            {item.postType === 'video' && item.videoUri && (
+            {item.postType === 'video' && item.videoUri && !item.mediaItems && (
               <VideoPreview uri={item.videoUri} height={heroHeight} borderRadius={0} echoId={item.id} />
             )}
 
@@ -980,18 +989,18 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
           </>
         )}
 
-        {item.postType === 'photo' && (
+        {(item.postType === 'photo' || !!item.mediaItems) && (
           <View style={{ marginBottom: 12 }}>
             {!!item.prompt && (
               <Text style={{ fontSize: textSize, color: colors.text, marginBottom: 10 }} numberOfLines={compactFeed ? 1 : 3}>{captionOf(item.prompt)}</Text>
             )}
             {item.mediaUris && item.mediaUris.length > 0 && (
-              <MediaGrid echoId={item.id} uris={item.mediaUris} allowDownloads={item.allowDownloads !== false} />
+              <MediaGrid echoId={item.id} uris={item.mediaUris} items={item.mediaItems} onOpenVideo={openClipInWatch} allowDownloads={item.allowDownloads !== false} />
             )}
           </View>
         )}
 
-        {item.postType === 'video' && item.videoUri && (
+        {item.postType === 'video' && item.videoUri && !item.mediaItems && (
           <View style={{ marginBottom: 12 }}>
             {!!item.prompt && (
               <Text style={{ fontSize: textSize, color: colors.text, marginBottom: 10 }} numberOfLines={compactFeed ? 1 : 3}>{captionOf(item.prompt)}</Text>
