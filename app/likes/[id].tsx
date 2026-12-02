@@ -14,7 +14,7 @@ import { useTheme } from '../../lib/ui/theme';
 import { useEchoLikers } from '../../hooks/queries/useEchoLikers';
 import { ttx } from '../../lib/i18n/i18n';
 
-/** Who liked a post: opened from the Like button of your own post (long-press) or its menu. */
+/** Who liked a post: opened by holding the Like button of any post, or from the post's menu. */
 export default function LikesScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -44,6 +44,11 @@ export default function LikesScreen() {
         <FlashList
           data={data}
           keyExtractor={item => item.id}
+          // The list is newest-first and is shown from the cache before it is refetched, so the
+          // fresh result usually puts new likers at the top. FlashList keeps the row you are
+          // looking at pinned by default, which pushed those new rows above the screen: the
+          // header said "Likes (3)" over two rows, and the missing one was the newest.
+          maintainVisibleContentPosition={{ disabled: true }}
           renderItem={({ item }) => (
             <UserRow
               user={item}

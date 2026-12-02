@@ -4,7 +4,7 @@
  *
  * A card's own long press (share the post) is a native gesture and starts after
  * 320 ms. A button inside the card that has a long press of its own, such as the
- * heart on your own post (who liked it) or the repost button (quote or undo),
+ * heart (who liked it) or the repost button (quote or undo),
  * waits React Native's default 500 ms, so the card always won and the button's
  * long press never ran. The card now steps aside for touches that begin inside
  * the band the buttons live in.
