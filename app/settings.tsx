@@ -35,6 +35,7 @@ import { signOut } from '../lib/auth';
 import { deleteRemoteAIConversations, updateRemoteProfile, fetchCurrentUserProfile } from '../lib/supabaseEchoApi';
 import { syncNotificationProfile } from '../lib/ai/personalNudges';
 import { clearPushToken, registerForPush } from '../lib/notifications/push';
+import { toggleOutcome } from '../lib/notifications/pushRegistration';
 import { useResponsiveLayout } from '../lib/ui/responsive';
 import { isSupabaseRemote } from '../lib/core/remoteConfig';
 import { captureException } from '../lib/core/monitoring';
@@ -658,13 +659,9 @@ export default function SettingsScreen() {
     }
 
     s.setNotificationsEnabled(true);
-    const result = await registerForPush();
-    if (!result.granted) {
-      s.setNotificationsEnabled(false);
-      showToast('Notifications permission denied', '');
-    } else {
-      showToast('Push notifications enabled', 'Done');
-    }
+    const outcome = toggleOutcome(await registerForPush());
+    s.setNotificationsEnabled(outcome.enabled);
+    showToast(outcome.message, outcome.action);
   };
 
   const handleProfilePhotoVisibleToggle = async (visible: boolean) => {

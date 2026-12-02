@@ -11,6 +11,7 @@ import { useAppStore } from '../store/useAppStore';
 import { useTheme } from '../lib/ui/theme';
 import { showToast } from '../components/ui/Toast';
 import { clearPushToken, registerForPush } from '../lib/notifications/push';
+import { toggleOutcome } from '../lib/notifications/pushRegistration';
 import { syncNotificationPrefs } from '../lib/notifications/prefsSync';
 import { ttx } from '../lib/i18n/i18n';
 import { SWITCH_THUMB } from '../lib/ui/fixedColors';
@@ -37,9 +38,9 @@ export default function NotificationPrefsScreen() {
       return;
     }
 
-    const result = await registerForPush();
-    setNotificationsEnabled(result.granted);
-    showToast(result.granted ? 'Push notifications enabled' : 'Notifications permission denied', result.granted ? 'Done' : '');
+    const outcome = toggleOutcome(await registerForPush());
+    setNotificationsEnabled(outcome.enabled);
+    showToast(outcome.message, outcome.action);
   };
 
   const ToggleRow = ({ icon: Icon, iconColor, label, subtitle, value, onValueChange }: {

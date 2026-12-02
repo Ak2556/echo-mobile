@@ -35,8 +35,9 @@ public tables.
    "succeeded" for jobs that were only queued).
 4. **Edge function secrets**: `supabase secrets set ...` for each secret the functions read (the three
    shared secrets above must equal the vault values; plus the model keys, Resend, Razorpay,
-   RevenueCat, LiveKit, the R2 worker URL and purge secret). `supabase secrets list` on the old project
-   names them while it exists.
+   RevenueCat, LiveKit, the R2 worker URL and purge secret, and `IOS_PUSH_ENABLED`: exactly `true` once
+   Expo holds the app's APNs credentials, and with anything else every iOS device is skipped without an
+   error). `supabase secrets list` on the old project names them while it exists.
 5. `supabase functions deploy` for every function in `supabase/functions/`. `verify_jwt` settings are in
    `supabase/config.toml`.
 6. Point the app (`EXPO_PUBLIC_SUPABASE_URL` / anon key) and the R2 worker (its Supabase URL) at the new

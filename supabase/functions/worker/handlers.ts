@@ -34,7 +34,8 @@ const push: Handler = async (msg, ctx) => {
   }
   const { data: n, error } = await ctx.db
     .from('notifications')
-    .select('user_id, type, target_id, target_kind, actor_id, preview')
+    // id and created_at are what the daily cap replays the day up to.
+    .select('id, user_id, type, target_id, target_kind, actor_id, preview, created_at')
     .eq('id', String(msg.notification_id))
     .maybeSingle();
   if (error) throw error;
