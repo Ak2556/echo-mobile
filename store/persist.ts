@@ -170,18 +170,91 @@ export function createPersist(deps: PersistDeps) {
   return { storage, storageIsAsyncFallback, storageHydrate, persistGet, persistSet, persistDelete };
 }
 
-function loadMMKV(): MMKVInstance | null {
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { createMMKV } = require('react-native-mmkv');
-    const instance = createMMKV({ id: 'echo' }) as MMKVInstance;
+export interface MMKVOpenDeps {
+  /** react-native-mmkv's createMMKV. May throw. Mutates the config it is given. */
+  createMMKV: (config: { id: string; path?: string }) => MMKVInstance;
+  /** A folder inside this app to keep the file in when the default one is unusable. */
+  fallbackPath: () => string | null;
+  /** Told once when the default location failed, so the fallback is never silent. */
+  onFallback?: (reason: unknown) => void;
+}
+
+/**
+ * Open the MMKV file, or null when it cannot be opened at all.
+ *
+ * react-native-mmkv 4 on iOS keeps the file in the App Group container named by
+ * AppGroupIdentifier in Info.plist, and `createMMKV` throws when the app is not
+ * entitled to that group. That happened on a real iPhone (a simulator never
+ * enforces entitlements, so it never showed there) and the old loader turned the
+ * throw into "no MMKV": the app stayed on AsyncStorage without a trace.
+ *
+ * So the default location is tried first, which keeps every build that can use
+ * the group on the file it already has, and only a failure there retries once with
+ * an explicit folder inside the app, which skips the app-group lookup entirely.
+ * Each attempt gets its own config object because createMMKV writes the app-group
+ * path into the one it is given before it throws.
+ */
+export function openMMKV(deps: MMKVOpenDeps): MMKVInstance | null {
+  const attempt = (config: { id: string; path?: string }): MMKVInstance => {
+    const instance = deps.createMMKV(config);
     // Touch it once so a lazy/broken native binding fails here (-> fallback)
     // rather than silently later.
     instance.getString('__probe__');
     return instance;
+  };
+
+  let firstError: unknown;
+  try {
+    return attempt({ id: 'echo' });
+  } catch (e) {
+    firstError = e;
+  }
+
+  let path: string | null = null;
+  try { path = deps.fallbackPath(); } catch { path = null; }
+  if (!path) return null;
+
+  try {
+    const instance = attempt({ id: 'echo', path });
+    try { deps.onFallback?.(firstError); } catch { /* reporting is best effort */ }
+    return instance;
   } catch {
     return null;
   }
+}
+
+/**
+ * `<Documents>/mmkv`, the folder react-native-mmkv itself defaults to, from the
+ * document directory as expo-file-system reports it ("file:///.../Documents/").
+ * MMKV wants a plain path, not a URI.
+ */
+export function mmkvFolderFromDocumentUri(uri: string): string | null {
+  if (typeof uri !== 'string') return null;
+  let dir = uri.replace(/^file:\/\//, '');
+  try { dir = decodeURIComponent(dir); } catch { /* keep it as given */ }
+  dir = dir.replace(/\/+$/, '');
+  return dir.startsWith('/') ? `${dir}/mmkv` : null;
+}
+
+function documentsMmkvPath(): string | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Paths } = require('expo-file-system');
+    return mmkvFolderFromDocumentUri(Paths.document.uri);
+  } catch {
+    return null;
+  }
+}
+
+function loadMMKV(): MMKVInstance | null {
+  return openMMKV({
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    createMMKV: (config) => require('react-native-mmkv').createMMKV(config) as MMKVInstance,
+    fallbackPath: documentsMmkvPath,
+    onFallback: (reason) => {
+      console.warn('[persist] MMKV could not use its default location; using Documents/mmkv instead:', reason);
+    },
+  });
 }
 
 function loadAsyncStorage(): AsyncKV | null {
