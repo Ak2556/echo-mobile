@@ -31,3 +31,11 @@ export function scrubFraction(x: number, width: number): number {
   if (!width || width <= 0) return 0;
   return Math.min(1, Math.max(0, x / width));
 }
+
+/**
+ * The most photos one post carries. The composer's counter and picker and the
+ * uploader share this one number: they used to each have their own (six and four),
+ * so the fifth and sixth photo were chosen, shown in the composer and then quietly
+ * left out of the published post.
+ */
+export const MAX_POST_PHOTOS = 6;

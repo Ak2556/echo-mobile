@@ -24,7 +24,7 @@ import {
   Users, MagnifyingGlass, PencilSimple, CaretLeft, CaretRight,
 } from 'phosphor-react-native';
 import { ActionSheet } from '../components/common/ActionSheet';
-import { composerMediaAspect, formatClipDuration, parseTags } from '../lib/media/composerMedia';
+import { composerMediaAspect, formatClipDuration, parseTags, MAX_POST_PHOTOS } from '../lib/media/composerMedia';
 import { Button } from '../components/ui/Button';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { Avatar } from '../components/ui/Avatar';
@@ -53,7 +53,7 @@ import type { LocalImageUpload, LocalVideoUpload, UserSearchHit } from '../lib/s
 import { ON_MEDIA, ON_STATUS, SHADOW, STAGE } from '../lib/ui/fixedColors';
 
 
-const MAX_PHOTOS = 6;
+const MAX_PHOTOS = MAX_POST_PHOTOS;
 
 type PostType = 'text' | 'photo' | 'video' | 'poll' | 'musing';
 

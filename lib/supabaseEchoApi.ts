@@ -21,6 +21,7 @@ import { APP_LANGUAGES } from './i18n/languages';
 import { WORKER_URL, dmMediaUrl, uploadUrlEndpoint, versionedAvatarUrl } from './routing/workerUrl';
 import { downscaleForUpload, MAX_UPLOAD_EDGE } from './media/imageUploadPrep';
 import { echoMediaPath } from './media/echoMediaKey';
+import { MAX_POST_PHOTOS } from './media/composerMedia';
 
 async function translateFeedItems(items: FeedItem[]): Promise<FeedItem[]> {
   const contentLanguage = useAppStore.getState().contentLanguage;
@@ -390,7 +391,8 @@ export async function uploadEchoImages(images: UploadableImage[]): Promise<strin
   const urls: string[] = [];
   // Since we upload directly to S3 via presigned URLs, if one fails, we can't easily
   // delete the others without another worker endpoint. But R2 is cheap, orphaned files are okay.
-  for (let i = 0; i < Math.min(images.length, 4); i++) {
+  // The same limit the composer counts to, so a photo it lets you add is a photo that is posted.
+  for (let i = 0; i < Math.min(images.length, MAX_POST_PHOTOS); i++) {
     const { image, ext, contentType } = await prepareImageUpload(images[i], MAX_UPLOAD_EDGE.post);
     const path = echoMediaPath(uid, i, ext);
 
