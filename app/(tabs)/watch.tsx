@@ -261,6 +261,11 @@ export default function WatchScreen() {
                 item={item}
                 index={index}
                 height={pageHeight}
+                // The floating tab pill lies over the bottom of every page on phones and upright
+                // iPads: end the video above it so none of the picture is hidden. Desktop has a
+                // sidebar, and an iPad in landscape stands the pill on the left: nothing to clear,
+                // and the full page height is what keeps the landscape column 9:16.
+                clearTabBar={layout.navigationKind !== 'desktop-sidebar' && !layout.verticalTabBar}
               />
             </View>
           </View>
