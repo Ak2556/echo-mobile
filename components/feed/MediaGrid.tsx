@@ -39,7 +39,7 @@ interface MediaGridProps {
  * the new one decodes, and without a tint and a `transition` the image pops in
  * against grey.
  */
-function GridImage({ uri, onSize }: { uri: string; onSize?: (width: number, height: number) => void }) {
+function GridImage({ uri, onSize, centered = false }: { uri: string; onSize?: (width: number, height: number) => void; centered?: boolean }) {
   const dataSaver = useAppStore(s => s.dataSaver);
   const { held, load } = useDataSaverPhoto(uri, dataSaver);
   // Data Saver: nothing is downloaded until the person asks for this photo.
@@ -50,7 +50,10 @@ function GridImage({ uri, onSize }: { uri: string; onSize?: (width: number, heig
       style={{ width: '100%', height: '100%', backgroundColor: mediaPlaceholderTint(uri) }}
       contentFit="cover"
       // Upper-third crop, so a portrait photo keeps the face rather than the chest.
-      contentPosition={PHOTO_CROP_POSITION}
+      // Not for carousel pages: a page whose photo is a different shape from the
+      // frame gets that percentage applied to free space of either sign, which
+      // pushed it down and left a band of tint along its top. Those centre.
+      contentPosition={centered ? undefined : PHOTO_CROP_POSITION}
       onLoad={onSize ? e => onSize(e.source.width, e.source.height) : undefined}
       cachePolicy="memory-disk"
       // Ties the decoded bitmap to this URI rather than to the recycled view,
@@ -223,7 +226,7 @@ function PhotoCarousel({ uris, frame, borderRadius, fallbackWidth, onOpen, photo
             onPress={() => onOpen(i)}
             style={{ width: pageW, height: size?.h ?? '100%' }}
           >
-            <GridImage uri={uri} onSize={i === 0 ? onFirstSize : undefined} />
+            <GridImage uri={uri} onSize={i === 0 ? onFirstSize : undefined} centered />
           </Pressable>
         ))}
       </ScrollView>
