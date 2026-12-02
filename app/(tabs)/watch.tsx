@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { VideoProbeOverlay } from '../../components/dev/VideoProbeOverlay';
-import { View, Text, Pressable, RefreshControl, FlatList } from 'react-native';
+import { View, Text, Pressable, RefreshControl, FlatList, Platform, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -97,6 +97,17 @@ export default function WatchScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const layout = useResponsiveLayout();
+
+  // One page is exactly the list's own height. Cards were sized from the window height and the snapping
+  // used it too, but the list itself can be a few points taller or shorter than the window (system bars,
+  // edge to edge), so each page ended up off the snap point and the list nudged back: the bounce on
+  // Android. Measuring the list and using that for the cards, the snap and the offsets keeps them equal.
+  const [listHeight, setListHeight] = useState(0);
+  const pageHeight = listHeight > 0 ? listHeight : layout.height;
+  const onListLayout = useCallback((e: LayoutChangeEvent) => {
+    const h = Math.round(e.nativeEvent.layout.height);
+    setListHeight(prev => (Math.abs(prev - h) < 1 ? prev : h));
+  }, []);
 
   const setActiveEchoId = useActiveVideoStore(s => s.setActiveEchoId);
   const setWarmEchoIds = useActiveVideoStore(s => s.setWarmEchoIds);
@@ -219,10 +230,18 @@ export default function WatchScreen() {
         viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
         data={feed}
         style={{ width: '100%', height: '100%' }}
-        pagingEnabled
-        snapToInterval={layout.height}
+        onLayout={onListLayout}
+        // iOS pages natively. On Android pagingEnabled and snapToInterval both snap, to two different
+        // idea of a page, which is what made the list settle, jump and settle again.
+        pagingEnabled={Platform.OS === 'ios'}
+        snapToInterval={pageHeight}
         snapToAlignment="start"
         decelerationRate="fast"
+        // One video per swipe: a hard fling no longer carries on through several.
+        disableIntervalMomentum
+        // Android 12+ stretches the content at the first and last card, which reads as a bounce on a pager.
+        overScrollMode="never"
+        getItemLayout={(_, index) => ({ length: pageHeight, offset: pageHeight * index, index })}
         initialNumToRender={2}
         maxToRenderPerBatch={2}
         windowSize={3}
@@ -231,6 +250,7 @@ export default function WatchScreen() {
           <FlowCard
             item={item}
             index={index}
+            height={pageHeight}
           />
         )}
         keyExtractor={(item) => item.id}

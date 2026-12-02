@@ -7,7 +7,7 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { HeartStraight, ChatCircle, ShareNetwork, BookmarkSimple, DownloadSimple, SpeakerHigh, SpeakerSlash, MusicNotesPlus, Play, Pause } from 'phosphor-react-native';
+import { HeartStraight, ChatCircle, ShareNetwork, BookmarkSimple, DownloadSimple, SpeakerHigh, SpeakerSlash, Play, Pause, Eye, Plus } from 'phosphor-react-native';
 import { FeedItem } from '../../types/index';
 import { VideoPreview } from './VideoPreview';
 import { useResponsiveLayout } from '../../lib/ui/responsive';
@@ -24,6 +24,9 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { personName } from '../../lib/social/personName';
 import { echoUrl } from '../../lib/routing/echoUrl';
+import { useFollow } from '../../hooks/queries/useFollow';
+import { formatViewCount } from '../../lib/media/viewCount';
+import { captionLines } from '../../lib/feed/reverbCaption';
 
 const TEXT_SHADOW = {
   textShadowColor: 'rgba(0, 0, 0, 0.4)',
@@ -46,34 +49,47 @@ function formatCount(n: number): string {
   return String(n);
 }
 
-function ActionButton({ icon: Icon, color = '#fff', weight = 'regular', label, onPress, size = 36 }: any) {
+// One column of actions, every button the same 48 pt target and the same glyph size, so the rail reads as
+// one object. A count sits under the glyph where there is one worth showing; the rest are icon-only and
+// carry their name for screen readers.
+const RAIL_BUTTON = 48;
+
+function ActionButton({ icon: Icon, color = '#fff', label, count, onPress, dimmed = false }: {
+  icon: any; color?: string; label: string; count?: string; onPress: () => void; dimmed?: boolean;
+}) {
   return (
-    <Pressable onPress={onPress} style={{ alignItems: 'center', marginBottom: 20 }}>
-      <View style={ICON_SHADOW}>
-        <Icon size={size} color={color} weight={weight} />
+    <Pressable
+      onPress={onPress}
+      hitSlop={4}
+      accessibilityRole="button"
+      accessibilityLabel={count ? `${label}, ${count}` : label}
+      style={{ width: RAIL_BUTTON, alignItems: 'center', opacity: dimmed ? 0.5 : 1 }}
+    >
+      <View style={[{ height: 32, alignItems: 'center', justifyContent: 'center' }, ICON_SHADOW]}>
+        <Icon size={30} color={color} weight="fill" />
       </View>
-      {!!label && (
-        <Text style={{ 
-          color: '#fff', 
-          fontSize: 13, 
-          marginTop: 6,
-          fontWeight: '700',
-          ...TEXT_SHADOW
-        }}>
-          {label}
+      {count !== undefined && (
+        <Text style={{ color: '#fff', fontSize: 12, marginTop: 2, fontWeight: '600', fontVariant: ['tabular-nums'], ...TEXT_SHADOW }}>
+          {count}
         </Text>
       )}
     </Pressable>
   );
 }
 
-export function FlowCard({ item, index }: { item: FeedItem; index: number }) {
+export function FlowCard({ item, index, height: heightProp }: { item: FeedItem; index: number; height?: number }) {
   const { colors, font } = useTheme();
   const layout = useResponsiveLayout();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   
-  const height = layout.height;
+  // The list's own measured height when it gives one: a page that is not exactly as tall as the list's
+  // viewport makes the snapping land between pages, and the list nudges back (the bounce on Android).
+  const height = heightProp ?? layout.height;
+  const { isFollowing, isRequested, toggle: toggleFollow } = useFollow();
+  const currentUserId = useAppStore(s => s.userId);
+  const canFollow = !!item.userId && item.userId !== currentUserId && !isFollowing(item.userId) && !isRequested(item.userId);
+  const [captionOpen, setCaptionOpen] = useState(false);
   const { mutate: toggleLike } = useToggleRemoteLike();
   const [commentsOpen, setCommentsOpen] = useState(false);
   const { mutate: toggleBookmark } = useToggleRemoteBookmark();
@@ -194,7 +210,6 @@ export function FlowCard({ item, index }: { item: FeedItem; index: number }) {
           height={height}
           borderRadius={0}
           echoId={item.id}
-          viewCount={item.viewCount}
           paused={paused}
           // Safe here and only here: the Flow pages one full-screen card at a
           // time, so a card without a player is never on screen. The list keeps
@@ -266,64 +281,53 @@ export function FlowCard({ item, index }: { item: FeedItem; index: number }) {
       </Animated.View>
 
       <LinearGradient
-        colors={['transparent', 'rgba(0,0,0,0.3)', 'rgba(0,0,0,0.85)']}
-        locations={[0, 0.5, 1]}
+        colors={['transparent', 'rgba(0,0,0,0.28)', 'rgba(0,0,0,0.72)']}
+        locations={[0, 0.45, 1]}
         style={{
           position: 'absolute', bottom: 0, left: 0, right: 0,
-          // Clear the floating tab bar the way every other screen does. The old
-          // 56pt guess left each card's audio line half under the bar.
-          paddingTop: 80, paddingBottom: layout.bottomChromePadding,
+          // Clear the floating tab bar the way every other screen does.
+          paddingTop: 96, paddingBottom: layout.bottomChromePadding,
           paddingHorizontal: 16, flexDirection: 'row', alignItems: 'flex-end',
           justifyContent: 'space-between', pointerEvents: 'box-none'
         }}
       >
-        <View style={{ flex: 1, paddingRight: 30, paddingBottom: 10 }}>
-          <Pressable onPress={() => router.push(`/user/${item.userId}`)} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
-            <View style={{ 
-              width: 40, height: 40, borderRadius: 20, 
-              backgroundColor: avatarColor, overflow: 'hidden', 
-              marginRight: 10, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.9)',
-              ...ICON_SHADOW
-            }}>
-              {item.avatarUrl ? (
-                <Image source={item.avatarUrl} style={{ width: '100%', height: '100%' }} />
-              ) : (
-                <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>
-                    {item.displayName?.[0]?.toUpperCase() || 'E'}
-                  </Text>
-                </View>
-              )}
-            </View>
-            <Text style={[font.bodyBold, { color: '#fff', fontSize: 16, letterSpacing: 0.2, ...TEXT_SHADOW }]}>{personName(item)}</Text>
-            
-            {/* Tiny Follow Pill */}
-            {!item.isLiked && ( // Just an aesthetic mockup for the pill
-              <View style={{ marginLeft: 10, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: 'transparent', borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' }}>
-                <Text style={{ color: '#fff', fontSize: 11, fontWeight: '600' }}>{ttx('Follow')}</Text>
-              </View>
-            )}
+        <View style={{ flex: 1, paddingRight: 20 }}>
+          <Pressable onPress={() => router.push(`/user/${item.userId}`)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${personName(item)}, profile`}>
+            <Text numberOfLines={1} style={[font.bodyBold, { color: '#fff', fontSize: 16, letterSpacing: 0.1, ...TEXT_SHADOW }]}>{personName(item)}</Text>
           </Pressable>
-          
-          <Text style={[font.bodyMedium, { color: 'rgba(255,255,255,0.95)', fontSize: 15, lineHeight: 22, marginBottom: 12, ...TEXT_SHADOW }]} numberOfLines={3}>
-            {item.prompt}
-          </Text>
 
-          {/* Fake Music Track */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', opacity: 0.9 }}>
-            <MusicNotesPlus size={ICON_SIZE.xs} color="#fff" weight="fill" style={ICON_SHADOW} />
-            <Text style={{ color: '#fff', fontSize: 13, fontWeight: '500', marginLeft: 6, ...TEXT_SHADOW }}>Original Audio - {item.username}</Text>
-          </View>
+          {captionLines(item.prompt).length > 0 && (
+            <Pressable onPress={() => setCaptionOpen(o => !o)} accessibilityRole="button" accessibilityLabel={captionOpen ? 'Show less' : 'Show more'} style={{ marginTop: 6 }}>
+              <Text
+                style={[font.bodyMedium, { color: 'rgba(255,255,255,0.96)', fontSize: 14.5, lineHeight: 20, ...TEXT_SHADOW }]}
+                numberOfLines={captionOpen ? 12 : 2}
+              >
+                {captionLines(item.prompt).join('\n')}
+              </Text>
+            </Pressable>
+          )}
+
+          {item.viewCount !== undefined && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 8, opacity: 0.8 }}>
+              <Eye size={ICON_SIZE.xs} color="#fff" weight="fill" />
+              <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600', ...TEXT_SHADOW }}>{formatViewCount(item.viewCount)}</Text>
+            </View>
+          )}
         </View>
 
-        <View style={{ alignItems: 'center', paddingBottom: 10 }}>
-          <View style={{ alignItems: 'center', marginBottom: 20 }}>
-            <Pressable onPress={() => router.push(`/user/${item.userId}`)} style={{ 
-              width: 46, height: 46, borderRadius: 23, 
-              backgroundColor: avatarColor, overflow: 'hidden', 
-              borderWidth: 2, borderColor: '#fff',
-              ...ICON_SHADOW
-            }}>
+        <View style={{ alignItems: 'center', gap: 16 }}>
+          <View style={{ alignItems: 'center', marginBottom: canFollow ? 8 : 0 }}>
+            <Pressable
+              onPress={() => router.push(`/user/${item.userId}`)}
+              accessibilityRole="button"
+              accessibilityLabel={`${personName(item)}, profile`}
+              style={{
+                width: 48, height: 48, borderRadius: 24,
+                backgroundColor: avatarColor, overflow: 'hidden',
+                borderWidth: 2, borderColor: '#fff',
+                ...ICON_SHADOW
+              }}
+            >
               {item.avatarUrl ? (
                 <Image source={item.avatarUrl} style={{ width: '100%', height: '100%' }} />
               ) : (
@@ -334,42 +338,49 @@ export function FlowCard({ item, index }: { item: FeedItem; index: number }) {
                 </View>
               )}
             </Pressable>
-            <View style={{ position: 'absolute', bottom: -8, backgroundColor: colors.accent, borderRadius: 10, width: 20, height: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#000' }}>
-              <Text style={{ color: '#000', fontSize: 14, fontWeight: '900', lineHeight: 16 }}>+</Text>
-            </View>
+            {/* Follow, for real: it was a "+" that did nothing. Gone once you follow, or ask to. */}
+            {canFollow && (
+              <Pressable
+                onPress={() => toggleFollow(item.userId)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={`Follow ${personName(item)}`}
+                style={{ position: 'absolute', bottom: -9, backgroundColor: colors.accent, borderRadius: 11, width: 22, height: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#000' }}
+              >
+                <Plus size={13} color="#000" weight="bold" />
+              </Pressable>
+            )}
           </View>
 
-          <ActionButton 
-            icon={HeartStraight} 
-            color={item.isLiked ? '#FF2A54' : '#fff'} 
-            weight={item.isLiked ? 'fill' : 'fill'} 
-            label={formatCount(item.likes)}
+          <ActionButton
+            icon={HeartStraight}
+            color={item.isLiked ? '#FF2A54' : '#fff'}
+            label={item.isLiked ? 'Unlike' : 'Like'}
+            count={formatCount(item.likes) || '0'}
             onPress={() => toggleLike({ echoId: item.id, like: !item.isLiked })}
           />
-          <ActionButton 
-            icon={ChatCircle} 
-            weight="fill"
-            label={formatCount(item.commentCount) || '0'}
+          <ActionButton
+            icon={ChatCircle}
+            label="Comments"
+            count={formatCount(item.commentCount) || '0'}
             onPress={() => setCommentsOpen(true)}
           />
-          <ActionButton 
-            icon={BookmarkSimple} 
+          <ActionButton
+            icon={BookmarkSimple}
             color={item.isBookmarked ? '#FBBF24' : '#fff'}
-            weight="fill"
-            label={item.isBookmarked ? 'Saved' : 'Save'}
+            label={item.isBookmarked ? 'Remove from saved' : 'Save'}
             onPress={() => toggleBookmark({ echoId: item.id, bookmark: !item.isBookmarked })}
           />
           {item.allowDownloads !== false && (
             <ActionButton
               icon={DownloadSimple}
-              weight="fill"
-              label={saving ? 'Saving…' : 'Download'}
+              label={saving ? 'Saving' : 'Download'}
+              dimmed={saving}
               onPress={handleSaveToDevice}
             />
           )}
-          <ActionButton 
-            icon={ShareNetwork} 
-            weight="fill"
+          <ActionButton
+            icon={ShareNetwork}
             label="Share"
             onPress={() => {
               import('react-native').then(({ Share }) => {
