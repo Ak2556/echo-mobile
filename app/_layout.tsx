@@ -515,6 +515,7 @@ function RootLayout() {
           <Stack.Screen name="share" options={{ presentation: 'modal' }} />
           <Stack.Screen name="share-intent" options={{ presentation: 'modal' }} />
           <Stack.Screen name="comments/[id]" options={{ presentation: 'card' }} />
+          <Stack.Screen name="likes/[id]" options={{ presentation: 'card' }} />
           <Stack.Screen name="user/[id]" options={{ presentation: 'card' }} />
           <Stack.Screen name="messages/index" options={{ presentation: 'card' }} />
           <Stack.Screen name="messages/[id]" options={{ presentation: 'card' }} />
