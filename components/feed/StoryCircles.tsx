@@ -7,7 +7,7 @@ import Animated, { FadeInRight } from 'react-native-reanimated';
 import { AnimatedPressable } from '../ui/AnimatedPressable';
 import { Avatar } from '../ui/Avatar';
 import { useAppStore } from '../../store/useAppStore';
-import { useTheme } from '../../lib/ui/theme';
+import { useTheme, usePresenceUpdates } from '../../lib/ui/theme';
 import { usePresence } from '../../lib/social/presence';
 import { isSupabaseRemote } from '../../lib/core/remoteConfig';
 
@@ -15,6 +15,7 @@ export function StoryCircles() {
   const router = useRouter();
   const { getActiveStories, username, avatarColor, avatarUrl } = useAppStore();
   const { colors, animation, isUserOnline } = useTheme();
+  usePresenceUpdates(); // re-render the ring when its owner comes or goes online
   const stories = getActiveStories();
   usePresence(stories.map(s => s.userId));
   const remote = isSupabaseRemote();

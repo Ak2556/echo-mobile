@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -13,6 +13,7 @@ import Animated, {
   runOnJS,
   interpolate,
   Extrapolation,
+  type SharedValue,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { useAppStore } from '../../store/useAppStore';
@@ -115,10 +116,20 @@ export function GestureCard({
 
   const canSwipe = isSwipeEnabled({ disabled, swipeEnabled, swipeRight, swipeLeft });
 
+  // The reveal layers are mounted on the first touch rather than with the card: a touch
+  // starts well before the 14 pt it takes for a drag to begin, so they are in place by
+  // the time anything would show.
+  const [revealReady, setRevealReady] = useState(false);
+  const wakeReveals = useCallback(() => setRevealReady(true), []);
+
   const pan = useMemo(
     () =>
       Gesture.Pan()
         .enabled(canSwipe)
+        .onTouchesDown(() => {
+          'worklet';
+          runOnJS(wakeReveals)();
+        })
         // Horizontal intent only. Without both of these the card competes with
         // the list it lives in and vertical scrolling becomes unreliable.
         .activeOffsetX([-14, 14])
@@ -153,7 +164,7 @@ export function GestureCard({
           armed.value = 0;
           dx.value = withSpring(0, MOTION.settle);
         }),
-    [canSwipe, swipeRight, swipeLeft, commit, tick, dx, armed],
+    [canSwipe, swipeRight, swipeLeft, commit, tick, wakeReveals, dx, armed],
   );
 
   const doubleTapGesture = useMemo(
@@ -208,14 +219,6 @@ export function GestureCard({
     transform: [{ translateX: reduceMotion ? 0 : dx.value }],
   }));
 
-  const rightStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(dx.value, [0, DEFAULT_SWIPE.threshold], [0, 1], Extrapolation.CLAMP),
-  }));
-
-  const leftStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(dx.value, [-DEFAULT_SWIPE.threshold, 0], [1, 0], Extrapolation.CLAMP),
-  }));
-
   // Every gesture, republished where a screen reader can find it. The building
   // and dispatching live in ./gestureCardA11y so the parity is unit-tested.
   const candidates = useMemo(
@@ -232,16 +235,10 @@ export function GestureCard({
 
   return (
     <View style={[styles.host, style]}>
-      {revealRight ? (
-        <Animated.View style={[styles.reveal, styles.revealRight, rightStyle]} pointerEvents="none">
-          {revealRight}
-        </Animated.View>
-      ) : null}
-      {revealLeft ? (
-        <Animated.View style={[styles.reveal, styles.revealLeft, leftStyle]} pointerEvents="none">
-          {revealLeft}
-        </Animated.View>
-      ) : null}
+      {/* Only mounted once a finger is on the card: until then nothing is drawn (opacity 0),
+          and each layer carries an icon (four native views) and an animated style. */}
+      {revealReady && revealRight ? <RevealLayer dx={dx} side="right">{revealRight}</RevealLayer> : null}
+      {revealReady && revealLeft ? <RevealLayer dx={dx} side="left">{revealLeft}</RevealLayer> : null}
 
       <GestureDetector gesture={composed}>
         {/* collapsable={false}: these styles are pure layout, so RN would flatten
@@ -258,6 +255,20 @@ export function GestureCard({
         </Animated.View>
       </GestureDetector>
     </View>
+  );
+}
+
+/** What shows behind the card as it slides: it fades in over the commit distance. */
+function RevealLayer({ dx, side, children }: { dx: SharedValue<number>; side: 'left' | 'right'; children: React.ReactNode }) {
+  const fade = useAnimatedStyle(() => ({
+    opacity: side === 'right'
+      ? interpolate(dx.value, [0, DEFAULT_SWIPE.threshold], [0, 1], Extrapolation.CLAMP)
+      : interpolate(dx.value, [-DEFAULT_SWIPE.threshold, 0], [1, 0], Extrapolation.CLAMP),
+  }));
+  return (
+    <Animated.View style={[styles.reveal, side === 'right' ? styles.revealRight : styles.revealLeft, fade]} pointerEvents="none">
+      {children}
+    </Animated.View>
   );
 }
 

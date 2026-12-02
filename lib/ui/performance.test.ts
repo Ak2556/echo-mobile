@@ -142,6 +142,22 @@ describe('resolvePerformanceProfile — existing contract', () => {
     expect(p.maxBlurIntensity).toBe(0);
   });
 
+  it('gives a low-end device no spring animations, but leaves reduceMotion alone', () => {
+    const p = resolvePerformanceProfile('default', { ...RICHEST, deviceTier: 'low' });
+    expect(p.pressAnimations).toBe(false);
+    expect(p.listAnimations).toBe(false);
+    expect(p.mountAnimations).toBe(false);
+    // reduceMotion also switches off swipe travel and the shader, which a slow phone
+    // has not asked for; only the costly spring set-up is dropped.
+    expect(p.reduceMotion).toBe(false);
+  });
+
+  it('keeps the springs on capable and mid devices', () => {
+    for (const deviceTier of ['high', 'mid'] as const) {
+      expect(resolvePerformanceProfile('default', { ...RICHEST, deviceTier }).pressAnimations).toBe(true);
+    }
+  });
+
   it('still disables animations under reduceAnimations and dataSaver', () => {
     for (const flag of ['reduceAnimations', 'dataSaver'] as const) {
       const p = resolvePerformanceProfile('default', {

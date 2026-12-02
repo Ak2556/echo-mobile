@@ -21,7 +21,7 @@ import { AnimatedPressable } from '../../components/ui/AnimatedPressable';
 import { Button } from '../../components/ui/Button';
 import { Avatar } from '../../components/ui/Avatar';
 import { useAppStore } from '../../store/useAppStore';
-import { useTheme } from '../../lib/ui/theme';
+import { useTheme, usePresenceUpdates } from '../../lib/ui/theme';
 import { Conversation } from '../../types';
 import { isSupabaseRemote } from '../../lib/core/remoteConfig';
 import { useCreateGroupConversation, useRemoteConversations, useSetDMPref } from '../../hooks/queries/useDMs';
@@ -253,6 +253,7 @@ function ConversationCard({ conversation, index, pinned, onPress, onLongPress }:
   conversation: InboxConversation; index: number; pinned?: boolean; onPress: () => void; onLongPress?: () => void;
 }) {
   const { colors, fontSizes, showAvatars, isUserOnline } = useTheme();
+  usePresenceUpdates(); // re-render this row when its contact comes or goes online
   const online = !conversation.isGroup && isUserOnline(conversation.userId);
   const showUnread = (conversation.unreadCount > 0 || !!conversation.markedUnread) && !conversation.muted;
   const line = previewLine(conversation);
