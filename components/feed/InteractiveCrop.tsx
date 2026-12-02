@@ -1,12 +1,15 @@
-import React from 'react';
-import { View, Text, Pressable } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, Pressable, type LayoutChangeEvent } from 'react-native';
 import { Image } from 'expo-image';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { ttx } from '../../lib/i18n/i18n';
 import {
   containFit,
+  resizeRect,
+  type CropEdges,
   type Rect,
+  type Size,
   type ViewTransform,
 } from '../../lib/media/cropGeometry';
 
@@ -14,7 +17,7 @@ import {
  * Interactive crop.
  *
  * Two ways to frame a shot, because people reach for both:
- *   · drag a corner to reshape the box, or drag its middle to move it
+ *   · drag a corner or an edge to reshape the box, or drag its middle to move it
  *   · pinch or drag the photo behind the box to zoom and reposition it
  *
  * Nothing is applied until Apply is pressed, so the box is free to be dragged
@@ -25,20 +28,127 @@ import {
  * lib/cropGeometry and is unit-tested; this file is only gestures and drawing.
  */
 
-const HANDLE = 28;
 const MIN_SIZE = 56;
+/** A finger needs about 44 pt. The visible knob is smaller; this is the part that answers touches. */
+const HIT = 44;
 
 interface Props {
   uri: string;
-  /** Preview area, already laid out. */
-  box: { width: number; height: number };
   /** True pixel dimensions of the image. */
   image: { width: number; height: number };
   onCancel: () => void;
-  onApply: (rect: Rect, view: ViewTransform) => void;
+  /** `area` is the size the crop was drawn in, which the rectangle and the view transform are relative to. */
+  onApply: (rect: Rect, view: ViewTransform, area: Size) => void;
 }
 
-export function InteractiveCrop({ uri, box, image, onCancel, onApply }: Props) {
+/**
+ * Measures the area it is drawn in, and draws the crop in that. It was handed the editor's preview size
+ * instead, but the photo is laid out inside the preview's padding and above the Apply bar, so the box
+ * and the picture disagreed and the saved crop was shifted from the one framed.
+ */
+export function InteractiveCrop({ uri, image, onCancel, onApply }: Props) {
+  const [area, setArea] = useState<Size | null>(null);
+  // Cleared by `apply` below; kept so Apply can report which area the rectangle belongs to.
+  const [applyRef] = useState<{ current: (() => void) | null }>({ current: null });
+
+  return (
+    // alignSelf/width: the editor centres its children, which would otherwise shrink this to its content.
+    <View style={{ flex: 1, alignSelf: 'stretch', width: '100%' }} collapsable={false}>
+      <View
+        style={{ flex: 1 }}
+        collapsable={false}
+        onLayout={(e: LayoutChangeEvent) => {
+          const { width, height } = e.nativeEvent.layout;
+          setArea(prev => (prev && prev.width === width && prev.height === height ? prev : { width, height }));
+        }}
+      >
+        {area && area.width > 0 && area.height > 0 ? (
+          <CropSurface key={`${area.width}x${area.height}`} uri={uri} box={area} image={image} register={fn => { applyRef.current = fn; }} onApply={onApply} />
+        ) : null}
+      </View>
+
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 16 }}>
+        <Pressable onPress={onCancel} accessibilityRole="button" hitSlop={10}>
+          <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 15, fontWeight: '600' }}>{ttx('Cancel')}</Text>
+        </Pressable>
+        <Text style={{ color: 'rgba(255,255,255,0.45)', fontSize: 11 }}>
+          {ttx('Drag a corner or edge, or pinch the photo')}
+        </Text>
+        <Pressable onPress={() => applyRef.current?.()} accessibilityRole="button" hitSlop={10}>
+          <Text style={{ color: '#fff', fontSize: 15, fontWeight: '800' }}>{ttx('Apply')}</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+interface HandleSpec {
+  key: string;
+  edges: CropEdges;
+  /** Where on the box it sits, as a fraction of its width and height. */
+  ax: number;
+  ay: number;
+  kind: 'corner' | 'h' | 'v';
+}
+
+const HANDLES: HandleSpec[] = [
+  { key: 'top', edges: { top: true }, ax: 0.5, ay: 0, kind: 'h' },
+  { key: 'bottom', edges: { bottom: true }, ax: 0.5, ay: 1, kind: 'h' },
+  { key: 'left', edges: { left: true }, ax: 0, ay: 0.5, kind: 'v' },
+  { key: 'right', edges: { right: true }, ax: 1, ay: 0.5, kind: 'v' },
+  // Corners last, so they sit above the edges where the two overlap on a small box.
+  { key: 'tl', edges: { left: true, top: true }, ax: 0, ay: 0, kind: 'corner' },
+  { key: 'tr', edges: { right: true, top: true }, ax: 1, ay: 0, kind: 'corner' },
+  { key: 'bl', edges: { left: true, bottom: true }, ax: 0, ay: 1, kind: 'corner' },
+  { key: 'br', edges: { right: true, bottom: true }, ax: 1, ay: 1, kind: 'corner' },
+];
+
+/**
+ * One handle: a touch target of at least HIT points, kept inside the preview so it can always be reached
+ * (a handle half off the edge answers nothing on Android), with the small visible knob at the true corner.
+ */
+function CropHandle({ spec, x, y, w, h, box, gesture }: {
+  spec: HandleSpec;
+  x: SharedValue<number>; y: SharedValue<number>; w: SharedValue<number>; h: SharedValue<number>;
+  box: Size;
+  gesture: ReturnType<typeof Gesture.Pan>;
+}) {
+  const hitW = spec.kind === 'h' ? HIT + 28 : HIT;
+  const hitH = spec.kind === 'v' ? HIT + 28 : HIT;
+  const clampTo = (v: number, size: number, max: number) => {
+    'worklet';
+    return Math.min(Math.max(v - size / 2, 0), Math.max(0, max - size));
+  };
+  const hitStyle = useAnimatedStyle(() => ({
+    left: clampTo(x.value + spec.ax * w.value, hitW, box.width),
+    top: clampTo(y.value + spec.ay * h.value, hitH, box.height),
+  }));
+  const knobW = spec.kind === 'h' ? 26 : spec.kind === 'v' ? 4 : 14;
+  const knobH = spec.kind === 'h' ? 4 : spec.kind === 'v' ? 26 : 14;
+  const knobStyle = useAnimatedStyle(() => ({
+    left: x.value + spec.ax * w.value - knobW / 2,
+    top: y.value + spec.ay * h.value - knobH / 2,
+  }));
+  return (
+    <>
+      <Animated.View
+        pointerEvents="none"
+        style={[{ position: 'absolute', width: knobW, height: knobH, borderRadius: spec.kind === 'corner' ? 3 : 2, backgroundColor: '#fff' }, knobStyle]}
+      />
+      <GestureDetector gesture={gesture}>
+        <Animated.View collapsable={false} style={[{ position: 'absolute', width: hitW, height: hitH }, hitStyle]} />
+      </GestureDetector>
+    </>
+  );
+}
+
+function CropSurface({ uri, box, image, register, onApply }: {
+  uri: string;
+  box: Size;
+  image: { width: number; height: number };
+  register: (apply: () => void) => void;
+  onApply: Props['onApply'];
+}) {
   const fit = containFit(box, image);
 
   // The crop box, in preview coordinates. Starts as the whole picture.
@@ -85,8 +195,8 @@ export function InteractiveCrop({ uri, box, image, onCancel, onApply }: Props) {
       y.value = next.y;
     });
 
-  /** One corner. dx/dy say which edges this corner moves. */
-  const cornerGesture = (dx: -1 | 1, dy: -1 | 1) =>
+  /** One handle. Each edge it drags is clamped on its own, see resizeRect. */
+  const handleGesture = (edges: CropEdges) =>
     Gesture.Pan()
       .onStart(() => {
         startX.value = x.value;
@@ -95,12 +205,10 @@ export function InteractiveCrop({ uri, box, image, onCancel, onApply }: Props) {
         startH.value = h.value;
       })
       .onUpdate(e => {
-        // Dragging a left/top corner moves the origin as well as the size.
-        const nw = startW.value + e.translationX * dx;
-        const nh = startH.value + e.translationY * dy;
-        const nx = dx === -1 ? startX.value + e.translationX : startX.value;
-        const ny = dy === -1 ? startY.value + e.translationY : startY.value;
-        const next = clamp(nx, ny, nw, nh);
+        const next = resizeRect(
+          { x: startX.value, y: startY.value, width: startW.value, height: startH.value },
+          e.translationX, e.translationY, edges, box, MIN_SIZE,
+        );
         x.value = next.x;
         y.value = next.y;
         w.value = next.width;
@@ -153,80 +261,46 @@ export function InteractiveCrop({ uri, box, image, onCancel, onApply }: Props) {
     onApply(
       { x: x.value, y: y.value, width: w.value, height: h.value },
       { zoom: zoom.value, translateX: tx.value, translateY: ty.value },
+      box,
     );
   };
-
-  const corners: { key: string; dx: -1 | 1; dy: -1 | 1; style: object }[] = [
-    { key: 'tl', dx: -1, dy: -1, style: { left: -HANDLE / 2, top: -HANDLE / 2 } },
-    { key: 'tr', dx: 1, dy: -1, style: { right: -HANDLE / 2, top: -HANDLE / 2 } },
-    { key: 'bl', dx: -1, dy: 1, style: { left: -HANDLE / 2, bottom: -HANDLE / 2 } },
-    { key: 'br', dx: 1, dy: 1, style: { right: -HANDLE / 2, bottom: -HANDLE / 2 } },
-  ];
+  register(apply);
 
   return (
     // collapsable={false} throughout: these views are pure layout, and a
     // flattened view takes its gesture target with it.
-    <View style={{ flex: 1 }} collapsable={false}>
-      <GestureDetector gesture={photoGesture}>
-        <Animated.View style={{ flex: 1 }} collapsable={false}>
-          <Animated.View style={[{ flex: 1 }, photoStyle]} collapsable={false}>
-            <Image source={{ uri }} style={{ flex: 1, width: '100%' }} contentFit="contain" />
-          </Animated.View>
-
-          <Animated.View pointerEvents="none" style={[{ position: 'absolute', backgroundColor: 'rgba(0,0,0,0.55)' }, shadeTop]} />
-          <Animated.View pointerEvents="none" style={[{ position: 'absolute', backgroundColor: 'rgba(0,0,0,0.55)' }, shadeBottom]} />
-          <Animated.View pointerEvents="none" style={[{ position: 'absolute', backgroundColor: 'rgba(0,0,0,0.55)' }, shadeLeft]} />
-          <Animated.View pointerEvents="none" style={[{ position: 'absolute', backgroundColor: 'rgba(0,0,0,0.55)' }, shadeRight]} />
-
-          <GestureDetector gesture={moveBox}>
-            <Animated.View
-              collapsable={false}
-              style={[
-                { position: 'absolute', borderWidth: 1.5, borderColor: '#fff' },
-                boxStyle,
-              ]}
-            >
-              {/* Rule of thirds, the usual framing aid. */}
-              <View pointerEvents="none" style={{ position: 'absolute', left: '33.33%', top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(255,255,255,0.35)' }} />
-              <View pointerEvents="none" style={{ position: 'absolute', left: '66.66%', top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(255,255,255,0.35)' }} />
-              <View pointerEvents="none" style={{ position: 'absolute', top: '33.33%', left: 0, right: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.35)' }} />
-              <View pointerEvents="none" style={{ position: 'absolute', top: '66.66%', left: 0, right: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.35)' }} />
-
-              {corners.map(c => (
-                <GestureDetector key={c.key} gesture={cornerGesture(c.dx, c.dy)}>
-                  <Animated.View
-                    collapsable={false}
-                    style={[
-                      {
-                        position: 'absolute',
-                        width: HANDLE,
-                        height: HANDLE,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      },
-                      c.style,
-                    ]}
-                  >
-                    <View style={{ width: 14, height: 14, borderRadius: 3, backgroundColor: '#fff' }} />
-                  </Animated.View>
-                </GestureDetector>
-              ))}
-            </Animated.View>
-          </GestureDetector>
+    <GestureDetector gesture={photoGesture}>
+      <Animated.View style={{ flex: 1 }} collapsable={false}>
+        <Animated.View style={[{ flex: 1 }, photoStyle]} collapsable={false}>
+          <Image source={{ uri }} style={{ flex: 1, width: '100%' }} contentFit="contain" />
         </Animated.View>
-      </GestureDetector>
 
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 16 }}>
-        <Pressable onPress={onCancel} accessibilityRole="button" hitSlop={10}>
-          <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 15, fontWeight: '600' }}>{ttx('Cancel')}</Text>
-        </Pressable>
-        <Text style={{ color: 'rgba(255,255,255,0.45)', fontSize: 11 }}>
-          {ttx('Drag a corner, or pinch the photo')}
-        </Text>
-        <Pressable onPress={apply} accessibilityRole="button" hitSlop={10}>
-          <Text style={{ color: '#fff', fontSize: 15, fontWeight: '800' }}>{ttx('Apply')}</Text>
-        </Pressable>
-      </View>
-    </View>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', backgroundColor: 'rgba(0,0,0,0.55)' }, shadeTop]} />
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', backgroundColor: 'rgba(0,0,0,0.55)' }, shadeBottom]} />
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', backgroundColor: 'rgba(0,0,0,0.55)' }, shadeLeft]} />
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', backgroundColor: 'rgba(0,0,0,0.55)' }, shadeRight]} />
+
+        <GestureDetector gesture={moveBox}>
+          <Animated.View
+            collapsable={false}
+            style={[
+              { position: 'absolute', borderWidth: 1.5, borderColor: '#fff' },
+              boxStyle,
+            ]}
+          >
+            {/* Rule of thirds, the usual framing aid. */}
+            <View pointerEvents="none" style={{ position: 'absolute', left: '33.33%', top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(255,255,255,0.35)' }} />
+            <View pointerEvents="none" style={{ position: 'absolute', left: '66.66%', top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(255,255,255,0.35)' }} />
+            <View pointerEvents="none" style={{ position: 'absolute', top: '33.33%', left: 0, right: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.35)' }} />
+            <View pointerEvents="none" style={{ position: 'absolute', top: '66.66%', left: 0, right: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.35)' }} />
+          </Animated.View>
+        </GestureDetector>
+
+        {/* Handles are siblings of the box, not children: a child outside its parent's bounds gets no touches on Android. */}
+        {HANDLES.map(spec => (
+          <CropHandle key={spec.key} spec={spec} x={x} y={y} w={w} h={h} box={box} gesture={handleGesture(spec.edges)} />
+        ))}
+      </Animated.View>
+    </GestureDetector>
   );
 }
