@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
  * Only for full-screen routes. A view inside a Modal has its own window and is already moved by it.
  */
 function KeyboardAvoider({ style, children, onLayout, testID }: KeyboardAvoidingViewProps) {
-  const keyboard = useAnimatedKeyboard({ isNavigationBarTranslucentAndroid: true, isStatusBarTranslucentAndroid: true });
+  const keyboard = useAnimatedKeyboard();
   const { bottom } = useSafeAreaInsets();
   // The screen's own bottom inset sits under the keyboard when it is open, so it is not padded twice.
   const lift = useAnimatedStyle(() => ({ paddingBottom: Math.max(0, keyboard.height.value - bottom) }));
