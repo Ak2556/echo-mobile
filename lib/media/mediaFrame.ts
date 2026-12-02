@@ -68,6 +68,16 @@ export function singlePhotoFrame(windowWidth: number, windowHeight: number, aspe
   return { width: '100%' as const, aspectRatio: aspect };
 }
 
+/**
+ * Which photo of a carousel is showing, from how far it has scrolled sideways.
+ * Rounds to the nearest page so the counter flips when a photo is half across,
+ * and clamps because iOS reports offsets past either end while it bounces.
+ */
+export function carouselPage(offsetX: number, pageWidth: number, count: number): number {
+  if (!(pageWidth > 0) || count <= 0) return 0;
+  return Math.min(count - 1, Math.max(0, Math.round(offsetX / pageWidth)));
+}
+
 export function isTabletPortrait(width: number, height: number): boolean {
   return Math.min(width, height) >= 744 && height > width;
 }

@@ -1,8 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import {
-  clampPhotoAspect, isTabletPortrait, knownPhotoAspect, PHONE_MEDIA_HEIGHT, PHOTO_ASPECT_MAX, PHOTO_ASPECT_MIN,
+  carouselPage, clampPhotoAspect, isTabletPortrait, knownPhotoAspect, PHONE_MEDIA_HEIGHT, PHOTO_ASPECT_MAX, PHOTO_ASPECT_MIN,
   rememberPhotoAspect, singleMediaFrame, singlePhotoFrame,
 } from './mediaFrame';
+
+describe('carousel page', () => {
+  it('is the photo nearest the scroll position', () => {
+    expect(carouselPage(0, 360, 4)).toBe(0);
+    expect(carouselPage(170, 360, 4)).toBe(0); // not yet halfway
+    expect(carouselPage(190, 360, 4)).toBe(1); // past halfway
+    expect(carouselPage(1080, 360, 4)).toBe(3);
+  });
+
+  it('stays in range while iOS bounces past either end', () => {
+    expect(carouselPage(-60, 360, 4)).toBe(0);
+    expect(carouselPage(1400, 360, 4)).toBe(3);
+  });
+
+  it('is the first photo when the width or count is not usable yet', () => {
+    expect(carouselPage(500, 0, 4)).toBe(0);
+    expect(carouselPage(500, 360, 0)).toBe(0);
+  });
+});
 
 // 2026-11-25, iPhone: a 3:4 portrait in the fixed 240pt frame showed half the photo.
 describe('single photo frame', () => {

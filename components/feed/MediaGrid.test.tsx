@@ -48,8 +48,9 @@ describe('MediaGrid image loading', () => {
     const { container } = render(<MediaGrid uris={uris(n)} />);
     const imgs = imagesIn(container);
 
-    // 5+ collapses into the 4-tile grid with a "+N" overlay.
-    expect(imgs.length).toBe(Math.min(n, 4));
+    // Two or more are a swipeable carousel, windowed to the first two pages so a
+    // post of six does not decode six photos before anyone swipes.
+    expect(imgs.length).toBe(Math.min(n, 2));
 
     for (const img of imgs) {
       const src = img.getAttribute('data-image-source')!;
@@ -72,12 +73,30 @@ describe('MediaGrid image loading', () => {
   it('gives each image its own recycling key', () => {
     const { container } = render(<MediaGrid uris={uris(4)} />);
     const keys = imagesIn(container).map(i => i.getAttribute('data-recycling-key'));
-    expect(new Set(keys).size).toBe(4);
+    expect(keys.length).toBe(2);
+    expect(new Set(keys).size).toBe(2);
   });
 
-  it('keeps the +N overlay for more than four images', () => {
+  it('shows which photo of how many, and no "+N" tile, for a post of several photos', () => {
+    // The old collage drew four and hid the rest behind "+3"; every photo is now
+    // one swipe away, so the counter is the whole story.
     const { container } = render(<MediaGrid uris={uris(7)} />);
-    expect(container.textContent).toContain('+3');
+    expect(container.textContent).toContain('1/7');
+    expect(container.textContent).not.toContain('+3');
+  });
+
+  it('does not add a counter to a single photo', () => {
+    const { container } = render(<MediaGrid uris={uris(1)} />);
+    expect(container.textContent).not.toMatch(/\d\/\d/);
+  });
+
+  it('scrolls sideways one page at a time', () => {
+    const { container } = render(<MediaGrid uris={uris(3)} />);
+    // react-native-web writes the paging and axis onto the scroll container.
+    const scroller = Array.from(container.querySelectorAll('div')).find(
+      el => getComputedStyle(el).overflowX === 'auto' || getComputedStyle(el).overflowX === 'scroll',
+    );
+    expect(scroller, 'a horizontally scrolling container').toBeTruthy();
   });
 
   it('gives each image a stable tint to load against', () => {

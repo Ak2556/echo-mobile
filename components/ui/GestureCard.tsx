@@ -63,6 +63,13 @@ export interface GestureCardProps {
    * the card's 320 ms one.
    */
   longPressExcludeRef?: AnimatedRef<View>;
+  /**
+   * False when something inside the card scrolls sideways on its own (a photo
+   * carousel). The card's swipes are switched off outright, so a sideways swipe can
+   * only page that view and can never also fire swipe-to-like or swipe-to-save.
+   * The actions stay published to screen readers either way.
+   */
+  swipeEnabled?: boolean;
   /** Revealed behind the card as it slides right. */
   revealRight?: React.ReactNode;
   /** Revealed behind the card as it slides left. */
@@ -80,6 +87,7 @@ export function GestureCard({
   doubleTap,
   longPress,
   longPressExcludeRef,
+  swipeEnabled = true,
   revealRight,
   revealLeft,
   style,
@@ -117,7 +125,7 @@ export function GestureCard({
     }
   }, [hapticEnabled]);
 
-  const canSwipe = !disabled && (!!swipeRight || !!swipeLeft);
+  const canSwipe = !disabled && swipeEnabled && (!!swipeRight || !!swipeLeft);
 
   const pan = useMemo(
     () =>

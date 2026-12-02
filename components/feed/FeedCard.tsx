@@ -735,6 +735,9 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
         swipeLeft={swipeSave}
         longPress={pressShare}
         longPressExcludeRef={actionsRef}
+        // Two or more photos are a sideways carousel, so a sideways swipe belongs to it and
+        // not to swipe-to-like / swipe-to-save (the Like and Save buttons are still there).
+        swipeEnabled={!(item.postType === 'photo' && (item.mediaUris?.length ?? 0) > 1)}
         revealRight={
           <HeartStraight color="#EF4444" size={26} weight={liked ? 'regular' : 'fill'} />
         }
