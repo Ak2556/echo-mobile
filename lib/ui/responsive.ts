@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Platform, useWindowDimensions, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TABLET_MIN_SHORT_SIDE, usesVerticalTabBar } from './tabBarOrientation';
 
 const PHONE_GUTTER = 16;
 const TABLET_GUTTER = 28;
@@ -11,7 +12,7 @@ const DESKTOP_FEED_MAX_WIDTH = 760;
 const DESKTOP_WIDE_MAX_WIDTH = 1180;
 const DESKTOP_SIDEBAR_WIDTH = 232;
 
-type NavigationKind = 'phone-tabs' | 'tablet-tabs' | 'desktop-sidebar';
+type NavigationKind = 'phone-tabs' | 'tablet-tabs' | 'tablet-rail' | 'desktop-sidebar';
 
 function getWebPlatform() {
   if (Platform.OS !== 'web' || typeof navigator === 'undefined') {
@@ -35,8 +36,11 @@ export function useResponsiveLayout() {
       /Electron|Macintosh|Mac OS X/i.test(webPlatform.userAgent) ||
       /Mac/i.test(webPlatform.platform)
     );
-    const isTablet = !isDesktop && shortest >= 744;
+    const isTablet = !isDesktop && shortest >= TABLET_MIN_SHORT_SIDE;
     const isPhone = !isDesktop && !isTablet;
+    // iPad in landscape: the tab pill stands up along the left edge, so nothing
+    // sits along the bottom to clear.
+    const verticalTabBar = usesVerticalTabBar(width, height, isDesktop);
     const isWide = isDesktop || isTablet || width >= 900;
     const gutter = isDesktop ? DESKTOP_GUTTER : isWide ? TABLET_GUTTER : PHONE_GUTTER;
     const contentMaxWidth = isDesktop ? DESKTOP_FEED_MAX_WIDTH : isWide ? FEED_MAX_WIDTH : width;
@@ -49,16 +53,26 @@ export function useResponsiveLayout() {
     const cardGap = isDesktop ? 18 : isTablet ? 16 : 12;
     const chromeRadius = isDesktop ? 16 : isTablet ? 18 : 20;
     const topChromePadding = isDesktop ? 20 : 0;
-    const bottomChromePadding = isDesktop ? 32 : 110 + (insets.bottom || 0);
+    const bottomChromePadding = isDesktop
+      ? 32
+      : verticalTabBar
+        ? 24 + (insets.bottom || 0)
+        : 110 + (insets.bottom || 0);
     // For a control fixed above the floating tab pill (the chat composer): the
     // pill's height and its offset from the bottom, plus a 12pt gap.
     const pill = tabPillMetrics(insets.bottom || 0);
-    const bottomBarClearance = isDesktop ? 12 : pill.pillBottom + pill.pillHeight + 12;
+    const bottomBarClearance = isDesktop
+      ? 12
+      : verticalTabBar
+        ? 12 + (insets.bottom || 0)
+        : pill.pillBottom + pill.pillHeight + 12;
     const navigationKind: NavigationKind = isDesktop
       ? 'desktop-sidebar'
-      : isTablet
-        ? 'tablet-tabs'
-        : 'phone-tabs';
+      : verticalTabBar
+        ? 'tablet-rail'
+        : isTablet
+          ? 'tablet-tabs'
+          : 'phone-tabs';
 
     const contentStyle: ViewStyle = {
       width: '100%',
@@ -85,6 +99,7 @@ export function useResponsiveLayout() {
       isDesktop,
       isMacDesktop,
       isTablet,
+      verticalTabBar,
       isPhone,
       isWide,
       sidebarWidth,
@@ -114,4 +129,13 @@ export function useResponsiveLayout() {
  */
 export function tabPillMetrics(insetBottom: number): { pillHeight: number; pillBottom: number } {
   return { pillHeight: 62, pillBottom: Math.max(10, insetBottom - 8) };
+}
+
+/**
+ * The same pill standing up on the left edge (iPad in landscape, `verticalTabBar`):
+ * its left edge, and its right edge, which anything resting on that side must clear.
+ */
+export function tabRailMetrics(insetLeft: number, insetBottom: number): { railLeft: number; railRight: number } {
+  const railLeft = 16 + insetLeft;
+  return { railLeft, railRight: railLeft + tabPillMetrics(insetBottom).pillHeight };
 }

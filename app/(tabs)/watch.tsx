@@ -13,8 +13,9 @@ import { getDeviceTier } from '../../lib/ui/deviceTier';
 import { useInfiniteVideoFeed, type FlowSort } from '../../hooks/useFeed';
 import { useI18n } from '../../lib/i18n/i18n';
 import { useResponsiveLayout } from '../../lib/ui/responsive';
+import { reverbColumnWidth } from '../../lib/media/reverbColumn';
 import { useTheme } from '../../lib/ui/theme';
-import { ON_MEDIA } from '../../lib/ui/fixedColors';
+import { ON_MEDIA, STAGE } from '../../lib/ui/fixedColors';
 import { useUserRefresh } from '../../hooks/useUserRefresh';
 
 // Trending | New, centred over the video like the rest of Flow's chrome. Layout
@@ -198,12 +199,10 @@ export default function WatchScreen() {
     }, [setActiveEchoId, setWarmEchoIds])
   );
 
-  const feedMaxWidth = layout.isDesktop ? layout.wideMaxWidth : layout.contentMaxWidth;
-  const feedContainerStyle = {
-    width: '100%' as const,
-    maxWidth: feedMaxWidth,
-    alignSelf: 'center' as const,
-  };
+  // iPad held in landscape: each page is a 9:16 column centred on black, so a clip keeps its own
+  // shape instead of being blown up across the window (lib/media/reverbColumn). Phones and upright
+  // iPads: undefined, the full width as before.
+  const columnWidth = reverbColumnWidth(layout.width, pageHeight, layout.verticalTabBar);
 
   const changeSort = (next: FlowSort) => {
     if (next === sort) {
@@ -246,12 +245,20 @@ export default function WatchScreen() {
         maxToRenderPerBatch={2}
         windowSize={3}
         removeClippedSubviews={false}
+        extraData={columnWidth}
         renderItem={({ item, index }) => (
-          <FlowCard
-            item={item}
-            index={index}
-            height={pageHeight}
-          />
+          // The same two views in every orientation, so turning the iPad re-lays the card out
+          // instead of remounting it and its player. The outer one spans the list, so a swipe
+          // on the black either side still pages.
+          <View style={{ height: pageHeight, width: '100%', alignItems: 'center', backgroundColor: STAGE }}>
+            <View style={{ height: pageHeight, width: columnWidth ?? '100%' }}>
+              <FlowCard
+                item={item}
+                index={index}
+                height={pageHeight}
+              />
+            </View>
+          </View>
         )}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}

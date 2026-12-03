@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import Animated, {
   Easing,
   cancelAnimation,
@@ -14,8 +14,6 @@ import Animated, {
 import { LinearGradient } from 'expo-linear-gradient';
 import { GRADIENTS, ACCENT_COLORS, ACCENT_SPRING, DISPLAY_TYPE, accentShadow, feedbackHaptic } from '../../lib/ui/accentDesign';
 import { useAppStore } from '../../store/useAppStore';
-
-const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 
 const PARTICLE_COUNT = 24;
 const PARTICLE_COLORS = [ACCENT_COLORS.cyan, ACCENT_COLORS.magenta, ACCENT_COLORS.lime, ACCENT_COLORS.violet, ACCENT_COLORS.amber];
@@ -126,6 +124,9 @@ function Headline({
 }
 
 function Particle({ index }: { index: number }) {
+  // The window now, not at launch: read once at module load, the burst stayed centred on
+  // the launch orientation after an iPad was turned.
+  const { width: SCREEN_W, height: SCREEN_H } = useWindowDimensions();
   // Deterministic-ish randomness per particle index so re-renders don't jitter
   // mid-flight. Uses a tiny PRNG seeded by index.
   const seed = (index * 9301 + 49297) % 233280;
