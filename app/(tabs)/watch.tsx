@@ -13,8 +13,10 @@ import { getDeviceTier } from '../../lib/ui/deviceTier';
 import { useInfiniteVideoFeed, type FlowSort } from '../../hooks/useFeed';
 import { useI18n } from '../../lib/i18n/i18n';
 import { useResponsiveLayout } from '../../lib/ui/responsive';
+import { useTabBarScrollEvent } from '../../lib/ui/tabBarCollapse';
+import { reverbColumnWidth } from '../../lib/media/reverbColumn';
 import { useTheme } from '../../lib/ui/theme';
-import { ON_MEDIA } from '../../lib/ui/fixedColors';
+import { ON_MEDIA, STAGE } from '../../lib/ui/fixedColors';
 import { useUserRefresh } from '../../hooks/useUserRefresh';
 
 // Trending | New, centred over the video like the rest of Flow's chrome. Layout
@@ -108,6 +110,8 @@ export default function WatchScreen() {
     const h = Math.round(e.nativeEvent.layout.height);
     setListHeight(prev => (Math.abs(prev - h) < 1 ? prev : h));
   }, []);
+  // The tab pill gets a little smaller as the videos are paged down and returns on the way back up.
+  const onListScroll = useTabBarScrollEvent();
 
   const setActiveEchoId = useActiveVideoStore(s => s.setActiveEchoId);
   const setWarmEchoIds = useActiveVideoStore(s => s.setWarmEchoIds);
@@ -198,12 +202,10 @@ export default function WatchScreen() {
     }, [setActiveEchoId, setWarmEchoIds])
   );
 
-  const feedMaxWidth = layout.isDesktop ? layout.wideMaxWidth : layout.contentMaxWidth;
-  const feedContainerStyle = {
-    width: '100%' as const,
-    maxWidth: feedMaxWidth,
-    alignSelf: 'center' as const,
-  };
+  // iPad held in landscape: each page is a 9:16 column centred on black, so a clip keeps its own
+  // shape instead of being blown up across the window (lib/media/reverbColumn). Phones and upright
+  // iPads: undefined, the full width as before.
+  const columnWidth = reverbColumnWidth(layout.width, pageHeight, layout.verticalTabBar);
 
   const changeSort = (next: FlowSort) => {
     if (next === sort) {
@@ -231,6 +233,8 @@ export default function WatchScreen() {
         data={feed}
         style={{ width: '100%', height: '100%' }}
         onLayout={onListLayout}
+        onScroll={onListScroll}
+        scrollEventThrottle={32}
         // iOS pages natively. On Android pagingEnabled and snapToInterval both snap, to two different
         // idea of a page, which is what made the list settle, jump and settle again.
         pagingEnabled={Platform.OS === 'ios'}
@@ -246,12 +250,25 @@ export default function WatchScreen() {
         maxToRenderPerBatch={2}
         windowSize={3}
         removeClippedSubviews={false}
+        extraData={columnWidth}
         renderItem={({ item, index }) => (
-          <FlowCard
-            item={item}
-            index={index}
-            height={pageHeight}
-          />
+          // The same two views in every orientation, so turning the iPad re-lays the card out
+          // instead of remounting it and its player. The outer one spans the list, so a swipe
+          // on the black either side still pages.
+          <View style={{ height: pageHeight, width: '100%', alignItems: 'center', backgroundColor: STAGE }}>
+            <View style={{ height: pageHeight, width: columnWidth ?? '100%' }}>
+              <FlowCard
+                item={item}
+                index={index}
+                height={pageHeight}
+                // The floating tab pill lies over the bottom of every page on phones and upright
+                // iPads: end the video above it so none of the picture is hidden. Desktop has a
+                // sidebar, and an iPad in landscape stands the pill on the left: nothing to clear,
+                // and the full page height is what keeps the landscape column 9:16.
+                clearTabBar={layout.navigationKind !== 'desktop-sidebar' && !layout.verticalTabBar}
+              />
+            </View>
+          </View>
         )}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}

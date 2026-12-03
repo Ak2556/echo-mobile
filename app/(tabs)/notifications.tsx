@@ -26,6 +26,7 @@ import { useI18n } from '../../lib/i18n/i18n';
 import { setReadableNotifications } from '../../lib/voice/readNotifications';
 import { Notification } from '../../types';
 import { useResponsiveLayout } from '../../lib/ui/responsive';
+import { useTabBarScrollEvent } from '../../lib/ui/tabBarCollapse';
 import { isSupabaseRemote } from '../../lib/core/remoteConfig';
 import {
   useRemoteNotifications,
@@ -95,6 +96,7 @@ export default function NotificationsScreen() {
   // want read to them, and "scroll down" advances a page rather than dropping
   // them at the end — see lib/voice/useVoiceScrollTarget.
   const voiceList = useVoiceScrollTarget();
+  const onListScroll = useTabBarScrollEvent(voiceList.onScroll);
   useVoiceScreenActions({
     scroll: voiceList.scroll,
     refresh: () => { void refetch(); },
@@ -263,7 +265,7 @@ export default function NotificationsScreen() {
       ) : (
         <FlashList 
           ref={voiceList.ref as never}
-          onScroll={voiceList.onScroll}
+          onScroll={onListScroll}
           onLayout={voiceList.onLayout}
           scrollEventThrottle={64}
           data={listData}

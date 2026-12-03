@@ -21,8 +21,8 @@ describe('the tab pill', () => {
     expect(layout).toMatch(/interpolate\(shrinkProgress\.value, \[0, 1\], \[1, PILL_SHRUNK_SCALE\]\)/);
   });
 
-  it('shrinks toward its bottom edge rather than floating up', () => {
-    expect(layout).toMatch(/transformOrigin: '50% 100%'/);
+  it('shrinks toward the edge it hangs from rather than floating away: bottom lying down, left standing up', () => {
+    expect(layout).toMatch(/transformOrigin: vertical \? '0% 50%' : '50% 100%'/);
   });
 
   it('keeps every tab on it: nothing is hidden, clipped or faded', () => {
@@ -33,8 +33,10 @@ describe('the tab pill', () => {
     expect(layout).toMatch(/useEffect\(\(\) => \{ setTabBarCollapsed\(false\); \}, \[state\.index\]\)/);
   });
 
-  it('stays full size under reduced motion, with a screen reader, and on the video tab', () => {
-    expect(layout).toMatch(/const collapseEnabled = !reduceAnimations && !screenReaderEnabled && state\.routes\[state\.index\]\?\.name !== 'watch'/);
+  it('stays full size under reduced motion and with a screen reader, and on no tab otherwise', () => {
+    // "It should shrink on all pages" (owner, 2026-12-02): the video tab used to be left out.
+    expect(layout).toMatch(/const collapseEnabled = !reduceAnimations && !screenReaderEnabled;/);
+    expect(layout).not.toMatch(/\?\.name !== 'watch'/);
   });
 });
 
@@ -44,6 +46,9 @@ describe('the screens that move it', () => {
     ['app/(tabs)/apps.tsx', /onTabBarScroll\(event\.nativeEvent\.contentOffset\.y\)/],
     ['app/(tabs)/explore.tsx', /onScroll=\{onListScroll\}/],
     ['app/(tabs)/you.tsx', /onScroll=\{onListScroll\}/],
+    ['app/(tabs)/chat.tsx', /onScroll=\{onListScroll\}/],
+    ['app/(tabs)/notifications.tsx', /onScroll=\{onListScroll\}/],
+    ['app/(tabs)/watch.tsx', /onScroll=\{onListScroll\}/],
   ])('%s reports its scroll offset', (file, pattern) => {
     const source = read(file);
     expect(source).toContain("lib/ui/tabBarCollapse'");

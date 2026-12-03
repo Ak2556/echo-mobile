@@ -7,7 +7,8 @@ import Animated, {
   useAnimatedStyle, useSharedValue, withSpring, withTiming, Easing, runOnJS, FadeIn, FadeInDown, SlideInDown, SlideOutDown,
 } from 'react-native-reanimated';
 import { usePathname } from 'expo-router';
-import { BUBBLE_SIZE, bubbleOpacity, EDGE_MARGIN, restingX, restingY, shouldPersistDrag } from '../../lib/ui/floatingBubblePlacement';
+import { BUBBLE_SIZE, bubbleOpacity, EDGE_MARGIN, isTabRoute, leftRestX, restingX, restingY, shouldPersistDrag } from '../../lib/ui/floatingBubblePlacement';
+import { tabRailMetrics, useResponsiveLayout } from '../../lib/ui/responsive';
 import { useScrollActivity } from '../../lib/ui/scrollActivity';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Waveform, ArrowsInSimple, GridFour, Microphone } from 'phosphor-react-native';
@@ -89,7 +90,13 @@ function Bubble({ pathname }: { pathname: string }) {
     ? colors.danger
     : meta ? (CATALOG_BY_ID.get(meta.id)?.color ?? meta.color ?? colors.accent) : colors.accent;
 
-  const startX = restingX(pathname, SCREEN_W, x);
+  // iPad in landscape: the tab pill stands on the left edge of the tab screens, so the
+  // bubble's left-hand spot sits to the right of it (lib/ui/floatingBubblePlacement).
+  const layout = useResponsiveLayout();
+  const insets = useSafeAreaInsets();
+  const railRight = layout.verticalTabBar && isTabRoute(pathname) ? tabRailMetrics(insets.left, insets.bottom).railRight : 0;
+  const leftSnapX = leftRestX(railRight);
+  const startX = restingX(pathname, SCREEN_W, x, railRight);
   // Bottom-right on the tab screens, where that corner is free; lifted up the
   // right edge everywhere else, where the corner holds real controls
   // (lib/floatingBubblePlacement).
@@ -142,7 +149,7 @@ function Bubble({ pathname }: { pathname: string }) {
     .onFinalize(() => { runOnJS(setDragging)(false); })
     .onEnd(() => {
       // Snap to the nearest side edge.
-      const snapX = tx.value + BUBBLE / 2 < SCREEN_W / 2 ? EDGE : SCREEN_W - BUBBLE - EDGE;
+      const snapX = tx.value + BUBBLE / 2 < SCREEN_W / 2 ? leftSnapX : SCREEN_W - BUBBLE - EDGE;
       tx.value = withTiming(snapX, BUBBLE_GLIDE);
       // Only remembered where the corner is free; on a lifted screen the drag
       // lasts for the visit, so it cannot move the tab position into a control.

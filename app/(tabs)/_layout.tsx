@@ -19,7 +19,7 @@ import { showToast } from '../../components/ui/Toast';
 import { tap } from '../../lib/ui/haptics';
 import { clearPushToken, registerForPush } from '../../lib/notifications/push';
 import { toggleOutcome } from '../../lib/notifications/pushRegistration';
-import { tabPillMetrics, useResponsiveLayout } from '../../lib/ui/responsive';
+import { tabPillMetrics, tabRailMetrics, useResponsiveLayout } from '../../lib/ui/responsive';
 import { isCheckinPending } from '../../lib/ai/proactiveCheckin';
 import { getRecentTools, recordToolOpen } from '../../lib/mini-apps/miniAppRecents';
 import { miniAppById } from '../../lib/mini-apps/miniAppCatalog';
@@ -337,10 +337,11 @@ function FloatingTabBar(props: BottomTabBarProps) {
   const reduceAnimations = useAppStore(s => s.reduceAnimations);
 
   // The pill gets a little smaller while a feed is read down and returns to full size when it is
-  // turned round (lib/ui/tabBarCollapse). Every tab stays on it and works as usual. Not on the video
-  // tab, which is not a feed, and not under reduced motion or a screen reader, where a control that
-  // changes under the thumb is worse than one that stays.
-  const collapseEnabled = !reduceAnimations && !screenReaderEnabled && state.routes[state.index]?.name !== 'watch';
+  // turned round (lib/ui/tabBarCollapse). Every tab stays on it and works as usual, and every tab's
+  // screen reports its scroll to it (the video tab too: "it should shrink on all pages", owner,
+  // 2026-12-02). Not under reduced motion or a screen reader, where a control that changes under the
+  // thumb is worse than one that stays.
+  const collapseEnabled = !reduceAnimations && !screenReaderEnabled;
   const shrinkProgress = tabBarCollapse();
   const pillScaleStyle = useAnimatedStyle(() => ({
     transform: [{ scale: collapseEnabled ? interpolate(shrinkProgress.value, [0, 1], [1, PILL_SHRUNK_SCALE]) : 1 }],
@@ -356,6 +357,8 @@ function FloatingTabBar(props: BottomTabBarProps) {
 
   const visibleRoutes = state.routes.filter(r => !HIDDEN_ROUTES.has(r.name));
   const isTabletTabs = layout.navigationKind === 'tablet-tabs';
+  // iPad in landscape: the same pill, stood up along the left edge (lib/ui/tabBarOrientation).
+  const vertical = layout.navigationKind === 'tablet-rail';
   // Floating pill (2026-11-29, owner's reference: Instagram's bar). Icons only;
   // the open tab sits in a bubble with the ember dot of the logo under it.
   //
@@ -374,7 +377,7 @@ function FloatingTabBar(props: BottomTabBarProps) {
   const androidFrost = Platform.OS === 'android' && glassTabBar && !reduceTransparency && !dataSaver;
   const liquid = frosted && isNativeGlassAvailable() && NativeGlassView ? NativeGlassView : null;
   const bubbleHeight = pillHeight - 12;
-  const iconSize = isTabletTabs ? 26 : 25;
+  const iconSize = isTabletTabs || vertical ? 26 : 25;
   const recentToolActions = recentToolIds
     .map(id => miniAppById(id))
     .filter((app): app is NonNullable<ReturnType<typeof miniAppById>> => Boolean(app))
@@ -465,9 +468,15 @@ function FloatingTabBar(props: BottomTabBarProps) {
 
   return (
     <>
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: pillBottom, zIndex: 100, alignItems: 'center' }}>
+    <View
+      pointerEvents="box-none"
+      style={vertical
+        // Standing up: centred down the left edge, clear of the status bar and the home indicator.
+        ? { position: 'absolute', top: 0, bottom: 0, left: tabRailMetrics(insets.left, insets.bottom).railLeft, zIndex: 100, justifyContent: 'center' }
+        : { position: 'absolute', left: 0, right: 0, bottom: pillBottom, zIndex: 100, alignItems: 'center' }}
+    >
       <View
-        style={{
+        style={vertical ? { width: pillHeight } : {
           width: '100%',
           maxWidth: isTabletTabs ? 520 : layout.contentMaxWidth,
           paddingHorizontal: 16,
@@ -475,22 +484,23 @@ function FloatingTabBar(props: BottomTabBarProps) {
       >
         <Animated.View
           style={[{
-            height: pillHeight,
+            // The pill is `pillHeight` thick either way; lying down that is its height, standing up its width.
+            ...(vertical ? { width: pillHeight, paddingVertical: 6 } : { height: pillHeight, paddingHorizontal: 6 }),
             borderRadius: pillHeight / 2,
             backgroundColor: onVideoTab ? 'rgba(18,18,20,0.88)' : frosted ? 'transparent' : withAlpha(colors.surface, androidFrost ? (colors.isDark ? 0.84 : 0.86) : (colors.isDark ? 0.96 : 0.97)),
             // Liquid Glass draws its own edge; a hairline on top of it reads as a seam.
             borderWidth: liquid && !onVideoTab ? 0 : StyleSheet.hairlineWidth,
             borderColor: onVideoTab || androidFrost ? (colors.isDark || onVideoTab ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.7)') : colors.border,
-            flexDirection: 'row',
+            flexDirection: vertical ? 'column' : 'row',
             alignItems: 'center',
-            paddingHorizontal: 6,
             shadowColor: SHADOW,
             // No shadow over glass: on a transparent view iOS shadows every child (each icon).
             shadowOpacity: frosted && !onVideoTab ? 0 : (colors.isDark ? 0.45 : 0.12),
             shadowRadius: 18,
             shadowOffset: { width: 0, height: 6 },
-            // Anchored at its bottom edge, so it shrinks toward the bottom centre instead of floating up.
-            transformOrigin: '50% 100%',
+            // Anchored at the edge it hangs from (bottom, or left when standing), so it shrinks
+            // toward that edge instead of floating away from it.
+            transformOrigin: vertical ? '0% 50%' : '50% 100%',
             elevation: 10,
           }, pillScaleStyle]}
         >
@@ -513,7 +523,7 @@ function FloatingTabBar(props: BottomTabBarProps) {
               <LinearGradient
                 colors={[ON_MEDIA_RIM_TOP, ON_MEDIA_RIM_CLEAR]}
                 start={{ x: 0.5, y: 0 }}
-                end={{ x: 0.5, y: 0.55 }}
+                end={{ x: 0.5, y: vertical ? 0.2 : 0.55 }}
                 style={[StyleSheet.absoluteFill, { opacity: colors.isDark || onVideoTab ? 1 : 0.7 }]}
               />
             ) : null}
@@ -557,14 +567,16 @@ function FloatingTabBar(props: BottomTabBarProps) {
                 accessibilityRole="button"
                 accessibilityLabel={descriptors[route.key]?.options.title ?? routeLabel(route.name, t)}
                 accessibilityState={{ selected: isFocused }}
-                style={{ flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center', minWidth: 0 }}
+                style={vertical
+                  ? { width: '100%', height: bubbleHeight + 6, alignItems: 'center', justifyContent: 'center' }
+                  : { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center', minWidth: 0 }}
               >
                 {/* Layout on an inner View: a style function on a Pressable drops its padding in Release. */}
                 <View
                   style={{
                     height: bubbleHeight,
-                    alignSelf: 'stretch',
-                    marginHorizontal: 2,
+                    // Lying down the open tab's bubble is a stadium filling its slot; standing up, a circle.
+                    ...(vertical ? { width: bubbleHeight, alignSelf: 'center' as const } : { alignSelf: 'stretch' as const, marginHorizontal: 2 }),
                     borderRadius: bubbleHeight / 2,
                     alignItems: 'center',
                     justifyContent: 'center',

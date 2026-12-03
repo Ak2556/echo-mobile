@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { BUBBLE_RECEDED_OPACITY, BUBBLE_REST_OPACITY, bubbleOpacity, BUBBLE_SIZE, EDGE_MARGIN, cornerY, liftedY, restingX, restingY, shouldPersistDrag } from './floatingBubblePlacement';
+import { BUBBLE_RECEDED_OPACITY, BUBBLE_REST_OPACITY, bubbleOpacity, BUBBLE_SIZE, EDGE_MARGIN, RAIL_GAP, cornerY, isTabRoute, leftRestX, liftedY, restingX, restingY, shouldPersistDrag } from './floatingBubblePlacement';
 
 // The audit device: 1344x2992 px at 3x = 448x997 pt.
 const H = 997;
@@ -78,6 +78,32 @@ describe('restingX', () => {
     const src = readFileSync(resolve(__dirname, '../../components/mini-apps/FloatingMiniApp.tsx'), 'utf8');
     expect(src).toMatch(/SCREEN_W - BUBBLE - EDGE/);
     expect(src).not.toMatch(/\? 6 : SCREEN_W/);
+  });
+});
+
+describe('with the tab pill standing on the left (iPad in landscape)', () => {
+  const W = 1376; // iPad Pro 13-inch, landscape
+  const RAIL_RIGHT = 16 + 62; // tabRailMetrics(0, …).railRight
+  it('Flow rests on the right, over the black beside its 9:16 column, not on the pill', () => {
+    expect(restingX('/watch', W, -1, RAIL_RIGHT)).toBe(W - BUBBLE_SIZE - EDGE_MARGIN);
+  });
+
+  it('a left-hand position clears the pill, saved or snapped', () => {
+    expect(leftRestX(RAIL_RIGHT)).toBe(RAIL_RIGHT + RAIL_GAP);
+    expect(restingX('/home', W, EDGE_MARGIN, RAIL_RIGHT)).toBe(RAIL_RIGHT + RAIL_GAP);
+    expect(leftRestX(0)).toBe(EDGE_MARGIN);
+  });
+
+  it('only the tab screens carry the pill', () => {
+    for (const p of ['/', '/home', '/explore', '/watch', '/chat', '/apps', '/you', '/notifications']) expect(isTabRoute(p)).toBe(true);
+    for (const p of ['/settings', '/mini-apps/tasks', '/messages', '/user/abc']) expect(isTabRoute(p)).toBe(false);
+  });
+
+  it('the bubble passes the pill only on tab screens in landscape, and a drag snaps to the cleared left', () => {
+    const src = readFileSync(resolve(__dirname, '../../components/mini-apps/FloatingMiniApp.tsx'), 'utf8');
+    expect(src).toMatch(/const railRight = layout\.verticalTabBar && isTabRoute\(pathname\) \? tabRailMetrics\(insets\.left, insets\.bottom\)\.railRight : 0;/);
+    expect(src).toMatch(/const startX = restingX\(pathname, SCREEN_W, x, railRight\);/);
+    expect(src).toMatch(/\? leftSnapX : SCREEN_W - BUBBLE - EDGE/);
   });
 });
 

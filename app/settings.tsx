@@ -929,8 +929,12 @@ export default function SettingsScreen() {
           style={{
             flexDirection: 'row',
             alignItems: 'center',
-            paddingLeft: layout.isMacDesktop ? 84 : 16,
-            paddingRight: 16,
+            // Phone and iPad: the header shares the settings column, so on an iPad the back
+            // arrow and title sit over the settings instead of at the screen's far edge. On a
+            // phone the column is the screen and the 16pt gutter is the old padding.
+            ...(layout.isDesktop
+              ? { paddingLeft: layout.isMacDesktop ? 84 : 16, paddingRight: 16 }
+              : { width: '100%' as const, maxWidth: layout.contentMaxWidth, alignSelf: 'center' as const, paddingHorizontal: layout.gutter }),
             paddingVertical: layout.isDesktop ? 14 : 12,
             gap: 12,
           }}

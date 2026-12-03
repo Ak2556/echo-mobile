@@ -11,6 +11,7 @@ import { HeartStraight, ChatCircle, ShareNetwork, BookmarkSimple, DownloadSimple
 import { FeedItem } from '../../types/index';
 import { VideoPreview } from './VideoPreview';
 import { useResponsiveLayout } from '../../lib/ui/responsive';
+import { flowCardFrame } from '../../lib/ui/flowCardFrame';
 import { useTheme } from '../../lib/ui/theme';
 import { warmAvatarColor } from '../../lib/social/avatarPalette';
 import { useToggleRemoteLike, useToggleRemoteBookmark } from '../../hooks/useSupabaseSocial';
@@ -80,7 +81,17 @@ function ActionButton({ icon: Icon, color = '#fff', label, count, onPress, onLon
   );
 }
 
-export function FlowCard({ item, index, height: heightProp }: { item: FeedItem; index: number; height?: number }) {
+export function FlowCard({ item, index, height: heightProp, clearTabBar = false }: {
+  item: FeedItem;
+  index: number;
+  height?: number;
+  /**
+   * True on the video tab, where the floating tab pill sits over the bottom of the card: the video's
+   * box then ends above the pill so none of the picture is hidden behind it. False for the full-screen
+   * view of a post, which has no pill and keeps the video full bleed.
+   */
+  clearTabBar?: boolean;
+}) {
   const { colors, font } = useTheme();
   const layout = useResponsiveLayout();
   const insets = useSafeAreaInsets();
@@ -89,6 +100,13 @@ export function FlowCard({ item, index, height: heightProp }: { item: FeedItem; 
   // The list's own measured height when it gives one: a page that is not exactly as tall as the list's
   // viewport makes the snapping land between pages, and the list nudges back (the bounce on Android).
   const height = heightProp ?? layout.height;
+  const frame = flowCardFrame({
+    height,
+    clearTabBar,
+    barClearance: layout.bottomBarClearance,
+    insetBottom: insets?.bottom || 0,
+    isDesktop: layout.isDesktop,
+  });
   const { isFollowing, isRequested, toggle: toggleFollow } = useFollow();
   const currentUserId = useAppStore(s => s.userId);
   const canFollow = !!item.userId && item.userId !== currentUserId && !isFollowing(item.userId) && !isRequested(item.userId);
@@ -212,10 +230,12 @@ export function FlowCard({ item, index, height: heightProp }: { item: FeedItem; 
 
   return (
     <View style={{ height, width: '100%', backgroundColor: '#000' }}>
-      <View style={StyleSheet.absoluteFill}>
+      {/* The video's box: the whole card, or on the video tab the part above the tab pill (the player
+          covers its box, so a box that ran under the pill hid the bottom of every video). */}
+      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: frame.videoHeight }}>
         <VideoPreview
           uri={item.videoUri}
-          height={height}
+          height={frame.videoHeight}
           borderRadius={0}
           echoId={item.id}
           paused={paused}
@@ -292,9 +312,11 @@ export function FlowCard({ item, index, height: heightProp }: { item: FeedItem; 
         colors={['transparent', 'rgba(0,0,0,0.28)', 'rgba(0,0,0,0.72)']}
         locations={[0, 0.45, 1]}
         style={{
-          position: 'absolute', bottom: 0, left: 0, right: 0,
-          // Clear the floating tab bar the way every other screen does.
-          paddingTop: 96, paddingBottom: layout.bottomChromePadding,
+          // The bottom edge of the video's box (see lib/ui/flowCardFrame): above the tab pill on the
+          // video tab, the card's own bottom otherwise. Not the scroll-list padding every other
+          // screen uses: that reserves 110pt plus the inset and left a ~56pt empty band.
+          position: 'absolute', bottom: frame.overlayBottom, left: 0, right: 0,
+          paddingTop: 96, paddingBottom: frame.overlayPaddingBottom,
           paddingHorizontal: 16, flexDirection: 'row', alignItems: 'flex-end',
           justifyContent: 'space-between', pointerEvents: 'box-none'
         }}
