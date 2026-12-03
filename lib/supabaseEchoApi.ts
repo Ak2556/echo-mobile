@@ -11,6 +11,7 @@ import {
   SupabaseProfileRow,
 } from './feed/mapSupabaseEcho';
 import { selectWithDiversity, type SelectableItem } from './feed/feedSelection';
+import { withoutPlaceholderCaption } from './feed/placeholderCaption';
 import { interestRows } from './social/interestsSync';
 import { captureException } from './core/monitoring';
 import { editDirectMessage, insertDirectMessage, readDirectMessages, SEALED_COLUMNS, type DMKind, type SealedRow } from './e2ee/messages';
@@ -1131,8 +1132,9 @@ export async function fetchTrendingEvolutions(limit = 30): Promise<EvolutionGrou
   const rows = (data ?? []) as TrendingEvolutionRow[];
   return rows.map(r => ({
     rootId: r.root_id,
-    rootTitle: r.root_title,
-    rootPrompt: r.root_prompt,
+    // An uncaptioned photo root saved before 2026-12 carries 'Photo post' in both (placeholderCaption.ts).
+    rootTitle: r.root_media_urls?.length ? withoutPlaceholderCaption(r.root_title) : r.root_title,
+    rootPrompt: r.root_media_urls?.length ? withoutPlaceholderCaption(r.root_prompt) : r.root_prompt,
     rootResponse: r.root_response,
     rootCreatedAt: r.root_created_at,
     rootMediaUrls: r.root_media_urls ?? undefined,
@@ -1183,8 +1185,10 @@ export async function fetchRemixTree(rootId: string): Promise<RemixTreeNode[]> {
     parentEchoId: r.parent_echo_id,
     depth: r.depth,
     authorId: r.author_id,
-    title: r.title,
-    prompt: r.prompt,
+    // The tree rows carry no media, so the exact placeholder words are dropped whatever the post
+    // type: only an old uncaptioned photo or video was ever saved with them.
+    title: withoutPlaceholderCaption(r.title),
+    prompt: withoutPlaceholderCaption(r.prompt),
     response: r.response,
     likesCount: r.likes_count,
     commentCount: r.comment_count,
@@ -3301,7 +3305,8 @@ export async function fetchRemoteNotifications(
   const profileById = new Map((profiles as SupabaseProfileRow[] ?? []).map(p => [p.id, p]));
   const echoPreviewById = new Map(
     ((echoRes.data as { id: string; title: string | null; prompt: string | null; response: string | null }[] | null) ?? [])
-      .map(e => [e.id, (e.title || e.prompt || e.response || '').trim().slice(0, 120)]),
+      // An uncaptioned photo saved before 2026-12 has 'Photo post' in both title and prompt: preview nothing rather than that.
+      .map(e => [e.id, (withoutPlaceholderCaption(e.title) || withoutPlaceholderCaption(e.prompt) || e.response || '').trim().slice(0, 120)]),
   );
 
   return rows.map((r: {
@@ -3319,7 +3324,9 @@ export async function fetchRemoteNotifications(
       fromAvatarColor: actor?.avatar_color || '#3B82F6',
       fromAvatarUrl: actor?.avatar_url ?? undefined,
       targetId: r.target_id ?? undefined,
-      targetPreview: r.preview ?? undefined,
+      // A new-post notification stored its own copy of the caption, so an old uncaptioned
+      // photo's notification carries 'Photo post' here too.
+      targetPreview: withoutPlaceholderCaption(r.preview) || undefined,
       targetEchoPreview: echoPreview || undefined,
       isRead: r.read_at !== null,
       createdAt: r.created_at,

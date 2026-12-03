@@ -283,6 +283,7 @@ function ProfileHeader({ user, echoeCount, following, requested, blocked, muted,
               style={{ width: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.lg, backgroundColor: colors.surfaceHover, borderWidth: 1, borderColor: colors.border, opacity: messageLoading ? 0.55 : 1 }}
               scaleValue={0.92}
               haptic="light"
+              accessibilityLabel={ttx('Message')}
             >
               <Envelope color={colors.text} size={ICON_SIZE.md} />
             </AnimatedPressable>
@@ -291,6 +292,7 @@ function ProfileHeader({ user, echoeCount, following, requested, blocked, muted,
               style={{ width: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.lg, backgroundColor: colors.surfaceHover, borderWidth: 1, borderColor: colors.border }}
               scaleValue={0.92}
               haptic="light"
+              accessibilityLabel={ttx('Share profile')}
             >
               <ShareNetwork color={colors.text} size={ICON_SIZE.md} />
             </AnimatedPressable>

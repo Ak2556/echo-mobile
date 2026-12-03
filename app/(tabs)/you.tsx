@@ -281,7 +281,8 @@ export default function ProfileScreen() {
             
             {bio ? (
               <Text
-                style={[font.body, { color: colors.textMuted, fontSize: 15, textAlign: 'center', marginTop: 16, paddingHorizontal: 32, lineHeight: 22 }]}
+                // The bio is what the person wrote, so it reads like content (textSecondary), as on other profiles.
+                style={[font.body, { color: colors.textSecondary, fontSize: 15, textAlign: 'center', marginTop: 16, paddingHorizontal: 32, lineHeight: 22 }]}
                 maxFontSizeMultiplier={BODY_TEXT_SCALE}
               >
                 {bio}
@@ -326,14 +327,33 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, marginBottom: 4 }}>
-            <Pressable style={{ flex: 1, alignItems: 'center', paddingVertical: 12 }} onPress={() => setActiveTab('posts')}>
+          <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, marginBottom: 4 }}>
+            {/* Icon-only, so each one says what it is to TalkBack/VoiceOver (they read as bare "button" before). */}
+            <Pressable
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 12 }}
+              onPress={() => setActiveTab('posts')}
+              accessibilityRole="tab"
+              accessibilityLabel={ttx('Echoes')}
+              accessibilityState={{ selected: activeTab === 'posts' }}
+            >
               <SquaresFour color={activeTab === 'posts' ? colors.text : colors.textMuted} size={26} weight={activeTab === 'posts' ? 'fill' : 'regular'} />
             </Pressable>
-            <Pressable style={{ flex: 1, alignItems: 'center', paddingVertical: 12 }} onPress={() => setActiveTab('reechoes')}>
+            <Pressable
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 12 }}
+              onPress={() => setActiveTab('reechoes')}
+              accessibilityRole="tab"
+              accessibilityLabel={ttx('Re-echoes')}
+              accessibilityState={{ selected: activeTab === 'reechoes' }}
+            >
               <ArrowsLeftRight color={activeTab === 'reechoes' ? colors.text : colors.textMuted} size={26} weight={activeTab === 'reechoes' ? 'bold' : 'regular'} />
             </Pressable>
-            <Pressable style={{ flex: 1, alignItems: 'center', paddingVertical: 12 }} onPress={() => router.push('/bookmarks')}>
+            {/* Opens the Bookmarks screen rather than switching tabs, so it is a button, not a tab. */}
+            <Pressable
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 12 }}
+              onPress={() => router.push('/bookmarks')}
+              accessibilityRole="button"
+              accessibilityLabel={t('you.bookmarks')}
+            >
               <BookmarkSimple color={colors.textMuted} size={26} weight="bold" />
             </Pressable>
             {/*

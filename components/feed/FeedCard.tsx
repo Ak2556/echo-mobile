@@ -874,6 +874,11 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
             fadeOnPress
             haptic="light"
             performanceMode="hot"
+            // Unlabelled before (TalkBack read "button"), and the depth path adds no default
+            // hitSlop, so the 34pt circle was the whole target: 7pt each side makes it 48.
+            accessibilityLabel={ttx('More options')}
+            accessibilityRole="button"
+            hitSlop={7}
             style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceHover }}
           >
             <DotsThree color={colors.textMuted} size={22} weight="bold" />

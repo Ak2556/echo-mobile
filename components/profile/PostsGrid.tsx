@@ -9,6 +9,7 @@ import { useTheme } from '../../lib/ui/theme';
 import { FeedItem } from '../../types';
 import { ttx } from '../../lib/i18n/i18n';
 import { useVideoPoster } from '../../lib/media/videoPoster';
+import { withoutPlaceholderCaption } from '../../lib/feed/placeholderCaption';
 import { formatViewCount } from '../../lib/media/viewCount';
 import { PHOTO_CROP_POSITION } from '../../lib/media/mediaFrame';
 
@@ -104,7 +105,9 @@ function MosaicTile({
             numberOfLines={hasMedia || isVideo ? 2 : featured ? 4 : 5}
             maxFontSizeMultiplier={COMPACT_TEXT_SCALE}
           >
-            {item.editorialTitle || item.prompt}
+            {/* A media post saved on this device before 2026-12 may still hold 'Photo post' /
+                'Video post' (your own grid can show local posts before the profile loads). */}
+            {item.editorialTitle || (photoUri || isVideo ? withoutPlaceholderCaption(item.prompt) : item.prompt)}
           </Text>
         </View>
       </View>

@@ -273,11 +273,17 @@ function InlineVideoInner({ uri, caption, height = 260, qualities, onRetry, onRe
                 </View>
 
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
-                  {playing && <Pressable onPress={togglePlay} style={PILL}><Pause size={ICON_SIZE.sm} color="#fff" /></Pressable>}
-                  <Pressable onPress={toggleLoop} style={[PILL, loop && { backgroundColor: colors.accent + 'CC' }]}>
+                  {playing && <Pressable onPress={togglePlay} style={PILL} accessibilityRole="button" accessibilityLabel={ttx('Pause')}><Pause size={ICON_SIZE.sm} color="#fff" /></Pressable>}
+                  <Pressable
+                    onPress={toggleLoop}
+                    style={[PILL, loop && { backgroundColor: colors.accent + 'CC' }]}
+                    accessibilityRole="switch"
+                    accessibilityLabel={ttx('Loop video')}
+                    accessibilityState={{ checked: loop }}
+                  >
                     <ArrowsClockwise size={ICON_SIZE.sm} color={loop ? colors.onAccent : '#fff'} weight={loop ? 'fill' : 'regular'} />
                   </Pressable>
-                  <Pressable onPress={toggleMute} style={PILL}>
+                  <Pressable onPress={toggleMute} style={PILL} accessibilityRole="button" accessibilityLabel={muted ? ttx('Unmute') : ttx('Mute')}>
                     {muted ? <SpeakerSlash size={ICON_SIZE.sm} color="#fff" /> : <SpeakerHigh size={ICON_SIZE.sm} color="#fff" />}
                   </Pressable>
                 </View>

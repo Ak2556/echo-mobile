@@ -35,13 +35,43 @@ export function liftedY(screenH: number): number {
 }
 
 /**
+ * Screens without the tab bar whose bottom-right corner holds only scrolling content.
+ *
+ * Another person's profile (/user/[id]) puts Message and Share at the right end of its
+ * action row, at about 0.37-0.41 of the height on the audit phone: exactly where the
+ * lifted bubble rests (0.36-0.40), so Share was fully covered (Android UI walk,
+ * 2026-12-03). Its bottom corner is the post grid, so the bubble rests there instead.
+ * The saved tab position is not used here (it could be anywhere), and a drag here is
+ * still not remembered.
+ */
+const CORNER_REST_PREFIXES = ['/user/'];
+
+export function restsInCorner(pathname: string): boolean {
+  return CORNER_REST_PREFIXES.some(prefix => pathname.startsWith(prefix));
+}
+
+/**
+ * The lowest the bubble may sit: clear of the floating tab pill, whose top is
+ * `tabBarClearance` above the bottom (layout.bottomBarClearance: the pill's offset and
+ * height plus a 12pt gap), and never lower than the old fixed 90pt margin. The drag used
+ * a literal 90, tuned for the pill when it tucked into the inset; on Android the pill now
+ * sits above the navigation bar, so a bubble dragged to the bottom covered its top edge,
+ * and with 3-button navigation the top of the You tab (2026-12-03 review).
+ */
+export function maxBubbleY(screenH: number, tabBarClearance: number): number {
+  return screenH - BUBBLE_SIZE - Math.max(90, tabBarClearance);
+}
+
+/**
  * Resting y for the bubble on `pathname`. `savedY` is the user's persisted
  * drag position (negative when never dragged); it applies only where the
- * corner is free.
+ * corner is free. `maxY` (maxBubbleY) also pulls up a position saved before
+ * the pill moved, so nobody's bubble is left sitting on it.
  */
-export function restingY(pathname: string, screenH: number, savedY: number): number {
-  if (!cornerIsFree(pathname)) return liftedY(screenH);
-  return savedY >= 0 ? savedY : cornerY(screenH);
+export function restingY(pathname: string, screenH: number, savedY: number, maxY: number = Infinity): number {
+  if (cornerIsFree(pathname)) return Math.min(savedY >= 0 ? savedY : cornerY(screenH), maxY);
+  if (restsInCorner(pathname)) return Math.min(cornerY(screenH), maxY);
+  return Math.min(liftedY(screenH), maxY);
 }
 
 /**
@@ -81,15 +111,19 @@ export function shouldPersistDrag(pathname: string): boolean {
 /** What the bubble is doing, for how visible it should be. */
 export interface BubbleActivity { scrolling: boolean; keyboardOpen: boolean; dragging: boolean; listening?: boolean }
 
-/** Opacity at rest. Present, but it does not shout over the page. */
-export const BUBBLE_REST_OPACITY = 0.55;
+/**
+ * Opacity at rest. Present, but it does not shout over the page. It was 0.55, which turned
+ * the black bubble mid-grey with a pale icon: on the Android walk (2026-12-03) it read as a
+ * disabled control. Scrolling and typing still fade it to BUBBLE_RECEDED_OPACITY.
+ */
+export const BUBBLE_REST_OPACITY = 0.8;
 /** Opacity while something under it is moving or someone is typing. */
 export const BUBBLE_RECEDED_OPACITY = 0.2;
 
 /**
  * How visible the voice bubble is. Full while someone is holding it or it is listening, so
  * it reads as the live microphone; faint while the page scrolls or the keyboard is up, so it
- * never covers what is being read or typed; otherwise a resting 55%.
+ * never covers what is being read or typed; otherwise BUBBLE_REST_OPACITY.
  */
 export function bubbleOpacity(a: BubbleActivity): number {
   if (a.dragging || a.listening) return 1;

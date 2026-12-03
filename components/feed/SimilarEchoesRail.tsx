@@ -1,7 +1,10 @@
 import React from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
-import { GitBranch } from 'phosphor-react-native';
+import { Image } from 'expo-image';
+import { GitBranch, Play } from 'phosphor-react-native';
+import { useVideoPoster } from '../../lib/media/videoPoster';
+import { videoContentKind } from '../../lib/media/videoMedia';
 import { useSimilarEchoes } from '../../hooks/useFeed';
 import { isSupabaseRemote } from '../../lib/core/remoteConfig';
 import { feedbackHaptic } from '../../lib/ui/accentDesign';
@@ -65,9 +68,15 @@ export function SimilarEchoesRail({ echoId, limit = 8 }: SimilarEchoesRailProps)
               <Text style={[styles.author, { color: colors.textMuted }]} numberOfLines={1}>
                 @{item.username}
               </Text>
-              <Text style={[styles.title, { color: colors.text }]} numberOfLines={3}>
-                {title}
-              </Text>
+              {title ? (
+                <Text style={[styles.title, { color: colors.text }]} numberOfLines={3}>
+                  {title}
+                </Text>
+              ) : (
+                // An uncaptioned photo or video has no words to show; the card showed a blank
+                // middle (and before that the 'Photo post' placeholder). Show the media instead.
+                <UncaptionedMedia id={item.id} photo={item.mediaUris?.[0]} clip={item.videoUri} />
+              )}
               {preview ? (
                 <Text style={[styles.preview, { color: colors.textSecondary }]} numberOfLines={3}>
                   {preview}
@@ -92,7 +101,53 @@ export function SimilarEchoesRail({ echoId, limit = 8 }: SimilarEchoesRailProps)
   );
 }
 
+/**
+ * The picture of a post with no caption: its first photo, or a frame of its clip (as the feed's
+ * video tile reads one, lib/media/videoPoster.ts), or, while that loads or when the clip gives
+ * none (an HLS playlist has no frame to read), a dark tile with a play mark so the card still
+ * says what it is. Its own component because the frame comes from a hook.
+ */
+function UncaptionedMedia({ id, photo, clip }: { id: string; photo?: string; clip?: string }) {
+  const { colors } = useTheme();
+  const frameSource = !photo && clip && videoContentKind(clip) !== 'hls' ? clip : undefined;
+  const poster = useVideoPoster(frameSource);
+  if (photo) {
+    return (
+      <Image
+        source={{ uri: photo }}
+        style={[styles.thumb, { backgroundColor: colors.surfaceHover }]}
+        contentFit="cover"
+        recyclingKey={id}
+        accessible={false}
+      />
+    );
+  }
+  if (!clip) return null;
+  return (
+    <View style={[styles.thumb, styles.videoThumb]} accessible={false}>
+      {poster ? <Image source={poster} style={StyleSheet.absoluteFill} contentFit="cover" recyclingKey={id} /> : null}
+      <View style={styles.playMark}>
+        <Play color="#fff" size={14} weight="fill" />
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  videoThumb: {
+    backgroundColor: '#0B0B0F',
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  playMark: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  },
   loadingWrap: {
     paddingVertical: 24,
     alignItems: 'center',
@@ -119,6 +174,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 15,
     lineHeight: 19,
+    marginBottom: 6,
+  },
+  thumb: {
+    height: 84,
+    borderRadius: 10,
     marginBottom: 6,
   },
   preview: {

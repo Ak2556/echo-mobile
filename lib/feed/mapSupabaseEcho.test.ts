@@ -57,6 +57,20 @@ describe('mapEchoRowToFeedItem', () => {
     expect(item.postType).toBe('photo');
   });
 
+  // Uncaptioned photos and videos were saved with these words as the caption until 2026-12,
+  // and every screen showed them as if the author had written them.
+  it('drops the old placeholder caption from a media post', () => {
+    const photo = mapEchoRowToFeedItem({ ...echo, prompt: 'Photo post' }, author, new Set(), new Set(), new Set());
+    expect(photo.prompt).toBe('');
+    const video = mapEchoRowToFeedItem({ ...echo, prompt: 'Video post', media_urls: ['https://x/a.mp4'] }, author, new Set(), new Set(), new Set());
+    expect(video.prompt).toBe('');
+  });
+
+  it('keeps a text post whose words happen to be "Photo post"', () => {
+    const text = mapEchoRowToFeedItem({ ...echo, prompt: 'Photo post', media_urls: undefined }, author, new Set(), new Set(), new Set());
+    expect(text.prompt).toBe('Photo post');
+  });
+
   it('defaults media when absent', () => {
     const textEcho = { ...echo, media_urls: null };
     const item = mapEchoRowToFeedItem(textEcho, author, new Set(), new Set(), new Set());

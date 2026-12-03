@@ -2,6 +2,7 @@ import { EchoReaction, FeedItem, PerspectiveType, ReactionCounts } from '../../t
 import { isVideoUri } from '../media/videoMedia';
 import { normalizeLegacyMediaUrl } from '../routing/workerUrl';
 import { warmAvatarColor } from '../social/avatarPalette';
+import { withoutPlaceholderCaption } from './placeholderCaption';
 
 export type SupabaseProfileRow = {
   id: string;
@@ -119,7 +120,8 @@ export function mapEchoRowToFeedItem(
     // has not loaded has not denied anything. The action is still gated on the
     // media existing, so a text echo shows nothing regardless.
     allowDownloads: author?.allow_downloads ?? true,
-    prompt: echo.prompt,
+    // Media posts saved before 2026-12 carry 'Photo post' / 'Video post' when the author wrote no caption.
+    prompt: mediaUris?.length || videoUri ? withoutPlaceholderCaption(echo.prompt) : echo.prompt,
     response: echo.response,
     likes: echo.likes_count ?? 0,
     isLiked: likedSet.has(echo.id),
