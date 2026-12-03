@@ -48,6 +48,8 @@ account with a bypass for the OTP step. If you add one, move them into
 `.github/workflows/maestro-e2e.yml` alongside `ci-launch.yaml`.
 
 > Removed 2026-08-23: `.maestro/smoke-test.yaml`. It declared
-> `appId: com.echo.app` (the real id is `com.ak2556.echo`, so the app never
-> launched) and drove a password login screen that does not exist. It was
-> referenced by CI but had never run.
+> `appId: com.echo.app`, which was never the app's id (it was
+> `com.ak2556.echo` then; the app now ships as `com.downloadecho.echo`, which
+> is what every flow here uses), so the app never launched. It also drove a
+> password login screen that does not exist. It was referenced by CI but had
+> never run.
