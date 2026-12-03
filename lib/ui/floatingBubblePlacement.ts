@@ -63,14 +63,40 @@ const LEFT_EDGE_ROUTES = new Set(['/watch']);
 export const EDGE_MARGIN = 32;
 
 /**
+ * The tab screens. On an iPad held in landscape the tab pill stands up along their left
+ * edge (lib/ui/tabBarOrientation), where it sat under the bubble: on Flow the bubble
+ * rested on the pill's Home icon (iPad, 2026-12-03).
+ */
+const TAB_ROUTES = new Set(['/', '/home', '/explore', '/watch', '/chat', '/apps', '/you', '/notifications']);
+
+export function isTabRoute(pathname: string): boolean {
+  return TAB_ROUTES.has(pathname);
+}
+
+/** Gap between the bubble and the standing pill. */
+export const RAIL_GAP = 12;
+
+/**
+ * The left-hand resting x: outside the Back-gesture strip, and right of the standing pill
+ * when there is one. `railRight` is the pill's right edge, 0 when it lies along the bottom.
+ */
+export function leftRestX(railRight: number): number {
+  return Math.max(EDGE_MARGIN, railRight > 0 ? railRight + RAIL_GAP : 0);
+}
+
+/**
  * Resting x for the bubble. `savedX` is the persisted drag (negative when never dragged);
  * it is clamped inside the margins so positions saved with the old 6 pt gap move clear of
- * the gesture strip too.
+ * the gesture strip too. `railRight`: see leftRestX.
  */
-export function restingX(pathname: string, screenW: number, savedX: number): number {
-  if (LEFT_EDGE_ROUTES.has(pathname)) return EDGE_MARGIN;
-  if (savedX < 0) return screenW - BUBBLE_SIZE - EDGE_MARGIN;
-  return Math.min(Math.max(savedX, EDGE_MARGIN), screenW - BUBBLE_SIZE - EDGE_MARGIN);
+export function restingX(pathname: string, screenW: number, savedX: number, railRight = 0): number {
+  const left = leftRestX(railRight);
+  const right = screenW - BUBBLE_SIZE - EDGE_MARGIN;
+  // Flow rests over the video on the left. With the pill standing there, Flow is a 9:16
+  // column centred on black (lib/media/reverbColumn), so the black on the right is free.
+  if (LEFT_EDGE_ROUTES.has(pathname)) return railRight > 0 ? right : left;
+  if (savedX < 0) return right;
+  return Math.min(Math.max(savedX, left), right);
 }
 
 /** A finished drag is remembered only where the corner is free. */
