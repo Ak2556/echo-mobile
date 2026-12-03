@@ -254,6 +254,35 @@ Performance is a stated priority, ahead of visual effects.
 - **The network dominates.** See [overview](01-system-overview.md#performance-characteristics): count
   sequential requests, not queries.
 
+## Interface rules
+
+Found by walking the app on an Android emulator (gesture and 3-button navigation, light and dark, font scale 1.3).
+Each is pinned by a test where one can be.
+
+- **Colour comes from the theme, never a hard-coded grey.** Light-theme `textMuted` is `#6E6E77` (4.84:1 on the
+  background, 4.59:1 on `surfaceHover`); it was `#A1A1AA` at 2.46:1, under the 4.5:1 WCAG AA minimum for the
+  labels, placeholders and timestamps it colours. Only the default light theme has been fixed: the muted greys of
+  the other themes (Midnight, AMOLED, Nord, Tokyo Night, Rosé Pine and the light variants) measure between about
+  2:1 and 4.4:1 on their backgrounds and are not. Measure with a screenshot, not by eye.
+- **A post with no caption has no caption.** The composer and the editor save an empty caption for a photo or
+  video; they used to save `'Photo post'` / `'Video post'`, which every screen then showed as if the author had written
+  it. Posts saved before that still carry the words, so readers go through
+  [`lib/feed/placeholderCaption.ts`](../../lib/feed/placeholderCaption.ts). Anything that shows a caption must also
+  cope with it being empty (hide the line, or show the media).
+- **The tab pill's position comes from `tabPillMetrics`, and nothing hard-codes it.** On Android the inset is the
+  navigation bar itself (the app draws edge to edge), so the pill sits above it; on iOS it tucks into the home
+  indicator. Whatever is fixed above the pill (the chat composer, the Reverb video frame, the floating bubble) uses
+  `layout.bottomBarClearance` or `maxBubbleY`. The Android pill is near-opaque (0.97), because with no live blur
+  anything less lets text behind it read through the icons.
+- **Icon-only controls have a label and a role.** TalkBack reads a bare icon as "button". `AnimatedPressable` with
+  `scaleValue` or `depth` takes the heavy press path, which adds no default `hitSlop`: pass one for any target under
+  48 pt.
+- **A grid shows a frame, not a player.** Explore and profile grids read one still frame from the clip
+  (`lib/media/videoPoster.ts`) and mount no player; a grid of players ran Android out of decoders.
+- **Known limit: Android's system font size applies after the app is restarted.** React Native 0.81 does not re-read
+  the display metrics on a font-scale change (`enableFontScaleChangesUpdatingLayout` is off, and the manifest's
+  `configChanges` has no `fontScale`). Layouts hold at 1.3 once it has been restarted.
+
 ## Testing
 
 | Kind | Where | What it covers |

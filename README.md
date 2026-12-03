@@ -102,9 +102,10 @@ tomorrow. No endless scroll required.
 
 **And the rest of the app:**
 
-- **Post and connect.** Photos and video, comments, reactions, reposts, follows and bookmarks. Make your account
-  private and approve who follows you.
-- **Message.** One-to-one and group chats, with read receipts and "online" status you can switch off.
+- **Post and connect.** Photos and video, with or without a caption, comments, reactions, reposts, follows and
+  bookmarks. Make your account private and approve who follows you.
+- **Message.** One-to-one and group chats, with read receipts and "online" status you can switch off. Start a chat
+  from the new-message button in Messages, or from anyone's profile.
 - **Ask the assistant.** *Ask* answers questions; *Do* takes actions for you, and checks with you before anything
   significant.
 - **Get things done.** 22 everyday tools in one place: habits, tasks, notes, planner, expenses, fitness, a pomodoro
