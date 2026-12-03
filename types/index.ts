@@ -183,10 +183,13 @@ export interface FeedItem {
   };
   coAuthorResponse?: string;
 
-  // Music Features
+  // Music Features. A song is shown and linked to Spotify, never played: see lib/media/spotifyLink.ts.
   musicTitle?: string;
   musicArtist?: string;
+  /** Canonical open.spotify.com track link, when the song has one. */
   musicUrl?: string;
+  /** Cover art the composer already had; the optimistic card only. Posts from the server fetch it (spotifyCover.ts). */
+  musicCoverUrl?: string;
 }
 
 export interface ConversationSnapshotMessage {

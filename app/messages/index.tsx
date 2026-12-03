@@ -9,7 +9,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import {
   PencilSimple, Envelope, SealCheck, BellSlash, Archive,
   CaretDown, CaretRight, Users, X, MagnifyingGlass, Check, PushPin,
-  ChatCircleText, Lightning, Camera, LinkSimple, Microphone, LockSimple,
+  ChatCircleText, Lightning, Camera, LinkSimple, Microphone, LockSimple, SpotifyLogo,
 } from 'phosphor-react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Swipeable } from 'react-native-gesture-handler';
@@ -32,6 +32,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { safeBack } from '../../lib/routing/safeBack';
 import { ttx } from '../../lib/i18n/i18n';
 import { MusicPickerModal, Song } from '../../components/ui/MusicPicker';
+import { MusicSticker } from '../../components/feed/MusicSticker';
+import { SPOTIFY_GREEN, songLine } from '../../lib/media/spotifyLink';
 import { ChatDetailsSidebar } from '../../components/chat/ChatDetailsSidebar';
 import { BackButton } from '../../components/ui/BackButton';
 import { WARM, ON_MEDIA, ON_STATUS, SHADOW } from '../../lib/ui/fixedColors';
@@ -665,8 +667,9 @@ export function AurasRow() {
               </View>
             ) : null}
             {viewingAura?.music_title ? (
-              <View style={{ backgroundColor: 'rgba(255,255,255,0.15)', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 24, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={{ color: ON_MEDIA, fontSize: fontSizes.body }}>🎵 {viewingAura.music_title} - {viewingAura.music_artist}</Text>
+              // The same song sticker as on posts: cover, Spotify logo, a link to the track.
+              <View style={{ width: 320, maxWidth: '90%' }}>
+                <MusicSticker title={viewingAura.music_title} artist={viewingAura.music_artist ?? undefined} url={viewingAura.music_url ?? undefined} />
               </View>
             ) : null}
           </View>
@@ -685,9 +688,12 @@ export function AurasRow() {
               style={{ color: colors.text, fontSize: fontSizes.body, backgroundColor: colors.inputBg, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: colors.inputBorder, marginBottom: 12 }}
             />
             {selectedMusic ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surfaceHover, padding: 10, borderRadius: 8, marginBottom: 12 }}>
-                <Text style={{ color: colors.text, fontSize: fontSizes.small, flex: 1 }} numberOfLines={1}>🎵 {selectedMusic.title} - {selectedMusic.artist}</Text>
-                <Pressable onPress={() => setSelectedMusic(null)} hitSlop={10}><Text style={{ color: colors.danger, fontWeight: '700' }}>X</Text></Pressable>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surfaceHover, padding: 10, borderRadius: 8, marginBottom: 12 }}>
+                <SpotifyLogo color={SPOTIFY_GREEN} size={16} weight="fill" />
+                <Text style={{ color: colors.text, fontSize: fontSizes.small, flex: 1 }} numberOfLines={1}>{songLine(selectedMusic.title, selectedMusic.artist)}</Text>
+                <Pressable onPress={() => setSelectedMusic(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel={ttx('Remove music')}>
+                  <X color={colors.textMuted} size={ICON_SIZE.sm} />
+                </Pressable>
               </View>
             ) : (
               <Pressable onPress={() => setMusicPickerOpen(true)} style={{ alignSelf: 'flex-start', marginBottom: 16 }}>

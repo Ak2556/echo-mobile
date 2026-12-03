@@ -12,6 +12,7 @@ import {
 } from './feed/mapSupabaseEcho';
 import { selectWithDiversity, type SelectableItem } from './feed/feedSelection';
 import { withoutPlaceholderCaption } from './feed/placeholderCaption';
+import { musicColumns, musicColumnsForUpdate, type PostMusicColumns } from './feed/postMusic';
 import { interestRows } from './social/interestsSync';
 import { captureException } from './core/monitoring';
 import { editDirectMessage, insertDirectMessage, readDirectMessages, SEALED_COLUMNS, type DMKind, type SealedRow } from './e2ee/messages';
@@ -477,7 +478,7 @@ export async function uploadEchoVideo(video: UploadableVideo): Promise<string> {
 
 // Profile select helper
 const PROFILE_SELECT = 'id, username, display_name, bio, avatar_color, avatar_url, is_verified, created_at, follower_count, mood, mood_expires_at, pronouns, pinned_echo_id, is_moderator, is_private, dm_privacy, activity_status, online_status, read_receipts, sensitive_content_filter, personalized_notifications, allow_downloads';
-const ECHO_SELECT = 'id, author_id, title, prompt, response, likes_count, comment_count, repost_count, view_count, created_at, media_urls, quoted_echo_id, parent_echo_id, remix_root_id, remix_count, perspective_type, perspective_note, source_url, source_conversation_id, thoughtfulness_score, mind_blown_count, taking_notes_count, agree_count, disagree_count, co_author_id, co_author_response, post_type, hls_url';
+const ECHO_SELECT = 'id, author_id, title, prompt, response, likes_count, comment_count, repost_count, view_count, created_at, media_urls, quoted_echo_id, parent_echo_id, remix_root_id, remix_count, perspective_type, perspective_note, source_url, source_conversation_id, thoughtfulness_score, mind_blown_count, taking_notes_count, agree_count, disagree_count, co_author_id, co_author_response, post_type, hls_url, music_title, music_artist, music_url';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function normalizeProfileIdentifier(identifier: string): string {
@@ -582,6 +583,33 @@ export async function fetchRemoteBookmarkedFeed(): Promise<FeedItem[]> {
   ));
 }
 
+type EchoMusicRow = Pick<SupabaseEchoRow, 'id'> & PostMusicColumns;
+
+/**
+ * The song on each of these echoes. The feed RPCs (get_ranked_feed,
+ * get_personal_feed, get_semantic_feed) return a fixed column list without the
+ * music columns, and changing a function's return columns means dropping and
+ * recreating it by hand in production. One small query per page, run beside
+ * the like/bookmark/repost reads, carries the song instead. Only rows that have
+ * one come back.
+ */
+async function fetchEchoMusic(ids: string[]): Promise<Map<string, EchoMusicRow>> {
+  if (ids.length === 0) return new Map();
+  const { data, error } = await supabase
+    .from('public_echoes')
+    .select('id, music_title, music_artist, music_url')
+    .in('id', ids)
+    .not('music_title', 'is', null);
+  // The song is decoration: failing to read it must not cost the page its posts.
+  if (error || !data) return new Map();
+  return new Map((data as EchoMusicRow[]).map(row => [row.id, row]));
+}
+
+function withEchoMusic<T extends { id: string }>(row: T, music: Map<string, EchoMusicRow>): T {
+  const song = music.get(row.id);
+  return song ? { ...row, ...song } : row;
+}
+
 // Ranked feed (server-scored)
 // Row shape returned by the get_ranked_feed RPC (echo + profile joined).
 type RankedFeedRow = SupabaseEchoRow & SupabaseProfileRow & { rank_score: number };
@@ -648,8 +676,9 @@ export async function fetchRankedFeed(options: {
   let bookmarked = new Set<string>();
   let reposted = new Set<string>();
 
+  const ids = rows.map(r => r.id);
+  const musicP = fetchEchoMusic(ids);
   if (uid) {
-    const ids = rows.map(r => r.id);
     const [{ data: likeRows }, { data: bmRows }, { data: repostRows }] = await Promise.all([
       supabase.from('echo_likes').select('echo_id').eq('user_id', uid).in('echo_id', ids),
       supabase.from('echo_bookmarks').select('echo_id').eq('user_id', uid).in('echo_id', ids),
@@ -659,10 +688,11 @@ export async function fetchRankedFeed(options: {
     bookmarked = new Set((bmRows ?? []).map((r: { echo_id: string }) => r.echo_id));
     reposted = new Set((repostRows ?? []).map((r: { echo_id: string }) => r.echo_id));
   }
+  const music = await musicP;
 
   return await translateFeedItems(rows.map(row =>
     mapEchoRowToFeedItem(
-      { ...row, rank_score: row.rank_score } as SupabaseEchoRow,
+      withEchoMusic({ ...row, rank_score: row.rank_score } as SupabaseEchoRow, music),
       profileById.get(row.author_id),
       liked, bookmarked, reposted
     )
@@ -767,7 +797,12 @@ export async function insertRemoteEcho(params: {
   postType?: string;
   /** One description per photo, aligned with mediaUrls; empty strings mean none. */
   mediaAlt?: string[];
+  /** The song on the post. The composer always sent these; until now they were dropped here. */
+  musicTitle?: string;
+  musicArtist?: string;
+  musicUrl?: string;
 }): Promise<SupabaseEchoRow> {
+  const music = musicColumns(params);
   const title =
     params.title?.trim() ||
     (params.prompt.trim().slice(0, 80) + (params.prompt.length > 80 ? '…' : ''));
@@ -791,6 +826,7 @@ export async function insertRemoteEcho(params: {
       ...(params.conversationSnapshot?.length ? { conversation_snapshot: params.conversationSnapshot } : {}),
       ...(params.coAuthorId ? { co_author_id: params.coAuthorId } : {}),
       ...(params.coAuthorResponse?.trim() ? { co_author_response: params.coAuthorResponse.trim() } : {}),
+      ...(music ?? {}),
     })
     .select(ECHO_SELECT)
     .single())(), 20000, 'publish');
@@ -914,17 +950,18 @@ export async function fetchSemanticFeed(limit = 30): Promise<FeedItem[]> {
   );
 
   const ids = rows.map(r => r.id);
-  const [{ data: likeRows }, { data: bmRows }, { data: rpRows }] = await Promise.all([
+  const [{ data: likeRows }, { data: bmRows }, { data: rpRows }, music] = await Promise.all([
     supabase.from('echo_likes').select('echo_id').eq('user_id', uid).in('echo_id', ids),
     supabase.from('echo_bookmarks').select('echo_id').eq('user_id', uid).in('echo_id', ids),
     supabase.from('echo_reposts').select('echo_id').eq('user_id', uid).in('echo_id', ids),
+    fetchEchoMusic(ids),
   ]);
   const liked = new Set((likeRows ?? []).map((r: { echo_id: string }) => r.echo_id));
   const bookmarked = new Set((bmRows ?? []).map((r: { echo_id: string }) => r.echo_id));
   const reposted = new Set((rpRows ?? []).map((r: { echo_id: string }) => r.echo_id));
 
   return await translateFeedItems(rows.map(row =>
-    mapEchoRowToFeedItem(row as SupabaseEchoRow, profileById.get(row.author_id), liked, bookmarked, reposted)
+    mapEchoRowToFeedItem(withEchoMusic(row as SupabaseEchoRow, music), profileById.get(row.author_id), liked, bookmarked, reposted)
   ));
 }
 
@@ -1026,10 +1063,11 @@ export async function fetchPersonalFeed(options: {
   // diversity trimming — not the full over-fetched set — and all three
   // queries are scoped to those ids, same as fetchRankedFeed above.
   const ids = rows.map(r => r.id);
-  const [{ data: likeRows }, { data: bmRows }, { data: repostRows }] = await Promise.all([
+  const [{ data: likeRows }, { data: bmRows }, { data: repostRows }, music] = await Promise.all([
     supabase.from('echo_likes').select('echo_id').eq('user_id', uid).in('echo_id', ids),
     supabase.from('echo_bookmarks').select('echo_id').eq('user_id', uid).in('echo_id', ids),
     supabase.from('echo_reposts').select('echo_id').eq('user_id', uid).in('echo_id', ids),
+    fetchEchoMusic(ids),
   ]);
   const liked = new Set((likeRows ?? []).map((r: { echo_id: string }) => r.echo_id));
   const bookmarked = new Set((bmRows ?? []).map((r: { echo_id: string }) => r.echo_id));
@@ -1037,7 +1075,7 @@ export async function fetchPersonalFeed(options: {
 
   const items = await translateFeedItems(rows.map(row =>
     mapEchoRowToFeedItem(
-      row as SupabaseEchoRow,
+      withEchoMusic(row as SupabaseEchoRow, music),
       profileById.get(row.author_id),
       liked, bookmarked, reposted
     )
@@ -3462,7 +3500,7 @@ export async function searchRemoteEchoes(query: string): Promise<import('../type
 // Edit Echo
 export async function updateRemoteEcho(
   echoId: string,
-  updates: { title?: string; prompt?: string; response?: string; media_urls?: string[] }
+  updates: { title?: string; prompt?: string; response?: string; media_urls?: string[] } & Partial<PostMusicColumns>
 ): Promise<void> {
   const uid = await getSessionUserId();
   if (!uid) throw new Error('Not signed in');
@@ -4645,9 +4683,8 @@ export async function publishAura(aura: { text_content?: string, music_title?: s
   const { error } = await supabase.from('user_auras').insert({
     user_id: uid,
     text_content: aura.text_content || null,
-    music_title: aura.music_title || null,
-    music_artist: aura.music_artist || null,
-    music_url: aura.music_url || null,
+    // Same rules as a post's song: kept only with a title, link only as a Spotify track link.
+    ...musicColumnsForUpdate({ musicTitle: aura.music_title, musicArtist: aura.music_artist, musicUrl: aura.music_url }),
     voice_url: aura.voice_url || null,
     expires_at: expiresAt,
   });
