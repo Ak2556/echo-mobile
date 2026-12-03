@@ -542,18 +542,17 @@ export async function fetchRemoteBookmarkedFeed(): Promise<FeedItem[]> {
   const rows = (echoes || []) as SupabaseEchoRow[];
   if (!rows.length) return [];
 
+  // Profiles, likes and reposts depend only on the rows above, so they go out together (they were
+  // two more rounds in a row after the bookmarks and the echoes), and likes are scoped to these
+  // echoes instead of returning every like the viewer ever made.
   const authorIds = [...new Set(rows.map(r => r.author_id))];
-  const { data: profiles, error: e2 } = await supabase
-    .from('profiles')
-    .select(PROFILE_SELECT)
-    .in('id', authorIds);
-  if (e2) throw e2;
-  const profileById = new Map((profiles as SupabaseProfileRow[] || []).map(p => [p.id, p]));
-
-  const [{ data: likeRows }, { data: repostRows }] = await Promise.all([
-    supabase.from('echo_likes').select('echo_id').eq('user_id', uid),
+  const [profilesRes, { data: likeRows }, { data: repostRows }] = await Promise.all([
+    supabase.from('profiles').select(PROFILE_SELECT).in('id', authorIds),
+    supabase.from('echo_likes').select('echo_id').eq('user_id', uid).in('echo_id', ids),
     supabase.from('echo_reposts').select('echo_id').eq('user_id', uid).in('echo_id', ids),
   ]);
+  if (profilesRes.error) throw profilesRes.error;
+  const profileById = new Map((profilesRes.data as SupabaseProfileRow[] || []).map(p => [p.id, p]));
   const liked = new Set((likeRows || []).map((r: { echo_id: string }) => r.echo_id));
   const bookmarked = new Set(ids);
   const reposted = new Set((repostRows || []).map((r: { echo_id: string }) => r.echo_id));
@@ -717,24 +716,34 @@ export async function fetchRemoteFeed(
       ...rows.map(r => r.co_author_id).filter(Boolean) as string[],
     ]),
   ];
-  const { data: profiles, error: e2 } = await supabase
-    .from('profiles')
-    .select(PROFILE_SELECT)
-    .in('id', authorIds);
+  // The author profiles and the viewer's own likes, bookmarks, reposts and reactions all need
+  // only this page's rows, so they go out together. The profiles used to be a round trip of
+  // their own before the engagement reads (three in a row, measured on a device 2026-12-03:
+  // page 0.85 s, profiles 0.33 s, engagement 0.58 s). Likes, bookmarks and reposts were also
+  // not limited to this page, so each returned every row the viewer ever made (PostgREST cuts
+  // that at 1000, which would silently drop hearts past it). Scope them to the page's ids
+  // like fetchRankedFeed does.
+  const ids = rows.map(r => r.id);
+  const [profilesRes, engagement] = await Promise.all([
+    supabase.from('profiles').select(PROFILE_SELECT).in('id', authorIds),
+    uid
+      ? Promise.allSettled([
+          supabase.from('echo_likes').select('echo_id').eq('user_id', uid).in('echo_id', ids),
+          supabase.from('echo_bookmarks').select('echo_id').eq('user_id', uid).in('echo_id', ids),
+          supabase.from('echo_reposts').select('echo_id').eq('user_id', uid).in('echo_id', ids),
+          // Knowledge reactions the current viewer gave to anything in this feed.
+          supabase.from('echo_reactions').select('echo_id, reaction').eq('user_id', uid).in('echo_id', ids),
+        ])
+      : Promise.resolve(null),
+  ]);
 
-  if (e2) throw e2;
-  const profileById = new Map((profiles as SupabaseProfileRow[] || []).map(p => [p.id, p]));
+  if (profilesRes.error) throw profilesRes.error;
+  const profileById = new Map((profilesRes.data as SupabaseProfileRow[] || []).map(p => [p.id, p]));
 
   let liked = new Set<string>();
   let bookmarked = new Set<string>();
-  if (uid) {
-    const [likesRes, bmRes, repostRes, reactionsRes] = await Promise.allSettled([
-      supabase.from('echo_likes').select('echo_id').eq('user_id', uid),
-      supabase.from('echo_bookmarks').select('echo_id').eq('user_id', uid),
-      supabase.from('echo_reposts').select('echo_id').eq('user_id', uid),
-      // Knowledge reactions the current viewer gave to anything in this feed.
-      supabase.from('echo_reactions').select('echo_id, reaction').eq('user_id', uid).in('echo_id', rows.map(r => r.id)),
-    ]);
+  if (engagement) {
+    const [likesRes, bmRes, repostRes, reactionsRes] = engagement;
     liked = new Set((likesRes.status === 'fulfilled' ? likesRes.value.data ?? [] : []).map((r: { echo_id: string }) => r.echo_id));
     bookmarked = new Set((bmRes.status === 'fulfilled' ? bmRes.value.data ?? [] : []).map((r: { echo_id: string }) => r.echo_id));
     const reposted = new Set((repostRes.status === 'fulfilled' ? repostRes.value.data ?? [] : []).map((r: { echo_id: string }) => r.echo_id));
@@ -856,20 +865,22 @@ export async function fetchRemoteEchoById(echoId: string): Promise<FeedItem | nu
   }
   if (!echo) return null;
   const row = echo as SupabaseEchoRow;
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select(PROFILE_SELECT)
-    .eq('id', row.author_id)
-    .single();
+  // The author and the viewer's like, bookmark and repost all need only this row, so one round, not two.
+  const [{ data: profile }, engagement] = await Promise.all([
+    supabase.from('profiles').select(PROFILE_SELECT).eq('id', row.author_id).single(),
+    uid
+      ? Promise.all([
+          supabase.from('echo_likes').select('echo_id').eq('user_id', uid).eq('echo_id', row.id).maybeSingle(),
+          supabase.from('echo_bookmarks').select('echo_id').eq('user_id', uid).eq('echo_id', row.id).maybeSingle(),
+          supabase.from('echo_reposts').select('echo_id').eq('user_id', uid).eq('echo_id', row.id).maybeSingle(),
+        ])
+      : Promise.resolve(null),
+  ]);
   let liked = new Set<string>();
   let bookmarked = new Set<string>();
   let reposted = new Set<string>();
-  if (uid) {
-    const [{ data: likeRow }, { data: bmRow }, { data: rpRow }] = await Promise.all([
-      supabase.from('echo_likes').select('echo_id').eq('user_id', uid).eq('echo_id', row.id).maybeSingle(),
-      supabase.from('echo_bookmarks').select('echo_id').eq('user_id', uid).eq('echo_id', row.id).maybeSingle(),
-      supabase.from('echo_reposts').select('echo_id').eq('user_id', uid).eq('echo_id', row.id).maybeSingle(),
-    ]);
+  if (engagement) {
+    const [{ data: likeRow }, { data: bmRow }, { data: rpRow }] = engagement;
     if (likeRow) liked = new Set([row.id]);
     if (bmRow) bookmarked = new Set([row.id]);
     if (rpRow) reposted = new Set([row.id]);
