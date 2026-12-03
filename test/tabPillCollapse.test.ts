@@ -21,8 +21,8 @@ describe('the tab pill', () => {
     expect(layout).toMatch(/interpolate\(shrinkProgress\.value, \[0, 1\], \[1, PILL_SHRUNK_SCALE\]\)/);
   });
 
-  it('shrinks toward its bottom edge rather than floating up', () => {
-    expect(layout).toMatch(/transformOrigin: '50% 100%'/);
+  it('shrinks toward the edge it hangs from rather than floating away: bottom lying down, left standing up', () => {
+    expect(layout).toMatch(/transformOrigin: vertical \? '0% 50%' : '50% 100%'/);
   });
 
   it('keeps every tab on it: nothing is hidden, clipped or faded', () => {

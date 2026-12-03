@@ -8,10 +8,16 @@ const read = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
 // every card stretched edge to edge. contentMaxWidth is the window on phone and
 // the capped reading column on tablet.
 describe('tablet feed width', () => {
-  it('watch caps the feed on tablet', () => {
+  it('watch: on an iPad in landscape each page is a 9:16 column, applied to the card', () => {
+    // The old cap (feedMaxWidth) was computed and never applied, so a 9:16 clip filled
+    // the whole landscape window and `cover` blew it up ~1.9x (iPad Air, 2026-12-03).
     const src = read('app/(tabs)/watch.tsx');
-    expect(src).toMatch(/const feedMaxWidth = layout\.isDesktop \? layout\.wideMaxWidth : layout\.contentMaxWidth;/);
-    expect(src).not.toMatch(/feedMaxWidth = [^;]*layout\.width/);
+    expect(src).toMatch(/const columnWidth = reverbColumnWidth\(layout\.width, pageHeight, layout\.verticalTabBar\);/);
+    expect(src).toMatch(/<View style=\{\{ height: pageHeight, width: columnWidth \?\? '100%' \}\}>\s*<FlowCard/);
+    expect(src).toMatch(/extraData=\{columnWidth\}/);
+    // With the pill standing on the left there is nothing along the bottom to clear, and the
+    // full page height is what keeps the column 9:16.
+    expect(src).toMatch(/clearTabBar=\{layout\.navigationKind !== 'desktop-sidebar' && !layout\.verticalTabBar\}/);
   });
 
   it('home is one capped column in portrait and two columns in tablet landscape', () => {
