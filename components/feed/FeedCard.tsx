@@ -35,13 +35,14 @@ import { GestureCard, type GestureCardAction } from '../ui/GestureCard';
 import { Avatar } from '../ui/Avatar';
 import { showToast } from '../ui/Toast';
 import { warmAvatarColor } from '../../lib/social/avatarPalette';
-import { MusicNote, ChatCircle, BookmarkSimple, ArrowsClockwise, ShareNetwork, SealCheck, DotsThree, Flag, UserCircle, UserMinus, ChartBar, Question, PushPin, HeartStraight, Quotes, Trash } from 'phosphor-react-native';
+import { ChatCircle, BookmarkSimple, ArrowsClockwise, ShareNetwork, SealCheck, DotsThree, Flag, UserCircle, UserMinus, ChartBar, Question, PushPin, HeartStraight, Quotes, Trash } from 'phosphor-react-native';
 import Animated, { useAnimatedRef, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { FeedItem, PerspectiveType, Poll } from '../../types/index';
 import { useAppStore } from '../../store/useAppStore';
 import { useTheme } from '../../lib/ui/theme';
 import { useI18n, ttx } from '../../lib/i18n/i18n';
 import { SpeakButton } from '../ui/SpeakButton';
+import { MusicSticker } from './MusicSticker';
 import { isSupabaseRemote } from '../../lib/core/remoteConfig';
 import { recordRemoteEchoView, markNotInterested } from '../../lib/supabaseEchoApi';
 import { useToggleRemoteBookmark, useToggleRemoteLike, useToggleRemoteRepost, useDeleteRemoteEcho } from '../../hooks/useSupabaseSocial';
@@ -720,8 +721,13 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
             )}
           </View>
         </AnimatedPressable>
-        {(!!item.authorNote || (item.hashtags && item.hashtags.length > 0)) && (
+        {(!!item.musicTitle || !!item.authorNote || (item.hashtags && item.hashtags.length > 0)) && (
           <View style={{ paddingHorizontal: 14, paddingTop: 10, gap: 6 }}>
+            {/* The song sits under the photo, not on it: Spotify's rules forbid
+                overlaying its cover art, and the image stays clean. */}
+            {!!item.musicTitle && (
+              <MusicSticker title={item.musicTitle} artist={item.musicArtist} url={item.musicUrl} coverUrl={item.musicCoverUrl} />
+            )}
             {!!item.authorNote && (
               <Text style={{ fontSize: 13.5, color: colors.textSecondary, lineHeight: 19 }} numberOfLines={2}>
                 {item.authorNote}
@@ -922,10 +928,9 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
           </AnimatedPressable>
         </View>
 
-        {item.musicTitle && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surfaceHover, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, marginBottom: 10, alignSelf: 'flex-start' }}>
-            <MusicNote color={colors.textSecondary} size={ICON_SIZE.xs} weight="fill" style={{ marginRight: 6 }} />
-              <Text style={{ color: colors.text, fontSize: 13, fontWeight: '600', flexShrink: 1 }} numberOfLines={1}>{item.musicTitle} · {item.musicArtist}</Text>
+        {!!item.musicTitle && (
+          <View style={{ marginBottom: 10 }}>
+            <MusicSticker title={item.musicTitle} artist={item.musicArtist} url={item.musicUrl} coverUrl={item.musicCoverUrl} />
           </View>
         )}
 

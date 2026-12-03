@@ -62,6 +62,10 @@ export type SupabaseEchoRow = {
   post_type?: string | null;
   /** HLS stream URL for fast video playback */
   hls_url?: string | null;
+  /** The song on the post (see lib/feed/postMusic.ts). Not returned by the feed RPCs; fetched beside them. */
+  music_title?: string | null;
+  music_artist?: string | null;
+  music_url?: string | null;
 };
 
 /** Build a ReactionCounts object from a raw echo row's reaction columns. */
@@ -175,5 +179,8 @@ export function mapEchoRowToFeedItem(
       isVerified: coAuthor?.is_verified ?? false,
     } : undefined,
     coAuthorResponse: echo.co_author_response ?? undefined,
+    musicTitle: echo.music_title || undefined,
+    musicArtist: echo.music_title ? (echo.music_artist || undefined) : undefined,
+    musicUrl: echo.music_title ? (echo.music_url || undefined) : undefined,
   };
 }

@@ -18,9 +18,10 @@ import { QuotedEchoCard } from '../components/feed/QuotedEchoCard';
 import { VideoPreview } from '../components/feed/VideoPreview';
 import { MentionSuggestions, applyMentionPick } from '../components/feed/MentionSuggestions';
 import { MusicPickerModal, Song } from '../components/ui/MusicPicker';
+import { SPOTIFY_GREEN } from '../lib/media/spotifyLink';
 import Animated, { FadeInDown, FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
 import {
-  PaperPlaneTilt, Hash, MusicNotes,
+  PaperPlaneTilt, Hash, MusicNotes, SpotifyLogo,
   VideoCamera, ChartBar, X, Plus, Clock, Camera, Images, CheckCircle, Question,
   Users, MagnifyingGlass, PencilSimple, CaretLeft, CaretRight,
 } from 'phosphor-react-native';
@@ -476,6 +477,7 @@ export default function CreatePostScreen() {
         musicTitle: selectedMusic?.title,
         musicArtist: selectedMusic?.artist,
         musicUrl: selectedMusic?.url,
+        musicCoverUrl: selectedMusic?.coverArt,
       };
 
       let echo: FeedItem;
@@ -590,7 +592,9 @@ export default function CreatePostScreen() {
               authorId: remoteAuthorId,
               prompt: pollQuestion.trim(),
               response: JSON.stringify({ options: options.map(o => o.text), durationHours: pollDurationHours }),
-              postType: 'poll'
+              postType: 'poll',
+              // The poll card showed the song but never sent it.
+              musicTitle: selectedMusic?.title, musicArtist: selectedMusic?.artist, musicUrl: selectedMusic?.url,
             };
             if (!isAppOnline()) {
               echo.isPending = true;
@@ -996,8 +1000,11 @@ export default function CreatePostScreen() {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[font.bodySemibold, { color: colors.text, fontSize: fontSizes.body }]} numberOfLines={1}>{selectedMusic.title}</Text>
-                    <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }} numberOfLines={1}>{selectedMusic.artist}</Text>
+                    {/* A song from a pasted link has no artist (oEmbed gives none); an empty line pushed the title up. */}
+                    {!!selectedMusic.artist && <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }} numberOfLines={1}>{selectedMusic.artist}</Text>}
                   </View>
+                  {/* Spotify's metadata is shown with its logo (Developer Policy II.4). */}
+                  <SpotifyLogo color={SPOTIFY_GREEN} size={18} weight="fill" />
                   <Text style={[font.bodySemibold, { color: colors.accent, fontSize: fontSizes.caption, paddingRight: 4 }]}>{ttx("Change")}</Text>
                 </View>
               </Pressable>

@@ -1481,4 +1481,16 @@ export const HI_BULK: Record<string, string> = {
   'No date': 'बिना तारीख',
   'Edit profile': 'प्रोफ़ाइल संपादित करें',
   'Display name': 'प्रदर्शित नाम',
+  // Music on posts (song sticker, music picker, edit post)
+  'Listen on Spotify': 'Spotify पर सुनें',
+  'Add music': 'संगीत जोड़ें',
+  'Search by Spotify': 'Spotify से खोज',
+  'Search songs or artists': 'गाने या कलाकार खोजें',
+  'Search for a song or artist, or paste a Spotify song link. It shows on your post with a link to Spotify.': 'कोई गाना या कलाकार खोजें, या Spotify गाने का लिंक पेस्ट करें। यह आपकी पोस्ट पर Spotify के लिंक के साथ दिखेगा।',
+  'No songs match that search': 'इस खोज से कोई गाना नहीं मिला',
+  "Music search isn't working right now. You can paste a Spotify song link instead.": 'संगीत खोज अभी काम नहीं कर रही। इसके बजाय आप Spotify गाने का लिंक पेस्ट कर सकते हैं।',
+  'Music': 'संगीत',
+  'Change song': 'गाना बदलें',
+  'Remove music': 'संगीत हटाएं',
+  'Change': 'बदलें',
 };
