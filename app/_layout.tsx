@@ -30,6 +30,7 @@ import { QueryClient, MutationCache } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { mmkvPersister } from '../lib/core/queryPersister';
 import { PERSIST_BUSTER, shouldPersistQuery } from '../lib/core/persistPolicy';
+import { applyTranslationsToCaches, onFeedTranslations } from '../lib/feed/feedTranslation';
 import { ToastProvider, showToast } from '../components/ui/Toast';
 import { ConfirmHost } from '../components/common/ConfirmSheet';
 import { LanguageScope, remountOnLanguageChange } from '../lib/i18n/languageScope';
@@ -149,6 +150,11 @@ const queryClient = new QueryClient({
 // So sign-out can clear it. The listener cannot import this file — it
 // renders the listener — so the client registers itself here instead.
 registerQueryClient(queryClient);
+
+// Feed text in the content language is translated in the background (see
+// lib/feed/feedTranslation.ts), so a page shows at once and the translation is
+// swapped into the cached items here when it lands.
+onFeedTranslations(code => applyTranslationsToCaches(queryClient, code));
 
 export function ErrorBoundary(props: ErrorBoundaryProps) {
   return <AppErrorBoundary {...props} />;
