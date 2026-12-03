@@ -18,6 +18,7 @@ import type { Disclosure } from './e2ee/report';
 import { computeDayStreak } from './retention/dailyStreak';
 import { useAppStore } from '../store/useAppStore';
 import { APP_LANGUAGES } from './i18n/languages';
+import { localizeFeedItems } from './feed/feedTranslation';
 import { WORKER_URL, dmMediaUrl, uploadUrlEndpoint, versionedAvatarUrl } from './routing/workerUrl';
 import { downscaleForUpload, MAX_UPLOAD_EDGE } from './media/imageUploadPrep';
 import { MAX_POST_PHOTOS } from './media/composerMedia';
@@ -30,32 +31,11 @@ async function translateFeedItems(items: FeedItem[]): Promise<FeedItem[]> {
   const langMatch = APP_LANGUAGES.find(l => l.englishName === contentLanguage);
   if (!langMatch || langMatch.code === 'en') return items;
 
-  const toTranslate: Record<string, string> = {};
-  items.forEach(item => {
-    if (item.prompt?.trim()) toTranslate[`${item.id}_prompt`] = item.prompt;
-    if (item.response?.trim()) toTranslate[`${item.id}_response`] = item.response;
-    if (item.coAuthorResponse?.trim()) toTranslate[`${item.id}_coAuthorResponse`] = item.coAuthorResponse;
-  });
-
-  if (Object.keys(toTranslate).length === 0) return items;
-
-  try {
-    const { data, error } = await supabase.functions.invoke('i18n-translate', {
-      body: { language: langMatch.code, languageName: langMatch.englishName, items: toTranslate },
-    });
-    if (error || !data?.translations) return items;
-
-    const translations = data.translations as Record<string, string>;
-    
-    return items.map(item => ({
-      ...item,
-      prompt: translations[`${item.id}_prompt`] ?? item.prompt,
-      response: translations[`${item.id}_response`] ?? item.response,
-      coAuthorResponse: translations[`${item.id}_coAuthorResponse`] ?? item.coAuthorResponse,
-    }));
-  } catch (e) {
-    return items;
-  }
+  // Never waits for the model. Texts translated before come back translated; the
+  // rest are English now and are swapped in when a background batch lands (see
+  // lib/feed/feedTranslation.ts and the listener in app/_layout.tsx). Awaiting the
+  // edge function here held every feed page for its round trip plus Gemini's time.
+  return localizeFeedItems(items, { code: langMatch.code, englishName: langMatch.englishName });
 }
 
 // Escape PostgREST filter special characters before interpolating into .or() strings.
