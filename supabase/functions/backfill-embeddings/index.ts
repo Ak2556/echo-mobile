@@ -12,6 +12,7 @@
 import { timingSafeEqual } from '../_shared/timingSafeEqual.ts';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { embedText, embeddingModel, hasEmbeddingProvider } from "../_shared/embed.ts";
+import { embeddingTextFor } from "../_shared/embeddingText.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -30,18 +31,14 @@ interface EchoRow {
   prompt: string;
   response: string;
   conversation_snapshot: { role: string; content: string }[] | null;
+  media_alt: string[] | null;
+  media_urls: string[] | null;
 }
 
+// Shared with embed-echo: an uncaptioned photo is embedded from its alt text, else the words such
+// posts used to be saved with, so it is neither skipped forever nor counted in `remaining` forever.
 function buildEmbeddingText(row: EchoRow): string {
-  const parts: string[] = [];
-  if (row.title) parts.push(row.title);
-  parts.push(row.prompt, row.response);
-  if (Array.isArray(row.conversation_snapshot)) {
-    for (const m of row.conversation_snapshot) {
-      if (m?.content) parts.push(m.content);
-    }
-  }
-  return parts.join("\n\n").slice(0, 6000);
+  return embeddingTextFor(row);
 }
 
 function computeThoughtfulness(row: EchoRow): number {
@@ -111,7 +108,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: rows, error: fetchErr } = await supabase
     .from("public_echoes")
-    .select("id, title, prompt, response, conversation_snapshot")
+    .select("id, title, prompt, response, conversation_snapshot, media_alt, media_urls")
     .is("embedding", null)
     // Only posts the feed may show. A post moderation hid (check_content
     // false) is never embedded by embed-echo either; embedding it here would

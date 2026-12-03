@@ -11,6 +11,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { MOTION } from '../../lib/ui/motion';
 import { track } from '../../lib/core/analytics';
 import { playSoundEffect } from '../../lib/ui/sound';
+import { useTheme } from '../../lib/ui/theme';
 
 interface LikeButtonProps {
   echoId: string;
@@ -32,6 +33,9 @@ export function LikeButton({ echoId, initialLikes, initialLiked = false, onLongP
   const hapticEnabled = useAppStore(s => s.hapticEnabled);
   const remoteMut = useToggleRemoteLike();
 
+  const { colors } = useTheme();
+  // Was a fixed #A1A1AA: fine on dark (where textSecondary is that grey), 2.4:1 on the light theme.
+  const idleColor = colors.isDark ? colors.textSecondary : colors.textMuted;
   const [liked, setLiked] = useState(initialLiked);
   const [count, setCount] = useState(initialLikes);
   const heartScale = useSharedValue(1);
@@ -97,7 +101,7 @@ export function LikeButton({ echoId, initialLikes, initialLiked = false, onLongP
       <Animated.View style={heartStyle}>
         <HeartStraight
           size={22}
-          color={liked ? '#EF4444' : '#A1A1AA'}
+          color={liked ? '#EF4444' : idleColor}
           weight={liked ? 'fill' : 'regular'}
         />
       </Animated.View>
@@ -105,7 +109,7 @@ export function LikeButton({ echoId, initialLikes, initialLiked = false, onLongP
         <SpringCounter
           value={count}
           performanceMode="hot"
-          style={{ fontWeight: '500', color: liked ? '#EF4444' : '#A1A1AA', fontSize: 14, fontVariant: ['tabular-nums'] }}
+          style={{ fontWeight: '500', color: liked ? '#EF4444' : idleColor, fontSize: 14, fontVariant: ['tabular-nums'] }}
         />
       )}
     </AnimatedPressable>

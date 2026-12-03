@@ -6,7 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { BUBBLE_RECEDED_OPACITY, BUBBLE_REST_OPACITY, bubbleOpacity, BUBBLE_SIZE, EDGE_MARGIN, RAIL_GAP, cornerY, isTabRoute, leftRestX, liftedY, restingX, restingY, shouldPersistDrag } from './floatingBubblePlacement';
+import { BUBBLE_RECEDED_OPACITY, BUBBLE_REST_OPACITY, bubbleOpacity, BUBBLE_SIZE, EDGE_MARGIN, RAIL_GAP, cornerY, isTabRoute, leftRestX, liftedY, maxBubbleY, restingX, restingY, shouldPersistDrag } from './floatingBubblePlacement';
+import { tabPillMetrics } from './responsive';
 
 // The audit device: 1344x2992 px at 3x = 448x997 pt.
 const H = 997;
@@ -33,9 +34,20 @@ describe('restingY', () => {
   });
 
   it('lifts on every other screen, ignoring a saved tab position', () => {
-    for (const p of ['/settings', '/mini-apps/calculator', '/mini-apps/shopping-list', '/mini-apps/world-clock', '/watch', '/privacy', '/user/abc']) {
+    for (const p of ['/settings', '/mini-apps/calculator', '/mini-apps/shopping-list', '/mini-apps/world-clock', '/watch', '/privacy']) {
       expect(restingY(p, H, 800)).toBe(liftedY(H));
     }
+  });
+
+  // Android UI walk, 2026-12-03: on another person's profile the lifted bubble sat exactly on Share.
+  it('rests in the bottom corner on another person\'s profile, clear of its action row', () => {
+    const SHARE_ROW = { top: 0.367, bottom: 0.413 }; // measured on the audit phone
+    for (const saved of [-1, 380]) {
+      const y = restingY('/user/abc', H, saved);
+      expect(y).toBe(cornerY(H));
+      expect(y / H).toBeGreaterThan(SHARE_ROW.bottom);
+    }
+    expect(shouldPersistDrag('/user/abc')).toBe(false);
   });
 
   it('the lifted bubble clears every control it covered in the audit', () => {
@@ -47,6 +59,34 @@ describe('restingY', () => {
 
   it('stays clear of the header', () => {
     expect(liftedY(H)).toBeGreaterThan(120);
+  });
+});
+
+// 2026-12-03 review: on Android the pill moved above the navigation bar (tabPillMetrics), so the old
+// fixed 90pt drag limit let the bubble sit on the pill: 4pt over it with gestures, 28pt with buttons.
+describe('maxBubbleY', () => {
+  const pillTopAndroid = (inset: number) => {
+    const p = tabPillMetrics(inset, 'android');
+    return p.pillBottom + p.pillHeight;
+  };
+
+  it('keeps the bubble wholly above the Android pill, gestures or 3-button', () => {
+    for (const inset of [24, 48]) {
+      const clearance = pillTopAndroid(inset) + 12;
+      const bubbleBottomFromScreenBottom = H - (maxBubbleY(H, clearance) + BUBBLE_SIZE);
+      expect(bubbleBottomFromScreenBottom).toBeGreaterThanOrEqual(pillTopAndroid(inset) + 12);
+    }
+  });
+
+  it('never lets the bubble go lower than the old 90pt margin', () => {
+    expect(maxBubbleY(H, 40)).toBe(H - BUBBLE_SIZE - 90);
+  });
+
+  it('pulls up a position saved before the pill moved', () => {
+    const maxY = maxBubbleY(H, pillTopAndroid(48) + 12);
+    expect(restingY('/home', H, H - BUBBLE_SIZE - 90, maxY)).toBe(maxY);
+    expect(restingY('/home', H, 420, maxY)).toBe(420);
+    expect(restingY('/home', H, -1, maxY)).toBe(Math.min(cornerY(H), maxY));
   });
 });
 
@@ -118,7 +158,10 @@ describe('shouldPersistDrag', () => {
 describe('FloatingMiniApp uses it', () => {
   const src = readFileSync(resolve(__dirname, '../../components/mini-apps/FloatingMiniApp.tsx'), 'utf8');
   it('rests by route and gates persistence', () => {
-    expect(src).toMatch(/const startY = restingY\(pathname, SCREEN_H, y\)/);
+    expect(src).toMatch(/const startY = restingY\(pathname, SCREEN_H, y, maxY\)/);
+    // The drag uses the same pill-aware limit as the rest position, not a literal margin.
+    expect(src).toMatch(/Math\.min\(maxY, offY\.value \+ e\.translationY\)/);
+    expect(src).not.toMatch(/SCREEN_H - BUBBLE - 90/);
     expect(src).toMatch(/if \(persistDrag\) runOnJS\(setPosition\)/);
   });
   it('still renders on every signed-in screen (it is the voice trigger)', () => {
@@ -128,7 +171,10 @@ describe('FloatingMiniApp uses it', () => {
 
 describe('bubbleOpacity', () => {
   const idle = { scrolling: false, keyboardOpen: false, dragging: false };
-  it('rests at 55%', () => { expect(bubbleOpacity(idle)).toBe(BUBBLE_REST_OPACITY); });
+  it('rests at BUBBLE_REST_OPACITY, solid enough not to read as disabled', () => {
+    expect(bubbleOpacity(idle)).toBe(BUBBLE_REST_OPACITY);
+    expect(BUBBLE_REST_OPACITY).toBeGreaterThanOrEqual(0.8);
+  });
   it('recedes while the page scrolls or the keyboard is up', () => {
     expect(bubbleOpacity({ ...idle, scrolling: true })).toBe(BUBBLE_RECEDED_OPACITY);
     expect(bubbleOpacity({ ...idle, keyboardOpen: true })).toBe(BUBBLE_RECEDED_OPACITY);

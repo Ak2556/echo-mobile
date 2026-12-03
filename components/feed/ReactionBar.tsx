@@ -145,8 +145,10 @@ function ReactionChip({ reaction, count, active, tint, onToggle }: ChipProps) {
   const scale = useSharedValue(1);
   const animStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
+  const { colors } = useTheme();
   const meta = REACTION_META[reaction];
-  const labelColor = active ? tint : '#A1A1AA';
+  // Was a fixed #A1A1AA: fine on dark (where textSecondary is that grey), 2.4:1 on the light theme.
+  const labelColor = active ? tint : colors.isDark ? colors.textSecondary : colors.textMuted;
   const containerStyle: ViewStyle = {
     flexDirection: 'row',
     alignItems: 'center',

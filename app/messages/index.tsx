@@ -24,7 +24,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { useTheme, usePresenceUpdates } from '../../lib/ui/theme';
 import { Conversation } from '../../types';
 import { isSupabaseRemote } from '../../lib/core/remoteConfig';
-import { useCreateGroupConversation, useRemoteConversations, useSetDMPref } from '../../hooks/queries/useDMs';
+import { useCreateGroupConversation, useRemoteConversations, useSetDMPref, useStartRemoteConversation } from '../../hooks/queries/useDMs';
 import { usePresence } from '../../lib/social/presence';
 import { ConversationSkeleton } from '../../components/ui/Skeleton';
 import { RemoteConversation, searchRemoteUsers, UserSearchHit, fetchNetworkAuras, publishAura, SEALED_PREVIEW } from '../../lib/supabaseEchoApi';
@@ -72,17 +72,29 @@ function previewLine(conversation: InboxConversation): { text: string; kind: 'im
   return { text, kind };
 }
 
+/**
+ * People search for starting a conversation. 'group' picks several people and names the group;
+ * 'direct' opens a one-to-one chat with the first person tapped. The header's new-message
+ * pencil used to send people to the Explore tab instead (Android UI walk, 2026-12-03).
+ */
 function CreateGroupModal({
   visible,
   onClose,
   onCreated,
+  mode = 'group',
 }: {
   visible: boolean;
   onClose: () => void;
   onCreated: (conversationId: string) => void;
+  mode?: 'group' | 'direct';
 }) {
   const { colors, radius, fontSizes, font } = useTheme();
   const createGroup = useCreateGroupConversation();
+  const startDirect = useStartRemoteConversation();
+  const direct = mode === 'direct';
+  // People search includes the signed-in user. In a group that is harmless; for a direct chat
+  // the server refuses ("Cannot message yourself"), so tapping your own row could only fail.
+  const meUserId = useAppStore(s => s.userId);
   const [title, setTitle] = useState('');
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<UserSearchHit[]>([]);
@@ -112,7 +124,19 @@ function CreateGroupModal({
     }
   }, [visible]);
 
+  const openDirect = (user: UserSearchHit) => {
+    if (startDirect.isPending) return;
+    startDirect.mutate(user.id, {
+      onSuccess: conversationId => {
+        onClose();
+        onCreated(conversationId);
+      },
+      onError: () => Alert.alert(ttx('Could not open messages'), ttx('Try again.')),
+    });
+  };
+
   const toggle = (user: UserSearchHit) => {
+    if (direct) { openDirect(user); return; }
     setSelected(prev => prev.some(item => item.id === user.id)
       ? prev.filter(item => item.id !== user.id)
       : [...prev, user].slice(0, 31));
@@ -139,34 +163,43 @@ function CreateGroupModal({
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
-          <Pressable onPress={onClose} hitSlop={10}>
+          <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={ttx('Close')}>
             <X color={colors.text} size={22} />
           </Pressable>
           <Text style={{ flex: 1, textAlign: 'center', color: colors.text, fontSize: fontSizes.title, ...font.displayBlack }}>
-            {ttx("New Group")}
+            {direct ? ttx('New message') : ttx("New Group")}
           </Text>
-          <Pressable
-            onPress={submit}
-            disabled={createGroup.isPending}
-            style={{ opacity: selected.length ? 1 : 0.45 }}
-          >
-            {createGroup.isPending
-              ? <ActivityIndicator color={colors.accent} />
-              : <Text style={{ color: colors.accent, fontSize: 15, fontWeight: '800' }}>{ttx("Create")}</Text>}
-          </Pressable>
+          {direct ? (
+            // Keeps the title centred; a direct chat opens on the first tap, so there is nothing to confirm.
+            <View style={{ width: 22, alignItems: 'flex-end' }}>
+              {startDirect.isPending ? <ActivityIndicator color={colors.accent} /> : null}
+            </View>
+          ) : (
+            <Pressable
+              onPress={submit}
+              disabled={createGroup.isPending}
+              style={{ opacity: selected.length ? 1 : 0.45 }}
+            >
+              {createGroup.isPending
+                ? <ActivityIndicator color={colors.accent} />
+                : <Text style={{ color: colors.accent, fontSize: 15, fontWeight: '800' }}>{ttx("Create")}</Text>}
+            </Pressable>
+          )}
         </View>
 
         <View style={{ padding: 16, gap: 12 }}>
-          <View style={{ padding: 12, borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border }}>
-            <Text style={{ color: colors.textMuted, fontSize: fontSizes.meta, fontWeight: '700', marginBottom: 8 }}>{ttx("Group name")}</Text>
-            <TextInput
-              value={title}
-              onChangeText={setTitle}
-              placeholder={ttx("Weekend builders, design crew...")}
-              placeholderTextColor={colors.textMuted}
-              style={{ color: colors.text, fontSize: fontSizes.body, paddingVertical: 4 }}
-            />
-          </View>
+          {direct ? null : (
+            <View style={{ padding: 12, borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border }}>
+              <Text style={{ color: colors.textMuted, fontSize: fontSizes.meta, fontWeight: '700', marginBottom: 8 }}>{ttx("Group name")}</Text>
+              <TextInput
+                value={title}
+                onChangeText={setTitle}
+                placeholder={ttx("Weekend builders, design crew...")}
+                placeholderTextColor={colors.textMuted}
+                style={{ color: colors.text, fontSize: fontSizes.body, paddingVertical: 4 }}
+              />
+            </View>
+          )}
 
           <View style={{ padding: 12, borderRadius: radius.card, backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.inputBorder, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <MagnifyingGlass color={colors.textMuted} size={ICON_SIZE.sm} />
@@ -201,12 +234,17 @@ function CreateGroupModal({
         </View>
 
         <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
-          {hits.map(user => {
+          {(direct ? hits.filter(user => user.id !== meUserId) : hits).map(user => {
             const active = selected.some(item => item.id === user.id);
             return (
               <Pressable
                 key={user.id}
                 onPress={() => toggle(user)}
+                accessibilityRole="button"
+                accessibilityLabel={direct
+                  ? `${ttx('Message')} ${user.display_name || user.username}`
+                  : user.display_name || user.username}
+                accessibilityState={direct ? undefined : { selected: active }}
                 style={({ pressed }) => ({
                   flexDirection: 'row',
                   alignItems: 'center',
@@ -228,18 +266,20 @@ function CreateGroupModal({
                   </Text>
                   <Text style={{ color: colors.textMuted, fontSize: fontSizes.meta }} numberOfLines={1}>@{user.username}</Text>
                 </View>
-                <View style={{
-                  width: 26,
-                  height: 26,
-                  borderRadius: 13,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: active ? colors.accent : colors.surface,
-                  borderWidth: StyleSheet.hairlineWidth,
-                  borderColor: active ? colors.accent : colors.border,
-                }}>
-                  {active ? <Check color={colors.onAccent} size={ICON_SIZE.sm} weight="bold" /> : null}
-                </View>
+                {direct ? null : (
+                  <View style={{
+                    width: 26,
+                    height: 26,
+                    borderRadius: 13,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: active ? colors.accent : colors.surface,
+                    borderWidth: StyleSheet.hairlineWidth,
+                    borderColor: active ? colors.accent : colors.border,
+                  }}>
+                    {active ? <Check color={colors.onAccent} size={ICON_SIZE.sm} weight="bold" /> : null}
+                  </View>
+                )}
               </Pressable>
             );
           })}
@@ -687,6 +727,10 @@ export default function MessagesListScreen() {
   const setPref = useSetDMPref();
   const [showArchived, setShowArchived] = useState(false);
   const [groupModalOpen, setGroupModalOpen] = useState(false);
+  const [directModalOpen, setDirectModalOpen] = useState(false);
+  // The new-message pencil: pick a person and open the chat. People search is remote-only,
+  // so a local-only build still sends people to Explore to find someone.
+  const startNewMessage = () => (remote ? setDirectModalOpen(true) : openRoute('/(tabs)/explore'));
   const [pinnedIds, setPinnedIds] = useState<string[]>(() => {
     const v = persistGet<string[]>('chat:pinnedConversations', []);
     return Array.isArray(v) ? v : [];
@@ -860,10 +904,10 @@ export default function MessagesListScreen() {
             </View>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <AnimatedPressable style={{ padding: 4 }} onPress={() => setGroupModalOpen(true)} scaleValue={0.88} haptic="light">
+            <AnimatedPressable style={{ padding: 4 }} onPress={() => setGroupModalOpen(true)} scaleValue={0.88} haptic="light" accessibilityLabel={ttx('New group')}>
               <Users color={colors.accent} size={22} weight="bold" />
             </AnimatedPressable>
-            <AnimatedPressable style={{ padding: 4 }} onPress={() => openRoute('/(tabs)/explore')} scaleValue={0.88} haptic="light">
+            <AnimatedPressable style={{ padding: 4 }} onPress={startNewMessage} scaleValue={0.88} haptic="light" accessibilityLabel={ttx('New message')}>
               <PencilSimple color={colors.accent} size={22} />
             </AnimatedPressable>
           </View>
@@ -897,10 +941,11 @@ export default function MessagesListScreen() {
           </View>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-          <AnimatedPressable onPress={() => setGroupModalOpen(true)} style={{ width: 40, height: 40, borderRadius: radius.xl, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border }} scaleValue={0.88} haptic="light">
+          {/* 40pt circles; scaleValue takes the press path with no default hitSlop, so add 4pt a side for 48. */}
+          <AnimatedPressable onPress={() => setGroupModalOpen(true)} accessibilityLabel={ttx('New group')} hitSlop={4} style={{ width: 40, height: 40, borderRadius: radius.xl, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border }} scaleValue={0.88} haptic="light">
             <Users color={colors.accent} size={ICON_SIZE.md} weight="bold" />
           </AnimatedPressable>
-          <AnimatedPressable onPress={() => openRoute('/(tabs)/explore')} style={{ width: 40, height: 40, borderRadius: radius.xl, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent }} scaleValue={0.88} haptic="light">
+          <AnimatedPressable onPress={startNewMessage} accessibilityLabel={ttx('New message')} hitSlop={4} style={{ width: 40, height: 40, borderRadius: radius.xl, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent }} scaleValue={0.88} haptic="light">
             <PencilSimple color={colors.onAccent} size={ICON_SIZE.md} weight="bold" />
           </AnimatedPressable>
         </View>
@@ -967,6 +1012,12 @@ export default function MessagesListScreen() {
               ))}
             </View>
         ) : <View style={{ height: 18 }} />}
+      />
+      <CreateGroupModal
+        mode="direct"
+        visible={directModalOpen}
+        onClose={() => setDirectModalOpen(false)}
+        onCreated={conversationId => router.push(`/messages/${conversationId}`)}
       />
       <CreateGroupModal
         visible={groupModalOpen}

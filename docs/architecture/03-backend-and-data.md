@@ -208,10 +208,10 @@ before the code runs; the eight listed as self-authenticating or public are conf
 | `revenuecat-webhook` | Verifies a subscription webhook and queues an entitlement sync | **Self-authenticating:** signature |
 | `ops-probe` | The product-works probe; alerts moderators | Shared secret |
 | `push-fanout` | The earlier push delivery, called by a database trigger | Shared secret; **no longer called**: the trigger now enqueues a `push` job |
-| `embed-echo` | The earlier server-side moderation and embedding | Gateway JWT and a shared secret; the worker's `moderation` handler now does this |
+| `embed-echo` | The earlier server-side moderation and embedding | Gateway JWT and a shared secret; the worker's `moderation` handler now does this, by importing this function's `judge.ts`, so a change there ships when **`worker`** is redeployed. The text it embeds comes from `_shared/embeddingText.ts`: a post with no words is embedded from its alt text, else from `Photo post` / `Video post`, the words such posts used to be saved with |
 | `embed-interests` | Puts chosen interests in the same vector space as posts | Shared secret; operator-run |
-| `backfill-embeddings` | A re-runnable embedding backfill | Shared secret; operator-run |
-| `og-redirect` | Link preview tags plus a redirect to the web app | **Public** by design; reads with the anon key, so RLS applies |
+| `backfill-embeddings` | A re-runnable embedding backfill, using the same text builder as `embed-echo` | Shared secret; operator-run |
+| `og-redirect` | Link preview tags plus a redirect to the web app; it skips the old `Photo post` / `Video post` placeholder captions | **Public** by design; reads with the anon key, so RLS applies |
 | `learn-guest-booking` | A tutoring request from someone without an account | **Public** by design; writes with the service role, narrowly |
 
 Shared code lives in `supabase/functions/_shared/`: the model client with its timeout and fallback

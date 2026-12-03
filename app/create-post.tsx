@@ -528,7 +528,9 @@ export default function CreatePostScreen() {
           const finalUris = remoteMediaUrls ?? imageUris;
           const finalVideo = withVideo ? (remoteVideoUrl ?? videoUri) : undefined;
           echo = coerceFeedItem({
-            ...base, postType: 'photo', prompt: response.trim() || 'Photo post', response: '', mediaUris: finalUris,
+            // No caption means an empty caption. This used to save 'Photo post', which every screen then
+            // showed as if the author had written it (lib/feed/placeholderCaption.ts hides old rows).
+            ...base, postType: 'photo', prompt: response.trim(), response: '', mediaUris: finalUris,
             ...(finalVideo ? {
               videoUri: finalVideo,
               mediaItems: [
@@ -539,7 +541,7 @@ export default function CreatePostScreen() {
           });
           if (remoteAuthorId) {
             const publishPayload = {
-              id: echoId, authorId: remoteAuthorId, prompt: response.trim() || 'Photo post', response: '',
+              id: echoId, authorId: remoteAuthorId, prompt: response.trim(), response: '',
               // Photos first, the video last, so each photo keeps the position its description is stored under.
               mediaUrls: orderedMediaUrls(remoteMediaUrls || imageUris, finalVideo),
               // A post queued offline uploads its files later, and a file's name does not always say what it is.
@@ -561,9 +563,9 @@ export default function CreatePostScreen() {
         case 'video': {
           const remoteVideoUrl = remoteAuthorId && video && isAppOnline() ? await uploadEchoVideo(video) : undefined;
           const finalVideoUri = remoteVideoUrl ?? videoUri;
-          echo = coerceFeedItem({ ...base, postType: 'video', prompt: response.trim() || 'Video post', response: '', videoUri: finalVideoUri });
+          echo = coerceFeedItem({ ...base, postType: 'video', prompt: response.trim(), response: '', videoUri: finalVideoUri });
           if (remoteAuthorId) {
-            const publishPayload = { id: echoId, authorId: remoteAuthorId, prompt: response.trim() || 'Video post', response: '', mediaUrls: remoteVideoUrl ? [remoteVideoUrl] : [videoUri], postType: 'video', musicTitle: selectedMusic?.title, musicArtist: selectedMusic?.artist, musicUrl: selectedMusic?.url };
+            const publishPayload = { id: echoId, authorId: remoteAuthorId, prompt: response.trim(), response: '', mediaUrls: remoteVideoUrl ? [remoteVideoUrl] : [videoUri], postType: 'video', musicTitle: selectedMusic?.title, musicArtist: selectedMusic?.artist, musicUrl: selectedMusic?.url };
             if (!isAppOnline()) {
               echo.isPending = true;
               outbox.enqueue('publish', publishPayload);
@@ -638,7 +640,8 @@ export default function CreatePostScreen() {
         is_quote: !!quotedId,
         is_co_echo: !!(coAuthor && coAuthorResponse.trim()),
       });
-      const previewTitle = publishedEcho.editorialTitle ?? publishedEcho.prompt ?? 'Your echo is live.';
+      // `||`, not `??`: an uncaptioned photo has an empty prompt and still needs a title here.
+      const previewTitle = publishedEcho.editorialTitle || publishedEcho.prompt || 'Your echo is live.';
       setPublishedEchoPreview({ title: previewTitle });
       if (ceremonyTimer.current) clearTimeout(ceremonyTimer.current);
       ceremonyTimer.current = setTimeout(async () => {

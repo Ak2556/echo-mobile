@@ -7,8 +7,8 @@ import Animated, {
   useAnimatedStyle, useSharedValue, withSpring, withTiming, Easing, runOnJS, FadeIn, FadeInDown, SlideInDown, SlideOutDown,
 } from 'react-native-reanimated';
 import { usePathname } from 'expo-router';
-import { BUBBLE_SIZE, bubbleOpacity, EDGE_MARGIN, isTabRoute, leftRestX, restingX, restingY, shouldPersistDrag } from '../../lib/ui/floatingBubblePlacement';
-import { tabRailMetrics, useResponsiveLayout } from '../../lib/ui/responsive';
+import { BUBBLE_REST_OPACITY, BUBBLE_SIZE, bubbleOpacity, EDGE_MARGIN, isTabRoute, leftRestX, maxBubbleY, restingX, restingY, shouldPersistDrag } from '../../lib/ui/floatingBubblePlacement';
+import { tabPillMetrics, tabRailMetrics, useResponsiveLayout } from '../../lib/ui/responsive';
 import { useScrollActivity } from '../../lib/ui/scrollActivity';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Waveform, ArrowsInSimple, GridFour, Microphone } from 'phosphor-react-native';
@@ -97,10 +97,14 @@ function Bubble({ pathname }: { pathname: string }) {
   const railRight = layout.verticalTabBar && isTabRoute(pathname) ? tabRailMetrics(insets.left, insets.bottom).railRight : 0;
   const leftSnapX = leftRestX(railRight);
   const startX = restingX(pathname, SCREEN_W, x, railRight);
+  // Never on the tab pill along the bottom: its top is its offset plus its height above the bottom,
+  // plus a gap. With the pill standing on the left there is none along the bottom to clear.
+  const pill = tabPillMetrics(insets.bottom);
+  const maxY = maxBubbleY(SCREEN_H, layout.verticalTabBar ? 0 : pill.pillBottom + pill.pillHeight + 12);
   // Bottom-right on the tab screens, where that corner is free; lifted up the
   // right edge everywhere else, where the corner holds real controls
   // (lib/floatingBubblePlacement).
-  const startY = restingY(pathname, SCREEN_H, y);
+  const startY = restingY(pathname, SCREEN_H, y, maxY);
   const persistDrag = shouldPersistDrag(pathname);
   const tx = useSharedValue(startX);
   const ty = useSharedValue(startY);
@@ -124,7 +128,7 @@ function Bubble({ pathname }: { pathname: string }) {
     const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardOpen(false));
     return () => { show.remove(); hide.remove(); };
   }, []);
-  const opacity = useSharedValue(0.55);
+  const opacity = useSharedValue(BUBBLE_REST_OPACITY);
   const targetOpacity = bubbleOpacity({ scrolling, keyboardOpen, dragging, listening });
   useEffect(() => {
     opacity.value = withTiming(targetOpacity, { duration: 160 });
@@ -144,7 +148,7 @@ function Bubble({ pathname }: { pathname: string }) {
     .onStart(() => { offX.value = tx.value; offY.value = ty.value; runOnJS(setDragging)(true); })
     .onUpdate((e) => {
       tx.value = Math.max(6, Math.min(SCREEN_W - BUBBLE - 6, offX.value + e.translationX));
-      ty.value = Math.max(60, Math.min(SCREEN_H - BUBBLE - 90, offY.value + e.translationY));
+      ty.value = Math.max(60, Math.min(maxY, offY.value + e.translationY));
     })
     .onFinalize(() => { runOnJS(setDragging)(false); })
     .onEnd(() => {
