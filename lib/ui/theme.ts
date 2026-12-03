@@ -215,7 +215,9 @@ const THEMES: Record<ThemeName, BaseThemeColors> = {
     border: '#E4E4E7',
     text: '#09090B',
     textSecondary: '#52525B',
-    textMuted: '#A1A1AA',
+    // Was #A1A1AA: 2.46:1 on bg, under the 4.5:1 WCAG AA minimum for the labels, placeholders,
+    // timestamps and captions it colours. This is 4.84:1 on bg, 5.05:1 on surface, 4.59:1 on surfaceHover.
+    textMuted: '#6E6E77',
     accent: '#09090B',
     accentMuted: 'rgba(9,9,11,0.08)',
     danger: '#DC2626',

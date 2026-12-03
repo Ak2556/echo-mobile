@@ -4,7 +4,7 @@ import { View, Text, Alert, StyleSheet, Pressable, ScrollView } from 'react-nati
 import { KeyboardAvoidingView } from '../../components/ui/KeyboardAvoidingView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, usePathname, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, useAnimatedKeyboard, useAnimatedStyle } from 'react-native-reanimated';
 import { EdgeGlass } from '../../components/ui/EdgeGlass';
 import { FlashList } from '@shopify/flash-list';
 import { MessageBubble, Message } from '../../components/ai/MessageBubble';
@@ -374,6 +374,20 @@ export default function ChatScreen() {
   });
   const [aiMode, setAiMode] = useState<AiMode>('ask');
   const [showHint, setShowHint] = useState(false);
+  // Height of the bottom block (share nudge, Ask/Do, input, tab-bar clearance), so the
+  // first-run tip floats above it. A fixed `insets.bottom + 92` landed on the input.
+  const [composerHeight, setComposerHeight] = useState(0);
+  // The composer's room for the tab pill, given back as the keyboard rises over the pill. The screen
+  // is lifted by the keyboard less the bottom inset (components/ui/KeyboardAvoidingView), so keeping
+  // the full clearance left the input floating 66pt above the keyboard, and 82pt on Android once the
+  // pill moved above the navigation bar. Now the input stays put until the keyboard reaches it, then
+  // rides 12pt above it. With the keyboard down this is exactly bottomBarClearance.
+  const keyboard = useAnimatedKeyboard();
+  const barClearance = layout.bottomBarClearance;
+  const keyboardFloor = insets.bottom + 12;
+  const composerKeyboardPad = useAnimatedStyle(() => ({
+    paddingBottom: Math.max(keyboardFloor, barClearance - keyboard.height.value),
+  }));
   const [editTarget, setEditTarget] = useState<Message | null>(null);
   const listRef = useRef<any>(null);
   const onListScroll = useTabBarScrollEvent();
@@ -903,8 +917,13 @@ export default function ChatScreen() {
           {isStreaming && showTyping && <TypingIndicator />}
         </View>
         {/* Clear the floating tab bar itself. bottomChromePadding is for
-            content that scrolls under the bar and left an empty band here. */}
-        <View style={{ paddingBottom: layout.bottomBarClearance, backgroundColor: colors.bg }}>
+            content that scrolls under the bar and left an empty band here.
+            With the keyboard up the bar is under it, so composerKeyboardPad
+            gives that room back as the keyboard rises. */}
+        <Animated.View
+          onLayout={(e) => setComposerHeight(e.nativeEvent.layout.height)}
+          style={[{ paddingBottom: layout.bottomBarClearance, backgroundColor: colors.bg }, composerKeyboardPad]}
+        >
           {showShareNudge ? (
             <Animated.View
               entering={animation(FadeIn.duration(200))}
@@ -946,7 +965,7 @@ export default function ChatScreen() {
               onDraftChange={setDraft}
             />
           </View>
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
 
       {/* Screen chrome, not an object: a GlassPanel at borderRadius 0 draws a
@@ -1000,7 +1019,8 @@ export default function ChatScreen() {
           exiting={FadeOut.duration(120)}
           style={{
             position: 'absolute',
-            bottom: insets.bottom + 92,
+            // Above the measured input block; before the first layout, above the tab bar plus a typical input.
+            bottom: (composerHeight || layout.bottomBarClearance + 120) + 8,
             alignSelf: 'center',
             paddingHorizontal: 14,
             paddingVertical: 10,

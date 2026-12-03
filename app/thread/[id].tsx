@@ -266,12 +266,15 @@ export default function ThreadDetailScreen() {
           </Animated.View>
         ) : null}
 
-        <Animated.Text
-          entering={FadeInDown.delay(60).duration(300).springify().damping(18)}
-          style={[font.displayBlack, { color: colors.text, fontSize: 27, lineHeight: 35, marginBottom: 16 }]}
-        >
-          {item.editorialTitle || item.prompt}
-        </Animated.Text>
+        {/* An uncaptioned photo has no title: leave no empty 27pt line above it. */}
+        {!!(item.editorialTitle || item.prompt) && (
+          <Animated.Text
+            entering={FadeInDown.delay(60).duration(300).springify().damping(18)}
+            style={[font.displayBlack, { color: colors.text, fontSize: 27, lineHeight: 35, marginBottom: 16 }]}
+          >
+            {item.editorialTitle || item.prompt}
+          </Animated.Text>
+        )}
 
         <Animated.View entering={FadeInDown.delay(120).duration(300).springify().damping(18)}>
           <Pressable onPress={() => router.push(`/user/${item.userId}`)} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 24 }}>

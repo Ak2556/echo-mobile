@@ -1,5 +1,6 @@
 import { FeedItem } from '../../types';
 import { extractHashtags } from './mapSupabaseEcho';
+import { withoutPlaceholderCaption } from './placeholderCaption';
 
 function seedItem(p: {
   id: string;
@@ -74,7 +75,8 @@ export function coerceFeedItem(e: FeedItem): FeedItem {
     displayName: e.displayName || e.username,
     avatarColor: e.avatarColor || '#3B82F6',
     isVerified: e.isVerified ?? false,
-    prompt: e.prompt,
+    // Posts this device saved before 2026-12 may hold the old 'Photo post' / 'Video post' placeholder.
+    prompt: e.mediaUris?.length || e.videoUri ? withoutPlaceholderCaption(e.prompt) : e.prompt,
     response: e.response,
     likes: e.likes ?? 0,
     isLiked: e.isLiked ?? false,

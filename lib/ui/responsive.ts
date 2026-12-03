@@ -124,11 +124,19 @@ export function useResponsiveLayout() {
 
 /**
  * The floating tab pill (app/(tabs)/_layout.tsx): its height and how far it
- * sits above the screen bottom. It overlaps the home-indicator inset a little,
- * as iOS's own floating bars do, but never closer than 10pt to the edge.
+ * sits above the screen bottom, never closer than 10pt to the edge.
+ *
+ * iOS: it overlaps the home-indicator inset a little, as iOS's own floating bars do.
+ * Android: it sits wholly above the inset. Android's inset is the navigation bar
+ * itself (edge-to-edge), so the iOS overlap put the pill's bottom 8dp into the
+ * gesture handle's zone and, with 3-button navigation, over the buttons.
  */
-export function tabPillMetrics(insetBottom: number): { pillHeight: number; pillBottom: number } {
-  return { pillHeight: 62, pillBottom: Math.max(10, insetBottom - 8) };
+export function tabPillMetrics(
+  insetBottom: number,
+  platform: typeof Platform.OS = Platform.OS,
+): { pillHeight: number; pillBottom: number } {
+  const offset = platform === 'android' ? insetBottom + 8 : insetBottom - 8;
+  return { pillHeight: 62, pillBottom: Math.max(10, offset) };
 }
 
 /**

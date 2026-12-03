@@ -27,6 +27,7 @@ import { isSupabaseRemote } from '../lib/core/remoteConfig';
 import { updateRemoteEcho } from '../lib/supabaseEchoApi';
 import { MAX_POST_PHOTOS } from '../lib/media/composerMedia';
 import { orderedMediaUrls } from '../lib/media/postMedia';
+import { withoutPlaceholderCaption } from '../lib/feed/placeholderCaption';
 import { ttx } from '../lib/i18n/i18n';
 
 type PostType = 'text' | 'photo' | 'video' | 'poll';
@@ -67,7 +68,7 @@ export default function EditPostScreen() {
       return true;
     },
   });
-  const [caption, setCaption] = useState((echo?.postType === 'photo' || echo?.postType === 'video') ? (echo?.prompt ?? '') : '');
+  const [caption, setCaption] = useState((echo?.postType === 'photo' || echo?.postType === 'video') ? withoutPlaceholderCaption(echo?.prompt) : '');
   const [tagsRaw, setTagsRaw] = useState((echo?.hashtags ?? []).join(', '));
   const [saving, setSaving] = useState(false);
 
@@ -117,7 +118,8 @@ export default function EditPostScreen() {
         // and saving only the photo list used to delete it from the post.
         const keptVideo = echo.mediaItems?.find(i => i.kind === 'video')?.uri;
         Object.assign(updates, {
-          prompt: caption.trim() || 'Photo post', response: '', mediaUris: validImages, poll: undefined,
+          // An empty caption stays empty: the placeholder this used to save was shown as if written.
+          prompt: caption.trim(), response: '', mediaUris: validImages, poll: undefined,
           videoUri: keptVideo,
           mediaItems: keptVideo
             ? [...validImages.map(uri => ({ kind: 'photo' as const, uri })), { kind: 'video' as const, uri: keptVideo }]
@@ -127,7 +129,7 @@ export default function EditPostScreen() {
         break;
       }
       case 'video':
-        Object.assign(updates, { prompt: caption.trim() || 'Video post', response: '', videoUri: videoUrl.trim(), mediaUris: undefined, poll: undefined });
+        Object.assign(updates, { prompt: caption.trim(), response: '', videoUri: videoUrl.trim(), mediaUris: undefined, poll: undefined });
         break;
       case 'poll': {
         const options: PollOption[] = pollOptions.filter(o => o.trim()).map((o, i) => {
@@ -148,7 +150,11 @@ export default function EditPostScreen() {
     if (isSupabaseRemote()) {
       try {
         await updateRemoteEcho(echo.id, {
-          title: (updates.prompt ?? '').trim().slice(0, 80) || undefined,
+          // Sent even when empty: a caption the author cleared must clear the title too. With
+          // `|| undefined` the column was left out of the UPDATE and the old caption lived on in
+          // notification quotes, search and shared-link previews. (Before 2026-12-03 an empty
+          // caption was saved as 'Photo post', which overwrote it.)
+          title: updates.prompt !== undefined ? updates.prompt.trim().slice(0, 80) : undefined,
           prompt: updates.prompt,
           response: updates.response,
           media_urls: storedMediaUrls,
