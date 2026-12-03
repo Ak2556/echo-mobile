@@ -20,6 +20,13 @@ function escapeHtml(s: string): string {
     .replace(/'/g, '&#39;');
 }
 
+// Until 2026-12 an uncaptioned photo or video was saved with these words as its title and prompt,
+// so a shared link previewed as "Photo post". Mirrors lib/feed/placeholderCaption.ts in the app.
+const PLACEHOLDER_CAPTIONS = new Set(['Photo post', 'Video post']);
+function written(text: string | null | undefined): string {
+  return text && !PLACEHOLDER_CAPTIONS.has(text.trim()) ? text : '';
+}
+
 Deno.serve(async (req: Request) => {
   const url = new URL(req.url);
   const id = url.searchParams.get('id') ?? '';
@@ -35,8 +42,8 @@ Deno.serve(async (req: Request) => {
       .eq('id', id)
       .maybeSingle();
     if (data) {
-      title = data.title || data.prompt?.slice(0, 80) || title;
-      description = (data.response || data.prompt || description).slice(0, 200);
+      title = written(data.title) || written(data.prompt).slice(0, 80) || title;
+      description = (data.response || written(data.prompt) || description).slice(0, 200);
       if (Array.isArray(data.media_urls) && data.media_urls[0]) image = data.media_urls[0];
     }
   }
