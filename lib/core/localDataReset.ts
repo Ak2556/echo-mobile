@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { mmkvPersister } from './queryPersister';
 import { persistGet, persistSet } from '../../store/persist';
+import { clearFeedTranslations } from '../feed/feedTranslation';
 
 /**
  * Wiping the previous user's data off the device at sign-out.
@@ -33,6 +34,11 @@ export async function clearLocalUserData(): Promise<void> {
 
   try {
     await mmkvPersister.removeClient();
+  } catch { /* ditto */ }
+
+  try {
+    // Translated post text kept so a post is only translated once (lib/feed/feedTranslation.ts).
+    clearFeedTranslations();
   } catch { /* ditto */ }
 
   try {

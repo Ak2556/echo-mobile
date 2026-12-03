@@ -253,6 +253,11 @@ Performance is a stated priority, ahead of visual effects.
   14.15 MB to 9.73 MB.
 - **The network dominates.** See [overview](01-system-overview.md#performance-characteristics): count
   sequential requests, not queries.
+- **Never hold a page for a model call.** Feed text in a non-English content language used to wait for the
+  `i18n-translate` edge function (about 0.6 s with no model work at all, measured from the dev machine) before
+  every page, refetch and like. It now returns English at once, applies texts already translated from a capped
+  on-device cache, and swaps the rest into the query caches when a background batch lands
+  ([`lib/feed/feedTranslation.ts`](../../lib/feed/feedTranslation.ts)). The cache is wiped at sign-out.
 
 ## Interface rules
 
