@@ -25,7 +25,8 @@ import {
 import { ttx } from '../../lib/i18n/i18n';
 import { InteractiveCrop } from './InteractiveCrop';
 import { boxOverlapsImage, coversWholeImage, screenRectToImageCrop, type Rect as CropRect, type ViewTransform } from '../../lib/media/cropGeometry';
-import { editingResize } from '../../lib/media/editorInput';
+import { EDITOR_MAX_EDGE, editingResize } from '../../lib/media/editorInput';
+import { downsampledJpeg } from '../../lib/media/imageUploadPrep';
 
 type OptionalManipulator = {
   manipulateAsync: (uri: string, actions: unknown[], options: { compress?: number; format?: unknown }) => Promise<{ uri: string; width: number; height: number }>;
@@ -81,13 +82,24 @@ async function prepareForEditing(uri: string): Promise<WorkingCopy> {
   const original = await readSize(uri);
   const m = getManipulator();
   if (!m) return original;
-  try {
-    const resize = editingResize(original.w, original.h);
+  const encode = async (resize: ReturnType<typeof editingResize>): Promise<WorkingCopy> => {
     const r = await m.manipulateAsync(uri, resize ? [resize] : [], { compress: 0.92, format: m.SaveFormat.JPEG });
     return { uri: r.uri, w: r.width, h: r.height };
-  } catch {
-    return original;
+  };
+  // `readSize` gives 1x1 for a file it could not measure, which for a camera original means it is too big to decode whole.
+  const measured = original.w > 1 || original.h > 1;
+  if (measured) {
+    try { return await encode(editingResize(original.w, original.h)); } catch { /* too big to decode whole: the downsampled route */ }
   }
+  // Decoded at the working size to begin with, so a 150 MP original needs no more memory than a 12 MP one. Without this the editor
+  // kept the full-size file, cropped it at full size, and the post went up as a 12240 px, 7.9 MB photo (2026-12-03).
+  const small = await downsampledJpeg(uri, EDITOR_MAX_EDGE, 0.92);
+  if (small) return { uri: small.uri, w: small.width, h: small.height };
+  if (!measured) {
+    // Nothing smaller was possible: re-encode as before, so a HEIC the size reader could not open is still a JPEG.
+    try { return await encode(null); } catch { /* the original is all there is */ }
+  }
+  return original;
 }
 
 interface PhotoEditorProps {
