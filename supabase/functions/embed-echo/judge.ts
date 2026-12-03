@@ -18,6 +18,7 @@ import { moderateContent, moderateImages, moderateVideos } from "./moderation.ts
 import { videoModerationEnabled } from "./videoModeration.ts";
 import { splitMediaForModeration } from "./mediaKinds.ts";
 import { embedText } from "../_shared/embed.ts";
+import { embeddingTextFor } from "../_shared/embeddingText.ts";
 
 
 // Most videos one post may carry through the video gate. The composer attaches
@@ -61,17 +62,10 @@ export interface JudgeOptions {
   inlineRetries: number;
 }
 
+// Shared with backfill-embeddings, so an uncaptioned photo is embedded the same way by both
+// (alt text, else the words such posts used to be saved with). See _shared/embeddingText.
 function buildEmbeddingText(row: EchoRow): string {
-  const parts: string[] = [];
-  if (row.title) parts.push(row.title);
-  parts.push(row.prompt, row.response);
-  if (Array.isArray(row.conversation_snapshot)) {
-    for (const m of row.conversation_snapshot) {
-      if (m?.content) parts.push(m.content);
-    }
-  }
-  // Cap at ~6k chars to stay well under the embedContent token limit.
-  return parts.join("\n\n").slice(0, 6000);
+  return embeddingTextFor(row);
 }
 
 function computeThoughtfulnessScore(row: EchoRow): number {
