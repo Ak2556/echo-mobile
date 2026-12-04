@@ -25,6 +25,7 @@ import { WORKER_URL, dmMediaUrl, uploadUrlEndpoint, versionedAvatarUrl } from '.
 import { downscaleForUpload, MAX_UPLOAD_EDGE } from './media/imageUploadPrep';
 import { echoMediaPath } from './media/echoMediaKey';
 import { MAX_POST_PHOTOS } from './media/composerMedia';
+import { parseInsights, type MyInsights } from './insights/insights';
 
 async function translateFeedItems(items: FeedItem[]): Promise<FeedItem[]> {
   const contentLanguage = useAppStore.getState().contentLanguage;
@@ -2145,6 +2146,18 @@ export async function fetchMyRank(): Promise<MyRank | null> {
   if (!data) return null;
   const d = data as { points: number; last_active_at: string | null; breakdown: MyRank['breakdown'] };
   return { points: d.points ?? 0, lastActiveAt: d.last_active_at ?? null, breakdown: d.breakdown };
+}
+
+/**
+ * How the signed-in user's own echoes did over the last `days` local days (1..90), as totals,
+ * a daily series and their top echoes. get_my_insights answers only about auth.uid(): it takes
+ * no user id and returns counts, never who viewed, liked, commented, reposted or followed.
+ * `timeZone` is an IANA name; the server falls back to UTC for one it does not know.
+ */
+export async function fetchMyInsights(days: number, timeZone: string): Promise<MyInsights | null> {
+  const { data, error } = await supabase.rpc('get_my_insights', { p_days: days, p_tz: timeZone });
+  if (error) throw error;
+  return parseInsights(data);
 }
 
 export interface AuthorRank { tier: number; activeAt: string | null }
