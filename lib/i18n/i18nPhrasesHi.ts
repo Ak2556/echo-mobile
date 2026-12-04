@@ -557,6 +557,7 @@ export const HI_BULK: Record<string, string> = {
   'Open target tools': 'लक्ष्य टूल्स खोलें',
   'Opens block, mute, and report menu': 'ब्लॉक, म्यूट, और रिपोर्ट मेन्यू खोलता है',
   'Opens edit, delete, and report menu': 'संपादन, हटाना, और रिपोर्ट मेन्यू खोलता है',
+  'Opens the photo full screen': 'फ़ोटो को पूरी स्क्रीन पर खोलता है',
   'Optimize': 'अनुकूलित करें',
   'Options': 'विकल्प',
   'Original prompt': 'मूल प्रॉम्प्ट',
