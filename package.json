@@ -89,7 +89,7 @@
     "expo-updates": "~29.0.20",
     "expo-video": "~3.0.16",
     "expo-web-browser": "~15.0.11",
-    "hono": "^4.13.3",
+    "hono": "^4.13.23",
     "lokijs": "^1.5.12",
     "phosphor-react-native": "^3.0.4",
     "posthog-react-native": "^4.45.14",
