@@ -20,6 +20,7 @@ import { useAppStore } from '../store/useAppStore';
 import { APP_LANGUAGES } from './i18n/languages';
 import { WORKER_URL, dmMediaUrl, uploadUrlEndpoint, versionedAvatarUrl } from './routing/workerUrl';
 import { downscaleForUpload, MAX_UPLOAD_EDGE } from './media/imageUploadPrep';
+import { echoMediaPath } from './media/echoMediaKey';
 
 async function translateFeedItems(items: FeedItem[]): Promise<FeedItem[]> {
   const contentLanguage = useAppStore.getState().contentLanguage;
@@ -391,7 +392,7 @@ export async function uploadEchoImages(images: UploadableImage[]): Promise<strin
   // delete the others without another worker endpoint. But R2 is cheap, orphaned files are okay.
   for (let i = 0; i < Math.min(images.length, 4); i++) {
     const { image, ext, contentType } = await prepareImageUpload(images[i], MAX_UPLOAD_EDGE.post);
-    const path = `${uid}/${Date.now()}_${i}.${ext}`;
+    const path = echoMediaPath(uid, i, ext);
 
     const uri = typeof image === 'string' ? image : image.uri;
 
@@ -436,7 +437,7 @@ export async function uploadEchoVideo(video: UploadableVideo): Promise<string> {
 
   const uri = typeof video === 'string' ? video : video.uri;
   const { ext, contentType } = assertVideoUploadAllowed(video);
-  const path = `${uid}/${Date.now()}_video.${ext}`;
+  const path = echoMediaPath(uid, 'video', ext);
 
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error('No session');

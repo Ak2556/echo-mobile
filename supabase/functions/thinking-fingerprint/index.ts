@@ -19,6 +19,7 @@ import { chatCompletion, chatModel, hasChatProvider } from "../_shared/aiChat.ts
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 
 const SYNTH_MODEL = Deno.env.get("FINGERPRINT_MODEL") || chatModel();
 const SYNTH_TIMEOUT_MS = 15000;
@@ -198,8 +199,28 @@ Deno.serve(async (req: Request) => {
   const { data: authData, error: authErr } = await supabase.auth.getUser(token);
   if (authErr || !authData.user) return json({ error: "invalid authorization" }, 401);
 
-  // How many moderated echoes does this user have? (cache key)
-  const { count: echoCount } = await supabase
+  // Whose echoes may this caller read? Not everyone's: a private account's echoes
+  // are visible only to the people it approved. `supabase` above is the service
+  // role and ignores row-level security, so reading public_echoes through it
+  // handed any signed-in user a summary of a private account's posts (and sent
+  // those posts to the model). Every read of someone's echoes therefore goes
+  // through `asCaller`, the caller's own token, so the policy that guards the
+  // feed guards this too. The cached fingerprint is only served after that read
+  // shows the caller may see the echoes it was built from.
+  const asCaller = createClient(SUPABASE_URL, ANON_KEY, {
+    auth: { persistSession: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+
+  // Minors, and accounts whose age is unknown, are not profiled (can_be_profiled
+  // fails closed). Answered exactly like "not enough echoes yet", so the reply
+  // says nothing about why.
+  const { data: profilable, error: profilableErr } = await supabase.rpc("can_be_profiled", { p_uid: userId });
+  if (profilableErr) return json({ error: "could not check eligibility" }, 500);
+  if (profilable !== true) return json({ ready: false, echo_count: 0 });
+
+  // How many moderated echoes does this user have that the caller may see? (cache key)
+  const { count: echoCount } = await asCaller
     .from("public_echoes")
     .select("id", { count: "exact", head: true })
     .eq("author_id", userId)
@@ -246,7 +267,7 @@ Deno.serve(async (req: Request) => {
   }
 
   // Pull the most recent echoes for analysis.
-  const { data: rows, error } = await supabase
+  const { data: rows, error } = await asCaller
     .from("public_echoes")
     .select("id, title, prompt, response, embedding")
     .eq("author_id", userId)

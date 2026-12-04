@@ -46,8 +46,12 @@ of this check is worthless.
   secret, missing FK) while reporting healthy. `cron_health()` now checks each
   job's last success and the job queues (below), and the healthcheck reports
   it, but a job that succeeds while doing nothing still looks healthy.
-- **Quota.** The AI account is free tier. Voice, chat and translation fail with
-  errors that look like bugs when they are budget.
+- **Quota.** Voice, chat and translation fail with errors that look like bugs when
+  they are budget. The Google Cloud project behind the Gemini key has billing
+  enabled and credits (owner, 2026-12-04). The privacy policy says Echo uses the
+  *paid* Gemini API, which is true only while the `GEMINI_API_KEY` secret belongs
+  to that billed project: check that before rotating the key, and keep billing
+  linked (policy header, open item 5).
 - **Push delivery.** Only a fraction of users have tokens.
 
 Until these are covered, `npm run audit:backend` is the manual substitute. Run
