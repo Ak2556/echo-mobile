@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { SealCheck } from 'phosphor-react-native';
 import { useTheme } from '../../lib/ui/theme';
 import { warmAvatarColor } from '../../lib/social/avatarPalette';
+import { ttx } from '../../lib/i18n/i18n';
 import { ZoomableImageViewer } from './ZoomableImageViewer';
 
 interface ProfileAvatarProps {
@@ -61,6 +62,12 @@ export function ProfileAvatar({
               event.stopPropagation?.();
               setViewerOpen(true);
             }}
+            // This press opens the photo full screen. Without a label TalkBack announced it as just "button"
+            // (the 104 dp avatar at the top of Profile, found in the Android walk of 2026-12-04). Role `button`
+            // rather than `imagebutton`: react-native-web has no HTML role for the latter, and Echo ships on web.
+            accessibilityRole="button"
+            accessibilityLabel={displayName ? `${displayName}, ${ttx('Profile photo')}` : ttx('Profile photo')}
+            accessibilityHint={ttx('Opens the photo full screen')}
             style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden' }}
           >
             <Image
