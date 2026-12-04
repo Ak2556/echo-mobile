@@ -70,6 +70,10 @@ interface PostHogInstance {
   capture(event: string, properties?: Record<string, unknown>): void;
   identify(userId: string, traits?: Record<string, unknown>): void;
   reset(): void;
+  /** Stop capturing, and remember that on disk. Optional so a client without it still works. */
+  optOut?(): Promise<void> | void;
+  /** Undo a remembered optOut(). */
+  optIn?(): Promise<void> | void;
 }
 
 let client: PostHogInstance | null = null;
@@ -84,22 +88,44 @@ function loadPostHog(): PostHogModule {
   }
 }
 
-export function initAnalytics(): void {
+export function initAnalytics(load: () => PostHogModule = loadPostHog): void {
   if (initialised) return;
   const key = process.env.EXPO_PUBLIC_POSTHOG_KEY;
   if (!key) return;
   const host = process.env.EXPO_PUBLIC_POSTHOG_HOST ?? 'https://app.posthog.com';
-  const mod = loadPostHog();
+  const mod = load();
   if (!mod) return;
   try {
     const PostHogCtor = mod.default;
     client = new PostHogCtor(key, { host, flushAt: 20, flushInterval: 30000 });
+    // Consent withdrawn in Settings is remembered by the SDK as an opt-out. Whoever
+    // reaches this line has just said yes (the banner, or Settings), so clear it.
+    void Promise.resolve(client.optIn?.()).catch(() => undefined);
     initialised = true;
   } catch (e) {
     if (__DEV__) {
       // eslint-disable-next-line no-console
       console.warn('[analytics] PostHog init failed', e);
     }
+  }
+}
+
+/**
+ * Consent withdrawn (Settings -> Privacy). Stops capturing at once, makes the
+ * SDK remember the opt-out, and forgets which device this was. Nothing is sent
+ * from here until initAnalytics() runs again, which only happens after the person
+ * accepts: the app start and the consent banner both check the stored choice.
+ */
+export function stopAnalytics(): void {
+  const stopped = client;
+  client = null;
+  initialised = false;
+  if (!stopped) return;
+  try {
+    void Promise.resolve(stopped.optOut?.()).catch(() => undefined);
+    stopped.reset();
+  } catch {
+    // The client is already dropped; nothing can be captured through it again.
   }
 }
 

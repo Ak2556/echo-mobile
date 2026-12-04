@@ -86,7 +86,7 @@ export function ConsentBanner() {
             { color: colors.textSecondary, fontSize: 13, lineHeight: 19, marginBottom: 14 },
           ]}
         >
-          {ttx("We use anonymous analytics to understand what works in EchoX. You can change this any time in Settings.")}
+          {ttx("We use analytics to understand what works in EchoX. They are tied to an account ID, not to your name, messages or posts. You can change this any time in Settings → Privacy & Safety.")}
         </Text>
 
         <View style={styles.row}>
@@ -121,7 +121,7 @@ export function ConsentBanner() {
             onPress={handleAccept}
             accessibilityRole="button"
             accessibilityLabel={ttx("Accept analytics")}
-            accessibilityHint={ttx("EchoX will collect anonymous usage analytics")}
+            accessibilityHint={ttx("EchoX will collect usage analytics tied to an account ID")}
           >
             {({ pressed }) => (
               <View style={[styles.btn, { backgroundColor: pressed ? colors.accentMuted : colors.accent }]}>
