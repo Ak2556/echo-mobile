@@ -3,45 +3,55 @@
 -- One RPC, public.get_my_insights(p_days, p_tz). It answers only about the caller: the identity
 -- is auth.uid() and there is no user-id argument, so there is nothing to spoof. It returns counts
 -- and the caller's own echoes. It never returns who viewed, liked, commented, reposted or
--- followed.
+-- followed: the person behind each event is read only to leave the caller out and to count
+-- distinct viewers, and never reaches the result.
 --
--- What the numbers are (checked against the live schema on 2026-12-04):
+-- Everything is counted from the event tables, from OTHER people. The caller's own opens, likes,
+-- comments and re-echoes of their own echoes are left out: the question is how the echoes are
+-- doing with others, and the author opening their own echo is not a view.
 --
---   views      rows in echo_views. The primary key is (echo_id, user_id), so a row is one person's
---              FIRST view of an echo: "new viewers", not plays or opens. adjust_echo_view_count
---              adds 1 to public_echoes.view_count on every insert, so each row here is exactly one
---              of the views the feed shows. The author's own view is a row like any other (45 of
---              286 live rows) and is counted, because view_count counts it.
---   likes      echo_likes rows, as adjust_echo_likes_count counts them.
---   comments   echo_comments rows, replies included, as adjust_echo_comment_count counts them.
---   re-echoes  echo_reposts rows plus echoes that quote the echo (quoted_echo_id), because
---              repost_count is bumped by both (adjust_echo_repost_count, bump_quote_repost_count).
---              Echoes are read through public.visible_echoes, not public_echoes: a definer function
---              does not run under RLS, and test/feedRpcPrivacyGate.test.ts bars it from the raw
---              table. For the caller's own echoes the two are identical (can_view_echo_author's
---              first arm is auth.uid() = author). The one difference is a quote post by a private
---              account the caller does not follow, which the view hides: it is in the lifetime
---              counter (all_time) but not in a period figure.
+--   views      echo_views rows by other people. The primary key is (echo_id, user_id), so a row is
+--              one person's FIRST open of an echo; the same person opening it again adds nothing.
+--   viewers    distinct people behind those views, across all of the caller's echoes (the same
+--              person opening three echoes is 3 views and 1 viewer).
+--   likes      echo_likes rows by other people.
+--   comments   echo_comments rows by other people, replies included.
+--   re-echoes  echo_reposts rows plus quote posts of the echo (quoted_echo_id), by other people.
+--              Quote posts are read through public.visible_echoes, as is the caller's own list:
+--              a definer function does not run under RLS and test/feedRpcPrivacyGate.test.ts
+--              bars it from the raw public_echoes. For the caller's own echoes the two are
+--              identical (can_view_echo_author's first arm is auth.uid() = author); a quote post
+--              by a private account the caller does not follow is the one thing the view hides.
 --   followers  follows rows pointing at the caller. An unfollow deletes the row, so this is
 --              "followers gained in the period who still follow", not gross follows.
 --
--- The feed's counters are lifetime; these are per period. For an echo published inside the last
--- 90 days the two agree exactly (68 of 68 echoes on the live project: view_count equals the number
--- of echo_views rows, and likes, comments and re-echoes have no drift at all). They part for older
--- echoes only because purge_operational_logs deletes echo_views rows older than 90 days while
--- view_count keeps its total. That is why p_days is capped at 90, and why the previous-period
--- comparison is only returned when both periods fit inside those 90 days. all_time is read from the
--- same counters the feed shows, so it matches the cards by construction.
+-- public_echoes.view_count is deliberately NOT used. Checked against the live project on
+-- 2026-12-04, it is not a count of anything the table can reproduce:
+--   * 77 echoes are older than 90 days. On every one of them view_count is above the number of
+--     echo_views rows (46 of them have no rows at all), and on none is it below likes_count, while
+--     on 13 of the 68 newer echoes likes outnumber views. That is a floor at the like count (a
+--     backfill of the "likes must never outrun views" fix), not a tally. No migration does it.
+--   * It counts the author's own opens.
+--   * echo_views rows older than 90 days are deleted (purge_operational_logs), so even the table
+--     cannot say how many views an old echo had.
+-- Hence p_days is capped at 90, there is no all-time view figure, and the comparison with the
+-- previous period is only returned when both periods fit inside those 90 days. For echoes newer
+-- than 90 days the table and view_count agree (68 of 68, author's opens included).
+--
+-- Likes, comments and re-echoes have no drift between their tables and the counters on any of the
+-- 145 echoes, so all_time is counted from the tables with the same others-only rule; it will
+-- therefore be lower than the like count on a card by the author's own hearts.
 --
 -- Days are the caller's local days (p_tz, an IANA name; anything unrecognised falls back to UTC),
 -- so an echo liked at 23:30 in Mumbai lands on the day the person lived it.
 --
 -- p_days is clamped to 1..90. The result:
 --   { days, tz, from, to,
---     totals:   { views, likes, comments, reposts, followers },
+--     totals:   { views, viewers, likes, comments, reposts, followers },
 --     previous: { ... } | null,
---     all_time: { echoes, views, likes, comments, reposts, followers },
---     daily:    [ { day, views, likes, comments, reposts, followers } ... one per local day ],
+--     all_time: { echoes, likes, comments, reposts, followers },
+--     daily:    [ { day, views, viewers, likes, comments, reposts, followers } ... one per local day;
+--                 viewers per day are distinct within that day, so they do not add up to totals.viewers ],
 --     top_viewed / top_engaged: [ { id, title, prompt, response, post_type, created_at,
 --                                   views, likes, comments, reposts } ... up to 5 ] }
 
@@ -91,41 +101,46 @@ begin
         from public.visible_echoes e
        where e.author_id = v_uid
     ),
-    -- Every event on the caller's echoes inside the window (and the previous window, when it is
-    -- wanted), one row each. The author's own likes, comments and views are in here, as they are
-    -- in the counters.
+    -- Every event by someone else on the caller's echoes inside the window (and the previous
+    -- window, when it is wanted), one row each. `actor` is read only to leave the caller out and to
+    -- count distinct viewers; it is never selected into the result.
     ev as (
-      select 'view'::text as kind, v.echo_id, v.created_at
-        from public.echo_views v
-       where v.echo_id in (select id from mine) and v.created_at >= v_since
-      union all
-      select 'like', l.echo_id, l.created_at
-        from public.echo_likes l
-       where l.echo_id in (select id from mine) and l.created_at >= v_since
-      union all
-      select 'comment', c.echo_id, c.created_at
-        from public.echo_comments c
-       where c.echo_id in (select id from mine) and c.created_at >= v_since
-      union all
-      select 'repost', r.echo_id, r.created_at
-        from public.echo_reposts r
-       where r.echo_id in (select id from mine) and r.created_at >= v_since
-      union all
-      select 'repost', q.quoted_echo_id, q.created_at
-        from public.visible_echoes q
-       where q.quoted_echo_id in (select id from mine) and q.created_at >= v_since
-      union all
-      select 'follower', null::uuid, f.created_at
-        from public.follows f
-       where f.following_id = v_uid and f.created_at >= v_since
+      select u.kind, u.echo_id, u.actor, u.created_at
+        from (
+          select 'view'::text as kind, v.echo_id, v.user_id as actor, v.created_at
+            from public.echo_views v
+           where v.echo_id in (select id from mine) and v.created_at >= v_since
+          union all
+          select 'like', l.echo_id, l.user_id, l.created_at
+            from public.echo_likes l
+           where l.echo_id in (select id from mine) and l.created_at >= v_since
+          union all
+          select 'comment', c.echo_id, c.author_id, c.created_at
+            from public.echo_comments c
+           where c.echo_id in (select id from mine) and c.created_at >= v_since
+          union all
+          select 'repost', r.echo_id, r.user_id, r.created_at
+            from public.echo_reposts r
+           where r.echo_id in (select id from mine) and r.created_at >= v_since
+          union all
+          select 'repost', q.quoted_echo_id, q.author_id, q.created_at
+            from public.visible_echoes q
+           where q.quoted_echo_id in (select id from mine) and q.created_at >= v_since
+          union all
+          select 'follower', null::uuid, null::uuid, f.created_at
+            from public.follows f
+           where f.following_id = v_uid and f.created_at >= v_since
+        ) u
+       where u.actor is distinct from v_uid
     ),
     cur as (
-      select kind, echo_id, created_at, (created_at at time zone v_tz)::date as local_day
+      select kind, echo_id, actor, created_at, (created_at at time zone v_tz)::date as local_day
         from ev
        where created_at >= v_from
     ),
     totals as (
       select count(*) filter (where kind = 'view')     as views,
+             count(distinct actor) filter (where kind = 'view') as viewers,
              count(*) filter (where kind = 'like')     as likes,
              count(*) filter (where kind = 'comment')  as comments,
              count(*) filter (where kind = 'repost')   as reposts,
@@ -134,6 +149,7 @@ begin
     ),
     prev as (
       select count(*) filter (where kind = 'view')     as views,
+             count(distinct actor) filter (where kind = 'view') as viewers,
              count(*) filter (where kind = 'like')     as likes,
              count(*) filter (where kind = 'comment')  as comments,
              count(*) filter (where kind = 'repost')   as reposts,
@@ -144,6 +160,7 @@ begin
     daily as (
       select d.day,
              count(c.kind) filter (where c.kind = 'view')     as views,
+             count(distinct c.actor) filter (where c.kind = 'view') as viewers,
              count(c.kind) filter (where c.kind = 'like')     as likes,
              count(c.kind) filter (where c.kind = 'comment')  as comments,
              count(c.kind) filter (where c.kind = 'repost')   as reposts,
@@ -176,13 +193,16 @@ begin
        where p.likes + p.comments + p.reposts > 0
     ),
     life as (
-      select count(*)                                as echoes,
-             coalesce(sum(e.view_count), 0)::bigint    as views,
-             coalesce(sum(e.likes_count), 0)::bigint   as likes,
-             coalesce(sum(e.comment_count), 0)::bigint as comments,
-             coalesce(sum(e.repost_count), 0)::bigint  as reposts
-        from public.visible_echoes e
-       where e.author_id = v_uid
+      select (select count(*) from mine) as echoes,
+             (select count(*) from public.echo_likes l
+               where l.echo_id in (select id from mine) and l.user_id <> v_uid) as likes,
+             (select count(*) from public.echo_comments c
+               where c.echo_id in (select id from mine) and c.author_id <> v_uid) as comments,
+             (select count(*) from public.echo_reposts r
+               where r.echo_id in (select id from mine) and r.user_id <> v_uid)
+             + (select count(*) from public.visible_echoes q
+                 where q.quoted_echo_id in (select id from mine) and q.author_id <> v_uid) as reposts,
+             (select count(*) from public.follows f where f.following_id = v_uid) as followers
     )
     select jsonb_build_object(
       'days', v_days,
@@ -191,10 +211,7 @@ begin
       'to', v_today::text,
       'totals', (select to_jsonb(t) from totals t),
       'previous', case when v_with_prev then (select to_jsonb(p) from prev p) else null end,
-      'all_time', (
-        select to_jsonb(l) || jsonb_build_object(
-                 'followers', (select p.follower_count from public.profiles p where p.id = v_uid))
-          from life l),
+      'all_time', (select to_jsonb(l) from life l),
       'daily', (select coalesce(jsonb_agg(to_jsonb(d) order by d.day), '[]'::jsonb) from daily d),
       'top_viewed', (
         select coalesce(jsonb_agg(to_jsonb(v) - 'rn' order by v.rn), '[]'::jsonb)

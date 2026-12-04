@@ -10,6 +10,7 @@ import {
   formatPercent,
   hasActivity,
   parseInsights,
+  SMALL_BASE,
   seriesFor,
   trendFacts,
   type InsightDay,
@@ -22,10 +23,10 @@ const PAYLOAD = {
   tz: 'Asia/Kolkata',
   from: '2026-11-28',
   to: '2026-12-04',
-  totals: { views: 51, likes: 60, comments: 5, reposts: 3, followers: 2 },
-  previous: { views: 2, likes: 1, comments: 0, reposts: 0, followers: 0 },
-  all_time: { echoes: 43, views: 223, likes: 223, comments: 13, reposts: 3, followers: 14 },
-  daily: [{ day: '2026-12-04', views: 4, likes: 1, comments: 0, reposts: 0, followers: 0 }],
+  totals: { views: 51, viewers: 9, likes: 60, comments: 5, reposts: 3, followers: 2 },
+  previous: { views: 2, viewers: 2, likes: 1, comments: 0, reposts: 0, followers: 0 },
+  all_time: { echoes: 43, likes: 140, comments: 13, reposts: 3, followers: 14 },
+  daily: [{ day: '2026-12-04', views: 4, viewers: 3, likes: 1, comments: 0, reposts: 0, followers: 0 }],
   top_viewed: [{ id: 'e1', title: 'T', prompt: 'P', response: 'R', post_type: 'photo', created_at: '2026-12-01T00:00:00Z', views: 9, likes: 2, comments: 1, reposts: 0 }],
   top_engaged: [],
 };
@@ -37,8 +38,10 @@ describe('parseInsights', () => {
     expect(p.tz).toBe('Asia/Kolkata');
     expect(p.totals).toEqual(PAYLOAD.totals);
     expect(p.previous).toEqual(PAYLOAD.previous);
-    expect(p.allTime).toEqual({ echoes: 43, views: 223, likes: 223, comments: 13, reposts: 3, followers: 14 });
-    expect(p.daily[0]).toEqual({ day: '2026-12-04', views: 4, likes: 1, comments: 0, reposts: 0, followers: 0 });
+    // No lifetime views: the table is pruned after 90 days, so it could only be a guess.
+    expect(p.allTime).toEqual({ echoes: 43, likes: 140, comments: 13, reposts: 3, followers: 14 });
+    expect(p.allTime).not.toHaveProperty('views');
+    expect(p.daily[0]).toEqual({ day: '2026-12-04', views: 4, viewers: 3, likes: 1, comments: 0, reposts: 0, followers: 0 });
     expect(p.topViewed[0]).toMatchObject({ id: 'e1', postType: 'photo', views: 9 });
     expect(p.topEngaged).toEqual([]);
   });
@@ -49,7 +52,7 @@ describe('parseInsights', () => {
 
   it('reads counts that arrive as strings and drops anything that is not a count', () => {
     const p = parseInsights({ ...PAYLOAD, totals: { views: '12', likes: -3, comments: null, reposts: 'x', followers: 1.9 } })!;
-    expect(p.totals).toEqual({ views: 12, likes: 0, comments: 0, reposts: 0, followers: 1 });
+    expect(p.totals).toEqual({ views: 12, viewers: 0, likes: 0, comments: 0, reposts: 0, followers: 1 });
   });
 
   it('skips a listed echo with no id and survives missing lists', () => {
@@ -69,8 +72,8 @@ describe('parseInsights', () => {
 
 describe('engagementRate', () => {
   it('is engagements per view', () => {
-    expect(engagements({ views: 0, likes: 3, comments: 1, reposts: 1, followers: 9 })).toBe(5);
-    expect(engagementRate({ views: 20, likes: 3, comments: 1, reposts: 1, followers: 9 })).toBeCloseTo(0.25);
+    expect(engagements({ ...emptyTotals(), likes: 3, comments: 1, reposts: 1, followers: 9 })).toBe(5);
+    expect(engagementRate({ ...emptyTotals(), views: 20, likes: 3, comments: 1, reposts: 1, followers: 9 })).toBeCloseTo(0.25);
   });
 
   it('is null, not zero, when nothing was viewed', () => {
@@ -84,11 +87,21 @@ describe('engagementRate', () => {
 });
 
 describe('changeFrom', () => {
-  it('reports the rounded percentage and its direction', () => {
-    expect(changeFrom(15, 10)).toEqual({ kind: 'up', percent: 50 });
-    expect(changeFrom(5, 10)).toEqual({ kind: 'down', percent: 50 });
-    expect(changeFrom(10, 10)).toEqual({ kind: 'flat' });
+  it('reports the rounded percentage and its direction against a real base', () => {
+    expect(changeFrom(150, 100)).toEqual({ kind: 'up', percent: 50, by: 50, small: false });
+    expect(changeFrom(50, 100)).toEqual({ kind: 'down', percent: 50, by: 50, small: false });
+    expect(changeFrom(100, 100)).toEqual({ kind: 'flat' });
     expect(changeFrom(1003, 1000)).toEqual({ kind: 'flat' });
+  });
+
+  it('tells a change against a tiny base as a count, because 1 to 3 is not "200%"', () => {
+    expect(changeFrom(3, 1)).toMatchObject({ kind: 'up', by: 2, small: true });
+    expect(changeFrom(2, 9)).toMatchObject({ kind: 'down', by: 7, small: true });
+    // Still a move when the percentage rounds to nothing: one more is always one more.
+    expect(changeFrom(10, 9)).toMatchObject({ kind: 'up', by: 1, small: true });
+    expect(changeFrom(10, 10)).toEqual({ kind: 'flat' });
+    expect(changeFrom(SMALL_BASE, SMALL_BASE)).toEqual({ kind: 'flat' });
+    expect(changeFrom(15, SMALL_BASE)).toMatchObject({ small: false });
   });
 
   it('says "new" rather than infinity when the last period was empty', () => {
@@ -119,6 +132,14 @@ describe('trendFacts', () => {
   it('has no peak when every day is zero', () => {
     expect(trendFacts(daily, 'likes')).toEqual({ total: 0, peak: null, average: 0 });
     expect(trendFacts([], 'views')).toEqual({ total: 0, peak: null, average: 0 });
+  });
+
+  it('uses the period total when the days do not add up to it (people reached)', () => {
+    // The same person on two days is two daily viewers but one viewer in the period.
+    const viewers = [day('2026-12-03', { viewers: 2 }), day('2026-12-04', { viewers: 2 })];
+    expect(trendFacts(viewers, 'viewers').total).toBe(4);
+    expect(trendFacts(viewers, 'viewers', 3).total).toBe(3);
+    expect(trendFacts(viewers, 'viewers', 3).peak).toEqual({ day: '2026-12-04', value: 2 });
   });
 
   it('reads one metric as a plain series', () => {

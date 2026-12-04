@@ -4,24 +4,31 @@ import { withoutPlaceholderCaption } from '../feed/placeholderCaption';
  * Insights: the shapes, and the arithmetic the screen shows, kept out of the component so each
  * rule has a test.
  *
- * What the server's numbers mean (get_my_insights, migration 20261204140000):
- *   views      people who opened an echo for the first time in the period (one row per person per
- *              echo), the author's own open included, exactly as the feed's view_count counts it
- *   likes      hearts, as the feed counts them
+ * What the server's numbers mean (get_my_insights, migration 20261204140000). All of them count
+ * OTHER people: your own opens, hearts, comments and re-echoes of your own echoes are left out.
+ *   views      times someone else opened one of your echoes for the first time (one per person
+ *              per echo; opening it again adds nothing)
+ *   viewers    how many different people those views came from
+ *   likes      hearts
  *   comments   comments and replies
  *   reposts    re-echoes: plain reposts and quote posts
  *   followers  people who followed in the period and still do
+ *
+ * The feed's own view counter is not used: it is not a count anyone can reproduce (it includes
+ * your own opens and, on older echoes, is raised to at least the like count).
  */
 
 export const INSIGHT_WINDOWS = [7, 30, 90] as const;
 export type InsightWindow = (typeof INSIGHT_WINDOWS)[number];
 export const DEFAULT_INSIGHT_WINDOW: InsightWindow = 30;
 
-export const INSIGHT_METRICS = ['views', 'likes', 'comments', 'reposts', 'followers'] as const;
+export const INSIGHT_METRICS = ['views', 'viewers', 'likes', 'comments', 'reposts', 'followers'] as const;
 export type InsightMetric = (typeof INSIGHT_METRICS)[number];
 
 export interface InsightTotals {
   views: number;
+  /** Distinct people behind the views. Per day it is distinct within that day, so a period's viewers are not the sum of its days. */
+  viewers: number;
   likes: number;
   comments: number;
   reposts: number;
@@ -54,14 +61,17 @@ export interface MyInsights {
   totals: InsightTotals;
   /** The period before this one, or null when it would reach past the 90 days views are kept. */
   previous: InsightTotals | null;
-  /** The lifetime counters the feed shows. */
-  allTime: InsightTotals & { echoes: number };
+  /**
+   * Lifetime, counted from the tables like the rest. No views: the table is pruned after 90 days,
+   * so an all-time figure would be a guess.
+   */
+  allTime: Omit<InsightTotals, 'views' | 'viewers'> & { echoes: number };
   daily: InsightDay[];
   topViewed: InsightEcho[];
   topEngaged: InsightEcho[];
 }
 
-const ZERO: InsightTotals = { views: 0, likes: 0, comments: 0, reposts: 0, followers: 0 };
+const ZERO: InsightTotals = { views: 0, viewers: 0, likes: 0, comments: 0, reposts: 0, followers: 0 };
 
 /** Counts arrive as JSON numbers, but a bigint column can come back as a string. Anything else is 0. */
 function count(v: unknown): number {
@@ -77,6 +87,7 @@ function totals(v: unknown): InsightTotals {
   const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
   return {
     views: count(o.views),
+    viewers: count(o.viewers),
     likes: count(o.likes),
     comments: count(o.comments),
     reposts: count(o.reposts),
@@ -119,7 +130,13 @@ export function parseInsights(raw: unknown): MyInsights | null {
     to: text(o.to),
     totals: totals(o.totals),
     previous: o.previous && typeof o.previous === 'object' ? totals(o.previous) : null,
-    allTime: { ...totals(life), echoes: count(life.echoes) },
+    allTime: {
+      echoes: count(life.echoes),
+      likes: count(life.likes),
+      comments: count(life.comments),
+      reposts: count(life.reposts),
+      followers: count(life.followers),
+    },
     daily: (Array.isArray(o.daily) ? o.daily : []).map(d => {
       const row = (d && typeof d === 'object' ? d : {}) as Record<string, unknown>;
       return { day: text(row.day), ...totals(row) };
@@ -156,19 +173,31 @@ export function engagementRate(t: InsightTotals): number | null {
 }
 
 export type Change =
-  | { kind: 'up'; percent: number }
-  | { kind: 'down'; percent: number }
+  | {
+      kind: 'up' | 'down';
+      percent: number;
+      /** How many more or fewer. */
+      by: number;
+      /** The period before was tiny, so a percentage swings wildly (1 to 3 is "200%"): show `by`. */
+      small: boolean;
+    }
   | { kind: 'flat' }
   /** There was nothing in the previous period and there is something now: a percentage would be infinite. */
   | { kind: 'new' };
+
+/** Under this many in the period before, a change is told as a count rather than a percentage. */
+export const SMALL_BASE = 10;
 
 /** How `current` moved against `previous`, or null when there is no previous period to compare with. */
 export function changeFrom(current: number, previous: number | null | undefined): Change | null {
   if (previous == null) return null;
   if (previous === 0) return current === 0 ? { kind: 'flat' } : { kind: 'new' };
-  const percent = Math.round(((current - previous) / previous) * 100);
-  if (percent === 0) return { kind: 'flat' };
-  return percent > 0 ? { kind: 'up', percent } : { kind: 'down', percent: Math.abs(percent) };
+  if (current === previous) return { kind: 'flat' };
+  const small = previous < SMALL_BASE;
+  const percent = Math.round((Math.abs(current - previous) / previous) * 100);
+  // A move of under half a percent on a large base is no move; on a small base one more is always one more.
+  if (percent === 0 && !small) return { kind: 'flat' };
+  return { kind: current > previous ? 'up' : 'down', percent, by: Math.abs(current - previous), small };
 }
 
 /** Anything at all in the period: false is the quiet-week state, not the new-account state. */
@@ -188,7 +217,11 @@ export interface TrendFacts {
   average: number;
 }
 
-export function trendFacts(daily: InsightDay[], metric: InsightMetric): TrendFacts {
+/**
+ * `periodTotal` is for a metric whose days do not add up to the period (viewers: the same person on
+ * two days is one viewer); the sum of the days is used when it is not given.
+ */
+export function trendFacts(daily: InsightDay[], metric: InsightMetric, periodTotal?: number): TrendFacts {
   let total = 0;
   let peak: TrendFacts['peak'] = null;
   for (const d of daily) {
@@ -196,7 +229,8 @@ export function trendFacts(daily: InsightDay[], metric: InsightMetric): TrendFac
     total += v;
     if (v > 0 && (peak === null || v >= peak.value)) peak = { day: d.day, value: v };
   }
-  return { total, peak, average: daily.length ? Math.round((total / daily.length) * 10) / 10 : 0 };
+  const average = daily.length ? Math.round((total / daily.length) * 10) / 10 : 0;
+  return { total: periodTotal ?? total, peak, average };
 }
 
 /**
