@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { View, Text, ScrollView, RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { FadeInUp } from 'react-native-reanimated';
-import { ArrowsClockwise, ChartBar, ChatCircle, Eye, Heart, UserPlus } from 'phosphor-react-native';
+import { ArrowsClockwise, ChartBar, ChatCircle, Eye, Heart, UserPlus, Users } from 'phosphor-react-native';
 import { ResponsiveScreen } from '../components/ui/ResponsiveScreen';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { AnimatedPressable } from '../components/ui/AnimatedPressable';
@@ -36,8 +36,9 @@ import {
  * and the lifetime counters the feed shows. Counts only: it never says who viewed or liked.
  *
  * Numbers come from get_my_insights (migration 20261204140000), which answers only about the
- * signed-in user. Views are people opening an echo for the first time, yours included, which is how
- * the feed's own view count works, so a card and this screen never disagree.
+ * signed-in user and counts other people only. Views come from the event table, not from the feed's
+ * view counter, which is not a count anyone can reproduce (see the migration). Expect small numbers:
+ * most accounts have a handful of viewers, so the few-views and small-change cases are real ones.
  */
 
 function windowLabel(days: InsightWindow): string {
@@ -51,6 +52,7 @@ function windowSpoken(days: InsightWindow): string {
 function metricLabel(metric: InsightMetric): string {
   switch (metric) {
     case 'views': return ttx('Views');
+    case 'viewers': return ttx('People reached');
     case 'likes': return ttx('Likes');
     case 'comments': return ttx('Comments');
     case 'reposts': return ttx('Re-echoes');
@@ -61,6 +63,7 @@ function metricLabel(metric: InsightMetric): string {
 function metricTrendTitle(metric: InsightMetric): string {
   switch (metric) {
     case 'views': return ttx('Views per day');
+    case 'viewers': return ttx('People reached per day');
     case 'likes': return ttx('Likes per day');
     case 'comments': return ttx('Comments per day');
     case 'reposts': return ttx('Re-echoes per day');
@@ -68,7 +71,10 @@ function metricTrendTitle(metric: InsightMetric): string {
   }
 }
 
-const METRIC_ORDER: readonly InsightMetric[] = ['views', 'likes', 'comments', 'reposts', 'followers'];
+const METRIC_ORDER: readonly InsightMetric[] = ['views', 'viewers', 'likes', 'comments', 'reposts', 'followers'];
+
+/** Under this many views an engagement rate is two or three people's mood, not a trend. */
+const FEW_VIEWS = 10;
 
 function InsightsScreen() {
   const router = useRouter();
@@ -131,6 +137,7 @@ function InsightsScreen() {
     const props = { color: colors.textSecondary, size: ICON_SIZE.sm } as const;
     switch (m) {
       case 'views': return <Eye {...props} />;
+      case 'viewers': return <Users {...props} />;
       case 'likes': return <Heart {...props} />;
       case 'comments': return <ChatCircle {...props} />;
       case 'reposts': return <ArrowsClockwise {...props} />;
@@ -163,7 +170,6 @@ function InsightsScreen() {
 
   const allTimeRows: { key: string; label: string; value: number }[] = [
     { key: 'echoes', label: ttx('Echoes'), value: allTime.echoes },
-    { key: 'views', label: ttx('Views'), value: allTime.views },
     { key: 'likes', label: ttx('Likes'), value: allTime.likes },
     { key: 'comments', label: ttx('Comments'), value: allTime.comments },
     { key: 'reposts', label: ttx('Re-echoes'), value: allTime.reposts },
@@ -223,7 +229,6 @@ function InsightsScreen() {
               onPress={() => setMetric(m)}
               locale={languageCode}
               isRTL={isRTL}
-              wide={m === 'followers'}
             />
           ))}
         </Animated.View>
@@ -233,7 +238,7 @@ function InsightsScreen() {
           <View
             style={card}
             accessible
-            accessibilityLabel={`${ttx('Engagement rate')}, ${rate === null ? ttx('Not enough views yet') : formatPercent(rate, languageCode)}. ${ttx('Likes, comments and re-echoes per view')}`}
+            accessibilityLabel={`${ttx('Engagement rate')}, ${rate === null ? ttx('Not enough views yet') : formatPercent(rate, languageCode)}. ${ttx('Likes, comments and re-echoes per view')}${rate !== null && totals.views < FEW_VIEWS ? `. ${ttx('Based on very few views, so it can swing a lot.')}` : ''}`}
           >
             <Text style={[{ color: colors.textSecondary, fontSize: fontSizes.label }, align]}>{ttx('Engagement rate')}</Text>
             <Text style={[font.display, { color: colors.text, fontSize: 32, marginTop: 4 }, align]}>
@@ -244,13 +249,18 @@ function InsightsScreen() {
                 ? ttx('Not enough views yet')
                 : `${ttx('Likes, comments and re-echoes per view')} · ${formatCount(engagements(totals), languageCode)}`}
             </Text>
+            {rate !== null && totals.views < FEW_VIEWS ? (
+              <Text style={[{ color: colors.textMuted, fontSize: fontSizes.small, marginTop: 4 }, align]}>
+                {ttx('Based on very few views, so it can swing a lot.')}
+              </Text>
+            ) : null}
           </View>
         </Animated.View>
 
         {/* Trend */}
         <Animated.View entering={enter(3)} style={{ marginBottom: 20 }}>
           <View style={card}>
-            <TrendChart daily={data.daily} metric={metric} title={metricTrendTitle(metric)} locale={languageCode} isRTL={isRTL} />
+            <TrendChart daily={data.daily} metric={metric} title={metricTrendTitle(metric)} total={totals[metric]} locale={languageCode} isRTL={isRTL} />
           </View>
         </Animated.View>
 
@@ -274,7 +284,7 @@ function InsightsScreen() {
         </Animated.View>
 
         <Text style={[{ color: colors.textMuted, fontSize: fontSizes.small, lineHeight: 18, marginHorizontal: 4 }, align]}>
-          {ttx('Counts only. Insights never show who viewed, liked or followed. A view is one person opening an echo for the first time, and includes you.')}
+          {ttx('Counts only. Insights never show who viewed, liked or followed, and leave out your own opens, hearts and comments. A view is someone else opening an echo for the first time.')}
         </Text>
       </ScrollView>
     </ResponsiveScreen>

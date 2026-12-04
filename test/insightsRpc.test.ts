@@ -62,7 +62,6 @@ describe('get_my_insights()', () => {
   it('only reads the caller\'s own echoes and the events on them', () => {
     expect(def!.body).toMatch(/e\.author_id\s*=\s*v_uid/);
     expect(def!.body).toMatch(/f\.following_id\s*=\s*v_uid/);
-    expect(def!.body).toMatch(/p\.id\s*=\s*v_uid/);
   });
 
   it('runs as definer with an empty search_path', () => {
@@ -71,12 +70,40 @@ describe('get_my_insights()', () => {
   });
 
   it('returns counts, never who did it', () => {
-    // The viewer, liker, commenter, reposter and follower columns are never selected, so they
-    // cannot reach the result.
-    expect(def!.body).not.toMatch(/\buser_id\b/);
-    expect(def!.body).not.toMatch(/\bfollower_id\b/);
-    expect(def!.body).not.toMatch(/\bauthor_id\b[^=]*\bas\b/i);
+    // The person behind an event (`actor`) is read to leave the caller out and to count distinct
+    // viewers. It must not be able to reach the result: not in the final select, not in any CTE
+    // that is turned into JSON row by row, and no event CTE is serialised.
+    const finalSelect = def!.body.slice(def!.body.indexOf('select jsonb_build_object('));
+    expect(finalSelect).not.toMatch(/\b(actor|user_id|follower_id|author_id)\b/);
+    expect(finalSelect).not.toMatch(/to_jsonb\(\s*(ev|cur|u|c)\b/);
+    for (const cte of ['per_echo', 'viewed', 'engaged', 'life']) {
+      const start = def!.body.search(new RegExp(String.raw`\b${cte} as \(`));
+      expect(start, cte).toBeGreaterThan(-1);
+      const end = def!.body.indexOf('\n    ),', start);
+      expect(def!.body.slice(start, end === -1 ? undefined : end), cte).not.toMatch(/\bactor\b/);
+    }
     expect(def!.body).not.toMatch(/\.(username|display_name|avatar_url|push_token|email)\b/);
+  });
+
+  it('counts other people only: the caller is left out of every event', () => {
+    expect(def!.body).toMatch(/where\s+u\.actor\s+is\s+distinct\s+from\s+v_uid/);
+    // The lifetime figures follow the same rule.
+    expect(def!.body).toMatch(/l\.user_id\s*<>\s*v_uid/);
+    expect(def!.body).toMatch(/c\.author_id\s*<>\s*v_uid/);
+    expect(def!.body).toMatch(/r\.user_id\s*<>\s*v_uid/);
+    expect(def!.body).toMatch(/q\.author_id\s*<>\s*v_uid/);
+  });
+
+  it('counts viewers as distinct people', () => {
+    expect(def!.body).toMatch(/count\(distinct\s+actor\)\s+filter\s*\(where\s+kind\s*=\s*'view'\)\s+as\s+viewers/);
+    expect(def!.body).toMatch(/count\(distinct\s+c\.actor\)\s+filter\s*\(where\s+c\.kind\s*=\s*'view'\)\s+as\s+viewers/);
+  });
+
+  it('does not build on the stored counters, which are not counts anyone can reproduce', () => {
+    // view_count is raised to at least the like count on older echoes and includes the author's own
+    // opens (see the migration). The others are consistent, but one rule is easier to hold: count
+    // the events.
+    expect(def!.body).not.toMatch(/\b(view_count|likes_count|comment_count|repost_count|follower_count)\b/);
   });
 
   it('caps the window at the 90 days echo_views is kept', () => {
