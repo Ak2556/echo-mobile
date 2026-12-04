@@ -651,7 +651,8 @@ export default function SignupWizard() {
       track('onboarding_follows', { count: followIds.length });
     }
 
-    identify(session.user.id, { username: usernameClean });
+    // The account id only: the consent text says analytics are not tied to a name.
+    identify(session.user.id);
     track('signup_completed', { interests_count: selectedInterests.length });
 
     await refreshAuthSession();

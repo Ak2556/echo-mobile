@@ -39,7 +39,8 @@ import { useResponsiveLayout } from '../lib/ui/responsive';
 import { isSupabaseRemote } from '../lib/core/remoteConfig';
 import { captureException } from '../lib/core/monitoring';
 import { setPersonaEnabled } from '../lib/ai/persona';
-import { track } from '../lib/core/analytics';
+import { initAnalytics, stopAnalytics, track } from '../lib/core/analytics';
+import { getAnalyticsConsent, setAnalyticsConsentAsync } from '../lib/privacy/consent';
 import { isSafeExternalUrl } from '../lib/routing/urlSafety';
 import { ProfileAvatar } from '../components/ui/ProfileAvatar';
 import { FONT_STYLE_OPTIONS, fontStyleLabel } from '../lib/ui/fontPresets';
@@ -745,6 +746,20 @@ export default function SettingsScreen() {
     }
   };
 
+  // The banner asks once; this is where the answer is changed, as the banner and the privacy policy say.
+  const [analyticsOn, setAnalyticsOn] = useState(() => getAnalyticsConsent() === 'accepted');
+  const handleAnalytics = (on: boolean) => {
+    setAnalyticsOn(on);
+    void setAnalyticsConsentAsync(on ? 'accepted' : 'declined').then(() => {
+      if (on) {
+        initAnalytics();
+        track('consent_accepted');
+      } else {
+        stopAnalytics();
+      }
+    });
+  };
+
   const aiConsentGranted = useAiConsent(c => c.answer === 'granted');
   const setAiConsent = useAiConsent(c => c.set);
   const setAiConsentGranted = (on: boolean) => setAiConsent(on ? 'granted' : 'declined');
@@ -1033,7 +1048,9 @@ export default function SettingsScreen() {
             {divider}
             <SettingsRow theme={theme} icon={Heartbeat} iconColor={colors.accent} label={ttx("Back up health data")} subtitle={ttx("Store Fitness data (weight, meals, water, workouts) on Echo's servers for sync and coaching. Off keeps it on this device only.")} right={SwitchEl(healthConsentGranted, handleHealthConsent)} />
             {divider}
-            <SettingsRow theme={theme} icon={Robot} iconColor={colors.accent} label={ttx("AI features")} subtitle={ttx("Chat, voice commands, rewrites and coaching send what you give them to Google Gemini. Off means none of it leaves your device.")} right={SwitchEl(aiConsentGranted, setAiConsentGranted)} />
+            <SettingsRow theme={theme} icon={Robot} iconColor={colors.accent} label={ttx("AI features")} subtitle={ttx("Chat, voice commands, rewrites and coaching send what you give them to Google Gemini. Off stops those four. Safety checks on what you publish, recommendations and feed translation still use AI; see the Privacy Policy.")} right={SwitchEl(aiConsentGranted, setAiConsentGranted)} />
+            {divider}
+            <SettingsRow theme={theme} icon={Eye} label={ttx("Usage analytics")} subtitle={ttx("Help improve Echo by sharing how you use it. Tied to an account ID, never your messages or posts.")} right={SwitchEl(analyticsOn, handleAnalytics)} />
             {divider}
             <SettingsRow theme={theme} icon={Envelope} label={ttx("Who can message you")} onPress={() => setShowDmPicker(true)} right={chevronValue(dmLabel)} />
             {divider}
