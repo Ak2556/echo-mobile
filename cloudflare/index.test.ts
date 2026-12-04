@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import app from './index';
+import { EDGE_TTL_SECONDS } from './mediaPolicy';
 
 /**
  * Route-level checks for the media worker's access rules, run with in-memory
@@ -161,6 +162,83 @@ describe('/media', () => {
   it('keeps the immutable year for timestamped post media', async () => {
     const res = await call(`/media/echo-media/${ME}/a.jpg`);
     expect(res.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable');
+  });
+
+  // Deleting an account purges R2 but cannot reach the edge: the Cache API is per
+  // data centre and workers.dev has no zone to purge. So the lifetime of the edge's
+  // own copy is what bounds how long a deleted person's photo stays readable at its
+  // old URL. It was the client's year; a live test against production found it
+  // still served (cf-cache-status: HIT) after the account was gone.
+  describe('the edge copy is withdrawn within minutes, whatever clients are told', () => {
+    const storedByEdge = () => cachePut.mock.calls[0][1] as Response;
+    const aYearOld = () => new Response('old-bytes', {
+      headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable' },
+    });
+
+    it('stores post media for minutes, not the client year', async () => {
+      await call(`/media/echo-media/${ME}/a.jpg`);
+      expect(cachePut).toHaveBeenCalledTimes(1);
+      expect(storedByEdge().headers.get('Cache-Control')).toBe(`public, max-age=${EDGE_TTL_SECONDS}`);
+    });
+
+    it('the window is five minutes at most', () => {
+      expect(EDGE_TTL_SECONDS).toBeLessThanOrEqual(300);
+    });
+
+    it('still tells the client the immutable year, so a phone never re-fetches', async () => {
+      const res = await call(`/media/echo-media/${ME}/a.jpg`);
+      expect(res.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable');
+    });
+
+    it('stores the same bytes it served', async () => {
+      const res = await call(`/media/echo-media/${ME}/a.jpg`);
+      expect(await res.text()).toBe('jpeg-bytes');
+      expect(await storedByEdge().text()).toBe('jpeg-bytes');
+    });
+
+    it('keeps an avatar at its own minute', async () => {
+      await call(`/media/avatars/${ME}/avatar.jpg`);
+      expect(storedByEdge().headers.get('Cache-Control')).toBe('public, max-age=60, must-revalidate');
+    });
+
+    it('serves a stored short-lived copy with the client contract, without reading R2', async () => {
+      cached = new Response('jpeg-bytes', {
+        headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': `public, max-age=${EDGE_TTL_SECONDS}` },
+      });
+      const res = await call(`/media/echo-media/${ME}/a.jpg`);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable');
+      expect(echoMedia.get).not.toHaveBeenCalled();
+    });
+
+    it('does not serve a year-long copy stored before this change when the object is gone', async () => {
+      cached = aYearOld();
+      const res = await call(`/media/echo-media/${ME}/deleted.jpg`);
+      expect(res.status).toBe(404);
+      expect(echoMedia.get).toHaveBeenCalled();
+    });
+
+    it('replaces a year-long copy of an object that still exists with a short one', async () => {
+      cached = aYearOld();
+      const res = await call(`/media/echo-media/${ME}/a.jpg`);
+      expect(res.status).toBe(200);
+      expect(await res.text()).toBe('jpeg-bytes');
+      expect(storedByEdge().headers.get('Cache-Control')).toBe(`public, max-age=${EDGE_TTL_SECONDS}`);
+    });
+
+    it('never stores a ranged response under the plain key', async () => {
+      // Real R2 answers a ranged get with the slice and its range; the shared fake ignores Range.
+      echoMedia.get.mockImplementationOnce((async () => ({
+        body: 'jpeg',
+        size: 10,
+        httpEtag: '"a"',
+        range: { offset: 0, length: 4 },
+        writeHttpMetadata: (h: Headers) => h.set('Content-Type', 'image/jpeg'),
+      })) as never);
+      const res = await call(`/media/echo-media/${ME}/a.jpg`, { headers: { Range: 'bytes=0-3' } });
+      expect(res.status).toBe(206);
+      expect(cachePut).not.toHaveBeenCalled();
+    });
   });
 
   it('still never edge-caches a withdrawable build', async () => {

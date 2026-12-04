@@ -1,7 +1,7 @@
 import { timingSafeEqual } from './timingSafeEqual';
 import { Hono } from 'hono';
 import { AwsClient } from 'aws4fetch';
-import { UUID_PATTERN, dmConversationFromKey, mediaHeaders, presignTtl, uploadPathAllowed } from './mediaPolicy';
+import { EDGE_TTL_SECONDS, UUID_PATTERN, dmConversationFromKey, isUnboundedEdgeCopy, mediaHeaders, presignTtl, uploadPathAllowed } from './mediaPolicy';
 import { BUCKET_NAMES, OBJECT_SIZE_CAPS, sweepOversized, type BucketName } from './sizeCaps';
 
 type Bindings = {
@@ -204,6 +204,14 @@ app.get('/media/:bucket/:key{.+}', async (c) => {
   // the minute, and revalidation after that is a cheap 304 against the etag.
   const mutable = bucket === 'avatars';
 
+  // What CLIENTS are told, on a first read and on a cached one alike. Post media
+  // is immutable for a year in the phone's own cache; builds and avatars
+  // revalidate. This is deliberately not what the EDGE keeps a copy for: see
+  // EDGE_TTL_SECONDS.
+  const clientCacheControl = revocable || mutable
+    ? `public, max-age=${revocable ? 300 : 60}, must-revalidate`
+    : 'public, max-age=31536000, immutable';
+
   // Video needs byte ranges. Without them a player cannot fetch a header, start
   // on a partial buffer, or seek — it has to pull the whole file before the
   // first frame, so every scroll in the flow stalls for the length of a full
@@ -225,13 +233,16 @@ app.get('/media/:bucket/:key{.+}', async (c) => {
     // same image costs a worker invocation and an R2 read. Responses carry
     // `immutable` already; this is what makes the edge honour it.
     const cached = await cache.match(cacheKey);
-    // Headers are re-derived on the way out, so an entry cached before
-    // mediaHeaders existed can't still be served as a page.
-    if (cached) {
-      return new Response(cached.body, {
-        status: cached.status,
-        headers: mediaHeaders(cached.headers, key),
-      });
+    // A copy stored with the client's year-long `immutable` is not served: the
+    // edge would keep it that long, whether or not the object is still in R2
+    // (see EDGE_TTL_SECONDS). It falls through to R2 and is replaced below.
+    if (cached && !isUnboundedEdgeCopy(cached.headers)) {
+      // Headers are re-derived on the way out, so an entry cached before
+      // mediaHeaders existed can't still be served as a page. The stored copy
+      // expires in minutes; what the client is told is unchanged.
+      const hit = mediaHeaders(cached.headers, key);
+      hit.set('Cache-Control', clientCacheControl);
+      return new Response(cached.body, { status: cached.status, headers: hit });
     }
   }
 
@@ -269,12 +280,7 @@ app.get('/media/:bucket/:key{.+}', async (c) => {
   headers.set('Accept-Ranges', 'bytes');
   // Keys embed an upload timestamp and are never rewritten, so a hit is safe to
   // cache indefinitely — except for builds, which have to stay withdrawable.
-  headers.set(
-    'Cache-Control',
-    revocable || mutable
-      ? `public, max-age=${revocable ? 300 : 60}, must-revalidate`
-      : 'public, max-age=31536000, immutable',
-  );
+  headers.set('Cache-Control', clientCacheControl);
 
   const resolved = 'range' in object ? object.range : undefined;
   if (rangeHeader && resolved) {
@@ -301,7 +307,15 @@ app.get('/media/:bucket/:key{.+}', async (c) => {
     // Cache after responding — the user should not wait on the write. Only the
     // public buckets reach here; dm-media is served by its own gated route and
     // is deliberately never edge-cached. Only full responses reach this line.
-    c.executionCtx.waitUntil(cache.put(cacheKey, res.clone()));
+    //
+    // The stored copy gets its own, shorter lifetime (EDGE_TTL_SECONDS) rather
+    // than the client's year, so deleting the object from R2 withdraws it from
+    // the edge within minutes. Avatars already revalidate every minute and keep
+    // that.
+    const forEdge = new Headers(headers);
+    forEdge.set('Cache-Control', mutable ? clientCacheControl : `public, max-age=${EDGE_TTL_SECONDS}`);
+    const copy = res.clone();
+    c.executionCtx.waitUntil(cache.put(cacheKey, new Response(copy.body, { headers: forEdge })));
   }
   return res;
 });

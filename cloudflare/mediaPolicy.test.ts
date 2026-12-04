@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dmConversationFromKey, mediaHeaders, presignTtl, uploadPathAllowed } from './mediaPolicy';
+import { EDGE_TTL_SECONDS, dmConversationFromKey, isUnboundedEdgeCopy, mediaHeaders, presignTtl, uploadPathAllowed } from './mediaPolicy';
 
 const UID = '5c6f0d6e-8a53-4b8e-9d0f-0a1b2c3d4e5f';
 const CONTROL = String.fromCharCode(1);
@@ -61,6 +61,31 @@ describe('mediaHeaders', () => {
     const h = mediaHeaders(stored('application/vnd.android.package-archive'), 'downloads/echo-latest.apk');
     expect(h.get('Content-Type')).toBe('application/vnd.android.package-archive');
     expect(h.get('X-Content-Type-Options')).toBe('nosniff');
+  });
+});
+
+describe('isUnboundedEdgeCopy', () => {
+  const copy = (cacheControl?: string) => new Headers(cacheControl ? { 'Cache-Control': cacheControl } : {});
+
+  it('flags a copy stored with the client year, which the edge would keep that long', () => {
+    expect(isUnboundedEdgeCopy(copy('public, max-age=31536000, immutable'))).toBe(true);
+    expect(isUnboundedEdgeCopy(copy('PUBLIC, MAX-AGE=31536000, IMMUTABLE'))).toBe(true);
+  });
+
+  it('accepts a copy that expires in minutes, and an avatar that revalidates', () => {
+    expect(isUnboundedEdgeCopy(copy(`public, max-age=${EDGE_TTL_SECONDS}`))).toBe(false);
+    expect(isUnboundedEdgeCopy(copy('public, max-age=60, must-revalidate'))).toBe(false);
+  });
+
+  it('accepts a copy with no Cache-Control at all', () => {
+    expect(isUnboundedEdgeCopy(copy())).toBe(false);
+  });
+});
+
+describe('EDGE_TTL_SECONDS', () => {
+  it('is minutes, not hours: it is how long a deleted account\'s media can still be served', () => {
+    expect(EDGE_TTL_SECONDS).toBeGreaterThanOrEqual(60);
+    expect(EDGE_TTL_SECONDS).toBeLessThanOrEqual(300);
   });
 });
 
