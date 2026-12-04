@@ -9,7 +9,7 @@ import Animated, {
   withTiming,
   runOnJS,
 } from 'react-native-reanimated';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../lib/ui/theme';
 import { AnimatedPressable } from '../ui/AnimatedPressable';
@@ -123,7 +123,9 @@ export function ActionCenter({ visible, onClose, onSelectExample }: Props) {
 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={handleClose}>
-      <View style={StyleSheet.absoluteFill}>
+      {/* A gesture root of its own: on Android a Modal is a separate native window, so the app's root view does
+          not reach in and the drag-to-dismiss below never fired (test/modalGestureRoot.test.ts). */}
+      <GestureHandlerRootView style={StyleSheet.absoluteFill}>
         {/* Backdrop */}
         <Animated.View style={[StyleSheet.absoluteFill, backdropStyle]}>
           <Pressable
@@ -180,7 +182,7 @@ export function ActionCenter({ visible, onClose, onSelectExample }: Props) {
             </GlassPanel>
           </Animated.View>
         </GestureDetector>
-      </View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
