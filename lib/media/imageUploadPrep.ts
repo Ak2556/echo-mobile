@@ -61,19 +61,111 @@ export function isHeicUri(uri: string): boolean {
 }
 
 type Manipulator = typeof import('expo-image-manipulator');
+type ExpoImageModule = typeof import('expo-image');
 
 function loadManipulator(): Manipulator | null {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   try { return require('expo-image-manipulator') as Manipulator; } catch { return null; }
 }
 
+function loadExpoImage(): ExpoImageModule | null {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  try { return require('expo-image') as ExpoImageModule; } catch { return null; }
+}
+
+/**
+ * Above this many pixels a photo is not decoded whole (4 bytes a pixel: 60 MP is 240 MB). A 48 MP iPhone
+ * photo is under it; a 108 or 200 MP phone original is over it and goes straight to the downsampled decode.
+ */
+export const FULL_DECODE_MAX_PIXELS = 60_000_000;
+
+/** What `prepareDownscale` needs from the phone, so the decisions can be tested without one. */
+export interface DownscaleDeps {
+  /** The pixel size, or a rejection when it cannot be read (React Native's `Image.getSize` decodes the whole image). */
+  getSize(uri: string): Promise<{ width: number; height: number }>;
+  /** Decodes the whole image and re-encodes it with these steps. Rejects when the image does not fit in memory. */
+  render(uri: string, steps: { crop: ReturnType<typeof centerSquareCrop>; resize: ReturnType<typeof resizeForUpload> }): Promise<string>;
+  /** Asks the native image loader for a decode that is already small, then encodes it. Null when it cannot. */
+  renderDownsampled(uri: string, maxEdge: number): Promise<string | null>;
+}
+
+/**
+ * The decisions of `downscaleForUpload`.
+ *
+ * The first route decodes the whole photo and shrinks it. That is what 12 MP originals take, but a 150 MP
+ * one is about 590 MB as a bitmap, so on 2026-12-03 two such photos (7.9 and 6.4 MB) went up as they were:
+ * either `Image.getSize` rejected or the full decode threw, and both ended in `null`, which uploads the
+ * original. The second route has the loader decode at the target size to begin with, which needs no more
+ * memory than a 1600 px photo does, so it is tried when the first cannot be, and when the size cannot be
+ * read at all.
+ */
+export async function prepareDownscale(
+  uri: string,
+  maxEdge: number,
+  options: { square?: boolean },
+  deps: DownscaleDeps,
+): Promise<string | null> {
+  let size: { width: number; height: number } | null = null;
+  try { size = await deps.getSize(uri); } catch { size = null; }
+
+  if (size) {
+    const crop = options.square ? centerSquareCrop(size.width, size.height) : null;
+    const width = crop ? crop.width : size.width;
+    const height = crop ? crop.height : size.height;
+    const resize = resizeForUpload(width, height, maxEdge);
+    if (!crop && !resize && !isHeicUri(uri)) return null;
+    // A decode that runs out of memory is not always a rejection a catch can see, so a photo this size does not try it.
+    if (size.width * size.height <= FULL_DECODE_MAX_PIXELS) {
+      try {
+        return await deps.render(uri, { crop, resize });
+      } catch { /* not decodable whole: the second route */ }
+    }
+  }
+
+  // Whatever happens here, the worst outcome is the one every failure had before: null, which uploads the original.
+  try { return await deps.renderDownsampled(uri, maxEdge); } catch { return null; }
+}
+
+/** Best effort: frees native memory now instead of when the garbage collector gets to the shared object. */
+function releaseRef(ref: unknown): void {
+  try { (ref as { release?: () => void } | null)?.release?.(); } catch { /* nothing to free */ }
+}
+
+/**
+ * A JPEG whose longest edge is at most `maxEdge`, made without decoding the whole photo first: expo-image's
+ * loader decodes at the target size (Glide's sample size on Android, a thumbnail on iOS), and the
+ * manipulator only encodes the result. Null when either piece is missing (an old build) or it fails.
+ */
+export async function downsampledJpeg(
+  uri: string,
+  maxEdge: number,
+  quality: number = JPEG_QUALITY,
+): Promise<{ uri: string; width: number; height: number } | null> {
+  const manipulator = loadManipulator();
+  const expoImage = loadExpoImage();
+  if (!manipulator || !expoImage?.Image?.loadAsync) return null;
+  let loaded: unknown = null;
+  let rendered: unknown = null;
+  try {
+    loaded = await expoImage.Image.loadAsync(uri, { maxWidth: maxEdge, maxHeight: maxEdge });
+    rendered = await manipulator.ImageManipulator.manipulate(loaded as never).renderAsync();
+    const saved = await (rendered as { saveAsync: (o: object) => Promise<{ uri: string; width: number; height: number }> })
+      .saveAsync({ compress: quality, format: manipulator.SaveFormat.JPEG });
+    return { uri: saved.uri, width: saved.width, height: saved.height };
+  } catch {
+    return null;
+  } finally {
+    releaseRef(rendered);
+    releaseRef(loaded);
+  }
+}
+
 /**
  * A downscaled JPEG copy of a local image, or null to upload the original.
  *
- * Every failure returns null rather than throwing: a photo uploaded at full size
- * costs bandwidth, a post that fails to publish is a bug. Remote URIs are
- * already hosted, and web is left alone because its upload path never reads a
- * re-encoded file.
+ * A failure returns null rather than throwing: a photo uploaded at full size costs bandwidth, a post that
+ * fails to publish is a bug. Remote URIs are already hosted, and web is left alone because its upload path
+ * never reads a re-encoded file.
  */
 export async function downscaleForUpload(
   uri: string,
@@ -84,21 +176,16 @@ export async function downscaleForUpload(
   const manipulator = loadManipulator();
   if (!manipulator) return null;
 
-  try {
-    const size = await Image.getSize(uri);
-    const crop = options.square ? centerSquareCrop(size.width, size.height) : null;
-    const width = crop ? crop.width : size.width;
-    const height = crop ? crop.height : size.height;
-    const resize = resizeForUpload(width, height, maxEdge);
-    if (!crop && !resize && !isHeicUri(uri)) return null;
-
-    let context = manipulator.ImageManipulator.manipulate(uri);
-    if (crop) context = context.crop(crop);
-    if (resize) context = context.resize(resize);
-    const image = await context.renderAsync();
-    const saved = await image.saveAsync({ compress: JPEG_QUALITY, format: manipulator.SaveFormat.JPEG });
-    return saved.uri;
-  } catch {
-    return null;
-  }
+  return prepareDownscale(uri, maxEdge, options, {
+    getSize: u => Image.getSize(u),
+    async render(u, { crop, resize }) {
+      let context = manipulator.ImageManipulator.manipulate(u);
+      if (crop) context = context.crop(crop);
+      if (resize) context = context.resize(resize);
+      const image = await context.renderAsync();
+      const saved = await image.saveAsync({ compress: JPEG_QUALITY, format: manipulator.SaveFormat.JPEG });
+      return saved.uri;
+    },
+    renderDownsampled: async (u, edge) => (await downsampledJpeg(u, edge))?.uri ?? null,
+  });
 }

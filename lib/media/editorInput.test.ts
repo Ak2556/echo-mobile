@@ -26,6 +26,12 @@ describe('PhotoEditor input', () => {
     expect(src).toMatch(/editingResize\(/);
   });
 
+  // 2026-12-03: a 150 MP original could not be measured or decoded whole; the editor kept the full-size file and the
+  // post went up as a 12240 px, 7.9 MB photo.
+  it('asks for a decode at the working size when the photo is too big to open whole', () => {
+    expect(src).toMatch(/downsampledJpeg\(uri, EDITOR_MAX_EDGE/);
+  });
+
   it('falls back to a plain preview when Skia cannot decode, instead of spinning', () => {
     expect(src).toMatch(/useImage\(uri, \(\) => setFailedUri\(uri\)\)/);
     expect(src).toMatch(/failedUri === uri/);
