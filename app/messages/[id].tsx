@@ -88,7 +88,8 @@ import { openExternalUrl } from '../../lib/routing/openExternalUrl';
 import { ttx } from '../../lib/i18n/i18n';
 import { playbackEnded } from '../../lib/mini-apps/audioPlayback';
 import { BackButton } from '../../components/ui/BackButton';
-import { WARM, BRAND, ON_MEDIA, ON_STATUS, SHADOW } from '../../lib/ui/fixedColors';
+import { WARM, BRAND, ON_MEDIA, SHADOW } from '../../lib/ui/fixedColors';
+import { ownBubbleTones } from '../../lib/ui/ownBubble';
 import { confirmAction } from '../../lib/ui/confirm';
 import { shouldFollowKeyboard } from '../../lib/ui/keyboardFollow';
 
@@ -359,6 +360,8 @@ function ReplyCard({
   content, kind, isDeleted, isMe,
 }: { content: string | null; kind: string | null; isDeleted: boolean; isMe: boolean }) {
   const { colors, radius, fontSizes } = useTheme();
+  // Inside your own bubble the quote sits on the accent, so its tones come from the colour readable on it.
+  const own = ownBubbleTones(colors.onAccent);
   const preview = isDeleted
     ? 'Deleted message'
     : kind === 'image' ? (content?.trim() ? content.trim() : 'Photo')
@@ -371,11 +374,11 @@ function ReplyCard({
     <View style={{
       paddingHorizontal: 10, paddingVertical: 6,
       borderRadius: radius.card - 4, marginBottom: 4,
-      backgroundColor: isMe ? 'rgba(255,255,255,0.15)' : colors.surfaceHover,
-      borderLeftWidth: 2.5, borderLeftColor: isMe ? 'rgba(255,255,255,0.6)' : colors.accent,
+      backgroundColor: isMe ? own.quoteBg : colors.surfaceHover,
+      borderLeftWidth: 2.5, borderLeftColor: isMe ? own.quoteRule : colors.accent,
     }}>
       <Text style={{
-        color: isMe ? 'rgba(255,255,255,0.8)' : colors.textSecondary,
+        color: isMe ? own.text : colors.textSecondary,
         fontSize: fontSizes.meta, lineHeight: 16,
         fontStyle: isDeleted ? 'italic' : 'normal',
       }} numberOfLines={2}>
@@ -586,9 +589,11 @@ function VoiceBubble({ url, durationSec, isMe, pending, onLongPress, sessionToke
     }
   };
 
-  const fg = isMe ? ON_MEDIA : colors.text;
-  const track = isMe ? 'rgba(255,255,255,0.3)' : (colors.isDark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.1)');
-  const fill = isMe ? ON_MEDIA : colors.accent;
+  // Your own voice bubble is filled with the accent, which can be white (Midnight, AMOLED): tones come from onAccent.
+  const own = ownBubbleTones(colors.onAccent);
+  const fg = isMe ? own.text : colors.text;
+  const track = isMe ? own.track : (colors.isDark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.1)');
+  const fill = isMe ? own.text : colors.accent;
   const progress = durationSec > 0 ? Math.min(1, position / durationSec) : 0;
 
   return (
@@ -608,7 +613,7 @@ function VoiceBubble({ url, durationSec, isMe, pending, onLongPress, sessionToke
           style={{
             width: 34, height: 34, borderRadius: 17,
             alignItems: 'center', justifyContent: 'center',
-            backgroundColor: isMe ? 'rgba(255,255,255,0.22)' : colors.accent + '22',
+            backgroundColor: isMe ? own.chip : colors.accent + '22',
           }}
         >
           {playing
@@ -622,16 +627,16 @@ function VoiceBubble({ url, durationSec, isMe, pending, onLongPress, sessionToke
               return <View key={i} style={{ width: 2.5, borderRadius: 2, height: 5 + h * 16, backgroundColor: played ? fill : track }} />;
             })}
           </View>
-          <Text style={{ color: isMe ? 'rgba(255,255,255,0.85)' : colors.textMuted, fontSize: fontSizes.caption, fontVariant: ['tabular-nums'] }}>
+          <Text style={{ color: isMe ? own.text : colors.textMuted, fontSize: fontSizes.caption, fontVariant: ['tabular-nums'] }}>
             {playing ? fmtVoiceTime(position) : fmtVoiceTime(durationSec)}
           </Text>
         </View>
         {playing || speed !== 1 ? (
-          <Pressable onPress={cycleSpeed} hitSlop={6} accessibilityLabel={ttx("Playback speed")} style={{ paddingHorizontal: 6, paddingVertical: 3, borderRadius: 9, backgroundColor: isMe ? 'rgba(255,255,255,0.22)' : colors.accent + '22' }}>
+          <Pressable onPress={cycleSpeed} hitSlop={6} accessibilityLabel={ttx("Playback speed")} style={{ paddingHorizontal: 6, paddingVertical: 3, borderRadius: 9, backgroundColor: isMe ? own.chip : colors.accent + '22' }}>
             <Text style={{ color: isMe ? colors.onAccent : colors.accent, fontSize: fontSizes.caption, fontWeight: '800' }}>{speed}×</Text>
           </Pressable>
         ) : (
-          <Microphone color={isMe ? 'rgba(255,255,255,0.7)' : colors.textMuted} size={ICON_SIZE.xs} weight="fill" />
+          <Microphone color={isMe ? own.text : colors.textMuted} size={ICON_SIZE.xs} weight="fill" />
         )}
       </View>
     </Pressable>
@@ -672,9 +677,15 @@ function parseInline(text: string): InlineSpan[] {
   return parts;
 }
 
-function FormattedText({ content, color, size }: { content: string; color: string; size: number }) {
+function FormattedText({ content, color, size, onAccentBubble = false }: { content: string; color: string; size: number; onAccentBubble?: boolean }) {
   const { colors } = useTheme();
   const parts = useMemo(() => parseInline(content), [content]);
+  // On your own bubble the accent is the fill, so a mention or `code` in the accent colour would be the bubble's own
+  // colour on itself. There they take the text colour: a mention is told apart by its underline, code by its tint.
+  const highlight = onAccentBubble ? color : colors.accent;
+  const codeBackground = onAccentBubble
+    ? ownBubbleTones(color).codeBg
+    : (colors.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)');
   if (parts.length === 1 && parts[0].type === 'text') {
     return <Text style={{ color, fontSize: size, lineHeight: size * 1.38 }}>{content}</Text>;
   }
@@ -685,9 +696,9 @@ function FormattedText({ content, color, size }: { content: string; color: strin
         if (p.type === 'italic') return <Text key={i} style={{ fontStyle: 'italic' }}>{p.text}</Text>;
         if (p.type === 'strike') return <Text key={i} style={{ textDecorationLine: 'line-through' }}>{p.text}</Text>;
         if (p.type === 'code') return (
-          <Text key={i} style={{ fontFamily: 'monospace', fontSize: size - 1, color: colors.accent, backgroundColor: colors.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' }}>{` ${p.text} `}</Text>
+          <Text key={i} style={{ fontFamily: 'monospace', fontSize: size - 1, color: highlight, backgroundColor: codeBackground }}>{` ${p.text} `}</Text>
         );
-        if (p.type === 'mention') return <Text key={i} style={{ color: colors.accent, fontWeight: '700' }}>{p.text}</Text>;
+        if (p.type === 'mention') return <Text key={i} style={{ color: highlight, fontWeight: '700', textDecorationLine: onAccentBubble ? 'underline' : 'none' }}>{p.text}</Text>;
         return <Text key={i}>{p.text}</Text>;
       })}
     </Text>
@@ -845,7 +856,10 @@ function DMBubble({
   }));
 
   const bubbleBg = isMe ? colors.accent : colors.surfaceHover;
-  const textColor = isMe ? ON_STATUS : colors.text;
+  // Your own bubble is filled with the accent, which is white in Midnight and AMOLED. This was a fixed white, so
+  // what you sent was white on white there (1.0:1) and 1.7 to 2.5:1 on the other dark themes; onAccent is the
+  // colour that is readable on whichever accent the theme or the person chose.
+  const textColor = isMe ? colors.onAccent : colors.text;
 
   const renderContent = () => {
     if (isDeleted) {
@@ -955,7 +969,7 @@ function DMBubble({
             )}
             {caption ? (
               <View style={{ width: 220, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 10 }}>
-                <FormattedText content={caption} color={textColor} size={textSize} />
+                <FormattedText content={caption} color={textColor} size={textSize} onAccentBubble={isMe} />
               </View>
             ) : null}
           </View>
@@ -1111,7 +1125,7 @@ function DMBubble({
                 isMe={isMe}
               />
             )}
-            <FormattedText content={message.content} color={textColor} size={textSize} />
+            <FormattedText content={message.content} color={textColor} size={textSize} onAccentBubble={isMe} />
           </View>
         </Pressable>
       );
