@@ -1293,7 +1293,6 @@ export const HI_BULK: Record<string, string> = {
   'Up to {n} a day': 'रोज़ {n} तक',
   'Rank progress: {tier}, tier {n} of {total}. {toGo} points to {next}.': 'रैंक की प्रगति: {tier}, {total} में से स्तर {n}। {next} तक {toGo} अंक।',
   'Rank progress: {tier}, the top tier.': 'रैंक की प्रगति: {tier}, सर्वोच्च स्तर।',
-  'Posts': 'पोस्ट',
   'Co-authored posts': 'सह-लेखक वाली पोस्ट',
   'Comments on your posts': 'आपकी पोस्ट पर टिप्पणियां',
   'Likes on your posts': 'आपकी पोस्ट पर पसंद',
