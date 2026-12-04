@@ -1364,7 +1364,7 @@ export const HI_BULK: Record<string, string> = {
   "Store Fitness data (weight, meals, water, workouts) on Echo's servers for sync and coaching. Off keeps it on this device only.": "सिंक और कोचिंग के लिए फ़िटनेस डेटा (वज़न, भोजन, पानी, वर्कआउट) Echo के सर्वर पर रखें। बंद होने पर यह सिर्फ़ इसी डिवाइस पर रहता है।",
   "Store Fitness data (weight, meals, water, workouts) on EchoX's servers for sync and coaching. Off keeps it on this device only.": "सिंक और कोचिंग के लिए फ़िटनेस डेटा (वज़न, भोजन, पानी, वर्कआउट) EchoX के सर्वर पर रखें। बंद होने पर यह सिर्फ़ इसी डिवाइस पर रहता है।",
   "AI features": "AI सुविधाएँ",
-  "Chat, voice commands, rewrites and coaching send what you give them to Google Gemini. Off means none of it leaves your device.": "चैट, वॉइस कमांड, रीराइट और कोचिंग आपकी दी हुई जानकारी Google Gemini को भेजते हैं। बंद होने पर कुछ भी आपके डिवाइस से बाहर नहीं जाता।",
+  "Chat, voice commands, rewrites and coaching send what you give them to Google Gemini. Off stops those four. Safety checks on what you publish, recommendations and feed translation still use AI; see the Privacy Policy.": "चैट, वॉइस कमांड, रीराइट और कोचिंग आपकी दी हुई जानकारी Google Gemini को भेजते हैं। बंद करने पर ये चारों रुक जाते हैं। आप जो प्रकाशित करते हैं उसकी सुरक्षा जाँच, सुझाव और फ़ीड का अनुवाद फिर भी AI का उपयोग करते हैं; गोपनीयता नीति देखें।",
   "{theme} — tap to change": "{theme} — बदलने के लिए टैप करें",
   "Appearance": "प्रकटन",
   "Match your device, or always light or dark": "डिवाइस के अनुसार, या हमेशा लाइट या डार्क",

@@ -118,12 +118,14 @@ tomorrow. No endless scroll required.
 | **One-to-one text messages are end-to-end encrypted** | Only you and the other person can read them. EchoX's servers store scrambled text and never hold the keys |
 | **You choose what others see** | Online status and read receipts have switches that really turn them off. Private accounts need your approval to follow |
 | **Deleting your account deletes it** | Your data is removed from the database, from file storage and from sign-in, not just hidden |
-| **Analytics are opt-in** | Crash reports and usage analytics only run if you agree on the consent screen |
+| **Usage analytics are opt-in** | They only run if you agree on the consent screen, and you can turn them off again in Settings. Crash reports run by default, with names, emails and tokens scrubbed out of them |
 | **18 and over** | EchoX is for adults. Age is checked at sign-up |
 
-Being honest about the limits: encryption covers one-to-one **text** only, not photos, voice notes or group chats.
-When you use the assistant or voice, your words are sent to Google's Gemini model to be answered, and that processing
-happens in the United States. Read the full [Privacy Policy](https://downloadecho.com/privacy).
+Being honest about the limits: encryption covers one-to-one **text** only, not photos, voice notes or group chats, and
+EchoX does not yet let you verify the other person's key. When you use the assistant or voice, your words are sent to
+Google's Gemini model to be answered, and that processing happens in the United States. The AI switch in Settings stops
+the assistant, voice commands, rewrites and coaching; the safety check on what you publish, recommendations and feed
+translation use AI regardless. Read the full [Privacy Policy](https://downloadecho.com/privacy).
 
 ## Staying safe
 

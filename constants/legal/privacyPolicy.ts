@@ -59,7 +59,7 @@ import {
 } from './entity';
 import { MINIMUM_AGE, ADULT_AGE } from './ageGate';
 
-export const PRIVACY_UPDATED = 'November 17, 2026';
+export const PRIVACY_UPDATED = 'December 4, 2026';
 export const PRIVACY_VERSION = '3.4';
 
 export const PRIVACY_POLICY_MD = `# Privacy Policy
@@ -131,9 +131,11 @@ Where we rely on consent you can withdraw it at any time; that does not affect p
 
 ## 4. AI features, and what leaves the app
 
-EchoX's assistant, voice commands, interface translation, content-moderation classification and recommendations are powered by **Google Gemini**. Requests go to Google directly; **OpenRouter** carries them only if Google's service is unavailable.
+EchoX's assistant, voice commands, interface and feed translation, content-moderation classification and recommendations are powered by **Google Gemini**. Requests go to Google directly; **OpenRouter** carries them only if Google's service is unavailable.
 
-**We ask before the first time.** The first time you use the assistant, a voice command, a rewrite or coaching, EchoX tells you your input will go to Google and asks your permission. Nothing is sent if you decline, and you can change your answer in **Settings → Privacy**.
+**We ask before the first time.** The first time you use the assistant, a voice command, a rewrite or coaching, EchoX tells you your input will go to Google and asks your permission. Nothing from those four features is sent if you decline, and you can change your answer in **Settings → Privacy**.
+
+**What that switch does not cover.** Three things use Google's AI whether or not you have allowed those features, because they are part of publishing and reading on EchoX rather than something you ask for: the safety check of what you are about to publish, the embeddings made from what you post (they power recommendations), and, if your content language is not English, the translation of posts shown in your feed. They are listed below.
 
 When you use these features the relevant input leaves EchoX's systems:
 
@@ -142,13 +144,14 @@ When you use these features the relevant input leaves EchoX's systems:
 | Assistant chat | Your message and recent conversation context |
 | Voice command | The audio recording |
 | Interface translation | The interface strings, not your content |
-| Moderation | Text you are about to publish |
+| Feed translation | The text of posts shown in your feed, when your content language is not English. Not covered by the AI switch |
+| Moderation | Text and pictures you are about to publish (posts, profile photos, marketplace listings) and, where video checking is switched on, video. Not covered by the AI switch |
 | Verified badge | Your profile photo and your pose-challenge selfie |
-| Recommendations | Your content, to produce embeddings |
+| Recommendations | Your content, to produce embeddings. Not covered by the AI switch |
 | Rewrites and coaching | The text you ask to rewrite; your mini-app entries for coaching |
 | Thinking profile | Your public posts, to summarise how you write |
 
-**We do not sell your data.** We use Google's **paid** Gemini API, under which Google does not use your inputs or its responses to improve its products. Providers may retain inputs briefly for abuse monitoring under their own terms.
+**We do not sell your data.** What Google does with the requests we send it is set by the terms of the Gemini API plan we use. On a free plan Google may use inputs and responses to improve its products, and human reviewers may read them; on a paid plan it does not. Our plan is currently a free one, and we will update this section when that changes. Providers may retain inputs briefly for abuse monitoring under their own terms.
 
 **Please do not put passwords, payment details or government identifiers into AI prompts.**
 
@@ -203,7 +206,7 @@ This means your data crosses borders. Where the law requires a transfer mechanis
 |---|---|
 | Account and profile | Until you delete your account |
 | Posts, comments, reactions | Until you delete them, or your account |
-| Direct messages | Until both participants delete their accounts |
+| Direct messages | Until you delete them. A one-to-one chat is deleted for both people when either of them deletes their account, and a group chat when the person who created it does |
 | Uploaded media | Deleted with the owning content or the account |
 | Date of birth | Until you delete your account |
 | Verification selfie | Deleted the moment a decision is made |
@@ -259,7 +262,9 @@ We acknowledge complaints within **24 hours** and resolve them within **7 days**
 
 All traffic uses HTTPS. Row-level security in the database restricts every query to the rows you are allowed to see, and private message attachments are served only to participants in that conversation. Sign-in is passwordless by default — a one-time code sent to your verified email or phone.
 
-**One-to-one messages can be end-to-end encrypted.** When you and the person you are talking to both use a current version of EchoX, text messages, shared links, contacts and shared posts are encrypted on your device with keys that never leave it. EchoX cannot read them, and cannot hand them to anyone. A lock appears on every message that is end-to-end encrypted, and in the conversation header.
+**One-to-one messages can be end-to-end encrypted.** When you and the person you are talking to both use a current version of EchoX, text messages, shared links, contacts and shared posts are encrypted on your device with keys that never leave it. EchoX cannot read the messages it stores, and cannot hand them to anyone. A lock appears on every message that is end-to-end encrypted, and in the conversation header.
+
+One limit to know about: your device gets the other person's encryption keys from EchoX's own server, and EchoX does not yet let you compare keys with them to check they are genuine. So this protects your messages from anyone who reads EchoX's stored data, including our staff and anyone who breaches our servers, but not from a server that has been compromised or compelled to add a key of its own to your future messages.
 
 This does not cover: photos and voice messages, group chats, messages sent before this feature, or messages to someone on an older version of the app. Those are encrypted in transit and at rest with keys EchoX holds, so EchoX can technically access them. Who you message, when, and how often is also visible to EchoX. If you report an end-to-end encrypted message, your device sends that message and up to five messages before it to our moderators; nothing else in the conversation is disclosed.
 

@@ -1044,7 +1044,7 @@ export default function SettingsScreen() {
             {divider}
             <SettingsRow theme={theme} icon={Heartbeat} iconColor={colors.accent} label={ttx("Back up health data")} subtitle={ttx("Store Fitness data (weight, meals, water, workouts) on EchoX's servers for sync and coaching. Off keeps it on this device only.")} right={SwitchEl(healthConsentGranted, handleHealthConsent)} />
             {divider}
-            <SettingsRow theme={theme} icon={Robot} iconColor={colors.accent} label={ttx("AI features")} subtitle={ttx("Chat, voice commands, rewrites and coaching send what you give them to Google Gemini. Off means none of it leaves your device.")} right={SwitchEl(aiConsentGranted, setAiConsentGranted)} />
+            <SettingsRow theme={theme} icon={Robot} iconColor={colors.accent} label={ttx("AI features")} subtitle={ttx("Chat, voice commands, rewrites and coaching send what you give them to Google Gemini. Off stops those four. Safety checks on what you publish, recommendations and feed translation still use AI; see the Privacy Policy.")} right={SwitchEl(aiConsentGranted, setAiConsentGranted)} />
             {divider}
             <SettingsRow theme={theme} icon={Eye} label={ttx("Usage analytics")} subtitle={ttx("Help improve EchoX by sharing how you use it. Tied to an account ID, never your messages or posts.")} right={SwitchEl(analyticsOn, handleAnalytics)} />
             {divider}
