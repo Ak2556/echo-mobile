@@ -266,9 +266,13 @@ Each is pinned by a test where one can be.
 
 - **Colour comes from the theme, never a hard-coded grey.** Light-theme `textMuted` is `#6E6E77` (4.84:1 on the
   background, 4.59:1 on `surfaceHover`); it was `#A1A1AA` at 2.46:1, under the 4.5:1 WCAG AA minimum for the
-  labels, placeholders and timestamps it colours. Only the default light theme has been fixed: the muted greys of
-  the other themes (Midnight, AMOLED, Nord, Tokyo Night, Rosé Pine and the light variants) measure between about
-  2:1 and 4.4:1 on their backgrounds and are not. Measure with a screenshot, not by eye.
+  labels, placeholders and timestamps it colours. The same holds for every theme now: `text`, `textSecondary` and
+  `textMuted` reach 4.5:1 on the page, card, pressed-card, field and tab-bar surfaces, pinned by
+  [`lib/ui/themeContrast.test.ts`](../../lib/ui/themeContrast.test.ts) (Midnight, AMOLED, Nord, Tokyo Night, Rosé Pine,
+  Tokyo Night Day and Rosé Pine Dawn were raised on 2026-12-04; the worst had measured 1.4:1). Not
+  covered: the status colours (danger, success, warning) and the accent, which several themes keep under 4.5:1 (fine
+  for icons at 3:1, not for small text), and the fixed palette in `lib/ui/fixedColors.ts` (`DARK.muted` on
+  `DARK.raised` is 3.67:1). Measure with a screenshot, not by eye.
 - **A post with no caption has no caption.** The composer and the editor save an empty caption for a photo or
   video; they used to save `'Photo post'` / `'Video post'`, which every screen then showed as if the author had written
   it. Posts saved before that still carry the words, so readers go through
