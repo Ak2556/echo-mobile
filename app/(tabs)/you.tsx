@@ -12,6 +12,7 @@ import {
   BookmarkSimple,
   CalendarBlank,
   CaretRight,
+  ChartBar,
   Compass,
   Gear,
   PencilSimple,
@@ -346,6 +347,15 @@ export default function ProfileScreen() {
               accessibilityLabel={t('you.bookmarks')}
             >
               <BookmarkSimple color={colors.textMuted} size={26} weight="bold" />
+            </Pressable>
+            {/* How your own echoes are doing. A button like Bookmarks: it opens a screen, it does not switch tabs. */}
+            <Pressable
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 12 }}
+              onPress={() => router.push('/insights')}
+              accessibilityRole="button"
+              accessibilityLabel={ttx('Insights')}
+            >
+              <ChartBar color={colors.textMuted} size={26} weight="bold" />
             </Pressable>
             {/*
               Year in Echo was finished, registered in the Stack, and backed by
