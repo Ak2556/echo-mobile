@@ -38,7 +38,6 @@ import { fetchRemoteRepostsByUser } from '../../lib/supabaseEchoApi';
 import { useRemoteProfileBundle } from '../../hooks/queries/useRemoteProfile';
 import { useFeature } from '../../hooks/useFeature';
 import { buildCreatorProfile } from '../../lib/feed/echoUX';
-import { StreakXPBadge } from '../../components/feed/StreakXPBadge';
 import { RankCard } from '../../components/ranks/RankCard';
 import { useResponsiveLayout } from '../../lib/ui/responsive';
 import { isSupabaseRemote } from '../../lib/core/remoteConfig';
@@ -294,15 +293,7 @@ export default function ProfileScreen() {
               <StatButton value={statsReady ? followingCount : null} label={ttx('Following')} colors={colors} font={font} onPress={() => openFollowers('following')} />
             </View>
             
-            {/*
-              Streak, level and XP. The badge existed and was imported here but
-              never rendered, so every point the app awarded went somewhere
-              nobody could see — a progression system with no progression. It
-              hides itself until there is something to show.
-            */}
-            <View style={{ alignItems: 'center', marginTop: 20 }}>
-              <StreakXPBadge />
-            </View>
+            {/* Rank, streak and where the points came from, in one card. It hides itself until there is something to show. */}
             <RankCard />
 
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 32, gap: 12 }}>
