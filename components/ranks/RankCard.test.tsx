@@ -13,8 +13,9 @@ vi.mock('../../lib/ui/theme', () => ({
     font: { bodyBold: {}, bodySemibold: {} },
     fontSizes: { body: 15, caption: 12 },
     radius: { card: 14, md: 10, sm: 6 },
-    // Counts and sweeps settle at once, so a test reads the final figure.
+    // Counts and sweeps settle at once, and nothing fades in, so a test reads the final state.
     reduceAnimations: true,
+    animation: () => undefined,
   }),
 }));
 // The strings themselves are looked up through ttx; the identity keeps these tests about structure and numbers.
@@ -36,6 +37,8 @@ const mine: MyRank = {
   breakdown: { posts: 430, coauthor: 0, comments_received: 27, reposts_received: 12, likes_received: 180, comments_made: 102 },
 };
 
+const openDetails = () => fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+
 beforeEach(() => {
   cleanup();
   open.mockClear();
@@ -43,13 +46,24 @@ beforeEach(() => {
   streak = 1;
 });
 
-describe('RankCard: where you stand', () => {
-  it('names the tier, the points, and how far it is to the next', () => {
+describe('RankCard: closed, it is compact', () => {
+  it('shows the tier, the points, the ladder, how far to go and the streak in a line', () => {
     render(<RankCard />);
     expect(screen.getByText('Resonant')).not.toBeNull();
     expect(screen.getByText(/751 points · Active this week/)).not.toBeNull();
     expect(screen.getByText('Tier 5 of 6')).not.toBeNull();
     expect(screen.getByText('1,249 points to Luminary')).not.toBeNull();
+    expect(screen.getByText('1 day streak')).not.toBeNull();
+  });
+
+  it('keeps everything else behind one button, which says it is closed', () => {
+    render(<RankCard />);
+    const button = screen.getByRole('button', { name: 'Details' });
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Where your points come from')).toBeNull();
+    expect(screen.queryByText('Quickest ways to move up')).toBeNull();
+    expect(screen.queryByText('Back tomorrow for day 2')).toBeNull();
+    expect(screen.queryByText('How to earn points')).toBeNull();
   });
 
   it('is one progress bar for a screen reader, in points, saying what it means', () => {
@@ -65,19 +79,49 @@ describe('RankCard: where you stand', () => {
     expect(label).toContain('1,249 points to Luminary');
   });
 
-  it('says it is the top tier at the top, and offers nothing to move up to', () => {
+  it('says it is the top tier at the top', () => {
     rank = { ...mine, points: 2400 };
     const { container } = render(<RankCard />);
     expect(screen.getByText('Top rank reached')).not.toBeNull();
     expect((container.querySelector('[role="progressbar"]') as HTMLElement).getAttribute('aria-label')).toContain('the top tier');
-    expect(screen.queryByText('Quickest ways to move up')).toBeNull();
+  });
+
+  it('has no streak line when there is no streak', () => {
+    streak = 0;
+    render(<RankCard />);
+    expect(screen.queryByText(/day streak/)).toBeNull();
+  });
+});
+
+describe('RankCard: Details opens the rest, and closes it again', () => {
+  it('opens the streak week, the breakdown and the shortcuts', () => {
+    render(<RankCard />);
+    openDetails();
+    expect(screen.getByRole('button', { name: 'Details' }).getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('Back tomorrow for day 2')).not.toBeNull();
+    expect(screen.getByText('Where your points come from')).not.toBeNull();
+    expect(screen.getByText('Quickest ways to move up')).not.toBeNull();
+  });
+
+  it('shows the streak once: the line is replaced by the week', () => {
+    render(<RankCard />);
+    openDetails();
+    expect(screen.getAllByText('1 day streak')).toHaveLength(1);
+  });
+
+  it('closes again', () => {
+    render(<RankCard />);
+    openDetails();
+    openDetails();
+    expect(screen.queryByText('Where your points come from')).toBeNull();
+    expect(screen.getByText('1 day streak')).not.toBeNull();
   });
 });
 
 describe('RankCard: where your points came from', () => {
   it('leads with the biggest source and shows what counted for each', () => {
     render(<RankCard />);
-    expect(screen.getByText('Where your points come from')).not.toBeNull();
+    openDetails();
     expect(screen.getByText('Biggest source: Posts · 57%')).not.toBeNull();
     expect(screen.getByText('43 × 10')).not.toBeNull();
     expect(screen.getByText('180 × 1')).not.toBeNull();
@@ -87,6 +131,7 @@ describe('RankCard: where your points came from', () => {
 
   it('leaves out a source that has given you nothing', () => {
     render(<RankCard />);
+    openDetails();
     expect(screen.queryByText('Co-authored posts')).toBeNull();
   });
 
@@ -94,8 +139,9 @@ describe('RankCard: where your points came from', () => {
     rank = { points: 0, lastActiveAt: null, breakdown: { posts: 0, coauthor: 0, comments_received: 0, reposts_received: 0, likes_received: 0, comments_made: 0 } };
     streak = 0;
     render(<RankCard />);
-    expect(screen.queryByText('Where your points come from')).toBeNull();
     expect(screen.getByText('Newcomer')).not.toBeNull();
+    openDetails();
+    expect(screen.queryByText('Where your points come from')).toBeNull();
     expect(screen.getByText('Quickest ways to move up')).not.toBeNull();
   });
 });
@@ -104,13 +150,15 @@ describe('RankCard: the streak', () => {
   it('shows the streak as a week and points at tomorrow', () => {
     streak = 1;
     render(<RankCard />);
+    openDetails();
     expect(screen.getByText('1 day streak')).not.toBeNull();
     expect(screen.getByText('Back tomorrow for day 2')).not.toBeNull();
   });
 
-  it('shows nothing about a streak when there is none', () => {
+  it('shows nothing about a streak when there is none, open or closed', () => {
     streak = 0;
     render(<RankCard />);
+    openDetails();
     expect(screen.queryByText(/day streak/)).toBeNull();
   });
 
@@ -120,7 +168,7 @@ describe('RankCard: the streak', () => {
     render(<RankCard />);
     expect(screen.getByText('3 day streak')).not.toBeNull();
     expect(screen.queryByText('Resonant')).toBeNull();
-    expect(screen.queryByText('Quickest ways to move up')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Details' })).toBeNull();
   });
 
   it('renders nothing with neither a rank nor a streak', () => {
@@ -134,26 +182,37 @@ describe('RankCard: the streak', () => {
 describe('RankCard: the quickest ways to move up', () => {
   it('posting goes to the composer', () => {
     render(<RankCard />);
+    openDetails();
     fireEvent.click(screen.getByRole('button', { name: 'Post an echo, +10 points' }));
     expect(open).toHaveBeenCalledWith('/create-post');
   });
 
   it('commenting goes to the feed, where the echoes are', () => {
     render(<RankCard />);
+    openDetails();
     fireEvent.click(screen.getByRole('button', { name: 'Comment on an echo, +2 points' }));
     expect(open).toHaveBeenCalledWith('/(tabs)/home');
   });
 
   it('says what the daily limits are, from the same rules the points use', () => {
     render(<RankCard />);
+    openDetails();
     expect(screen.getByText('Up to 3 a day')).not.toBeNull();
     expect(screen.getByText('Up to 10 a day')).not.toBeNull();
+  });
+
+  it('offers nothing to move up to at the top tier', () => {
+    rank = { ...mine, points: 2400 };
+    render(<RankCard />);
+    openDetails();
+    expect(screen.queryByText('Quickest ways to move up')).toBeNull();
   });
 });
 
 describe('RankCard: the full list', () => {
-  it('keeps every rule one tap away, with the note that ranks never go down', () => {
+  it('keeps every rule one more tap away, with the note that ranks never go down', () => {
     render(<RankCard />);
+    openDetails();
     expect(screen.queryByText('Publish a post')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'How to earn points' }));
     expect(screen.getByText('Publish a post')).not.toBeNull();

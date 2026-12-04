@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { CaretDown, CaretRight, CaretUp, ChatCircle, Medal, PencilSimple } from 'phosphor-react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { CaretDown, CaretRight, CaretUp, ChatCircle, Flame, Medal, PencilSimple } from 'phosphor-react-native';
 import { RANK_RULES, RANK_TIERS, isActiveThisWeek, rankProgress, rankSources, type RankBreakdownKey } from '../../lib/retention/ranks';
 import { useRetention } from '../../lib/retention/retention';
 import { openRoute } from '../../lib/routing/openRoute';
@@ -16,15 +17,17 @@ import { useCountUp } from './useRankMotion';
 const COMPACT_TEXT_SCALE = 1.2;
 
 /**
- * Your rank on your own profile: where you stand on the ladder of tiers, your streak, where your points came
- * from, and the quickest ways to earn more. Live, so posting moves the bar at once. It also holds the streak
- * the profile used to show on its own line, and shows just that when there is no rank to show yet.
+ * Your rank on your own profile. Closed it is compact: the tier, the ladder, how far to the next tier and the
+ * streak in a line. "Details" opens the streak as a week, where your points came from, the quickest ways to
+ * earn more, and every rule. Live, so posting moves the bar at once. It also holds the streak the profile used
+ * to show on its own line, and shows just that when there is no rank to show yet.
  */
 export function RankCard() {
-  const { colors, font, fontSizes } = useTheme();
+  const { colors, font, fontSizes, animation } = useTheme();
   const { data } = useMyRank();
   const { streakDays } = useRetention();
-  const [open, setOpen] = useState(false);
+  const [details, setDetails] = useState(false);
+  const [rules, setRules] = useState(false);
   const shownPoints = useCountUp(data?.points ?? 0);
 
   if (!data) {
@@ -59,51 +62,73 @@ export function RankCard() {
       <View style={{ marginTop: 16 }}>
         <RankLadder points={data.points} />
       </View>
-      <Text style={{ color: colors.textSecondary, fontSize: fontSizes.caption, marginTop: 8 }}>
-        {next ? ttx('{n} points to {tier}').replace('{n}', toGo.toLocaleString()).replace('{tier}', ttx(next.name)) : ttx('Top rank reached')}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 8 }}>
+        <Text style={{ flexShrink: 1, color: colors.textSecondary, fontSize: fontSizes.caption }}>
+          {next ? ttx('{n} points to {tier}').replace('{n}', toGo.toLocaleString()).replace('{tier}', ttx(next.name)) : ttx('Top rank reached')}
+        </Text>
+        {/* The streak in a line while closed; open, it is the week below. */}
+        {streakDays > 0 && !details ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Flame color={colors.warning} size={ICON_SIZE.xs} weight="fill" />
+            <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }} maxFontSizeMultiplier={COMPACT_TEXT_SCALE}>
+              {`${streakDays} ${ttx('day streak')}`}
+            </Text>
+          </View>
+        ) : null}
+      </View>
 
-      {streakDays > 0 ? (
-        <>
-          <Divider />
-          <StreakWeek streakDays={streakDays} />
-        </>
-      ) : null}
-
-      {hasSources ? (
-        <>
-          <Divider />
-          <RankSources breakdown={data.breakdown} />
-        </>
-      ) : null}
-
-      {next ? (
-        <>
-          <Divider />
-          <NextMoves />
-        </>
-      ) : null}
-
-      <Pressable onPress={() => setOpen(o => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={6}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 14 }}>
-          <Text style={[font.bodySemibold, { color: colors.accent, fontSize: fontSizes.caption }]}>{ttx('How to earn points')}</Text>
-          {open ? <CaretUp color={colors.accent} size={ICON_SIZE.xs} weight="bold" /> : <CaretDown color={colors.accent} size={ICON_SIZE.xs} weight="bold" />}
+      <Pressable onPress={() => setDetails(d => !d)} accessibilityRole="button" aria-expanded={details} hitSlop={8}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 12 }}>
+          <Text style={[font.bodySemibold, { color: colors.accent, fontSize: fontSizes.caption }]}>{ttx('Details')}</Text>
+          {details ? <CaretUp color={colors.accent} size={ICON_SIZE.xs} weight="bold" /> : <CaretDown color={colors.accent} size={ICON_SIZE.xs} weight="bold" />}
         </View>
       </Pressable>
-      {open && (
-        <View style={{ marginTop: 8, gap: 6 }}>
-          {RANK_RULES.map(rule => (
-            <View key={rule.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={{ flex: 1, color: colors.textSecondary, fontSize: fontSizes.caption }}>{ttx(rule.label)}</Text>
-              <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{rule.points}</Text>
-              <Text style={[font.bodySemibold, { minWidth: 36, textAlign: 'right', color: colors.text, fontSize: fontSizes.caption }]}>{data.breakdown[rule.key] ?? 0}</Text>
+
+      {details ? (
+        <Animated.View entering={animation(FadeIn.duration(180))}>
+          {streakDays > 0 ? (
+            <>
+              <Divider />
+              <StreakWeek streakDays={streakDays} />
+            </>
+          ) : null}
+
+          {hasSources ? (
+            <>
+              <Divider />
+              <RankSources breakdown={data.breakdown} />
+            </>
+          ) : null}
+
+          {next ? (
+            <>
+              <Divider />
+              <NextMoves />
+            </>
+          ) : null}
+
+          <Pressable onPress={() => setRules(r => !r)} accessibilityRole="button" aria-expanded={rules} hitSlop={6}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 14 }}>
+              <Text style={[font.bodySemibold, { color: colors.accent, fontSize: fontSizes.caption }]}>{ttx('How to earn points')}</Text>
+              {rules ? <CaretUp color={colors.accent} size={ICON_SIZE.xs} weight="bold" /> : <CaretDown color={colors.accent} size={ICON_SIZE.xs} weight="bold" />}
             </View>
-          ))}
-          <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption, marginTop: 4, lineHeight: 18 }}>
-            {ttx('Only interactions from other people count, once per person per post. Ranks never go down.')}
-          </Text>
-        </View>
-      )}
+          </Pressable>
+          {rules && (
+            <View style={{ marginTop: 8, gap: 6 }}>
+              {RANK_RULES.map(rule => (
+                <View key={rule.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Text style={{ flex: 1, color: colors.textSecondary, fontSize: fontSizes.caption }}>{ttx(rule.label)}</Text>
+                  <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{rule.points}</Text>
+                  <Text style={[font.bodySemibold, { minWidth: 36, textAlign: 'right', color: colors.text, fontSize: fontSizes.caption }]}>{data.breakdown[rule.key] ?? 0}</Text>
+                </View>
+              ))}
+              <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption, marginTop: 4, lineHeight: 18 }}>
+                {ttx('Only interactions from other people count, once per person per post. Ranks never go down.')}
+              </Text>
+            </View>
+          )}
+        </Animated.View>
+      ) : null}
     </Card>
   );
 }
