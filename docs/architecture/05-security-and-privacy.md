@@ -107,6 +107,11 @@ service-role key, a platform compromise, a legal demand served on Echo.
 - **Forward secrecy.** Identity keys are long-lived: if a device's key is extracted, past messages
   delivered to it become readable. A ratchet would fix this and is deliberately deferred.
 - **Metadata.** Who talks to whom, when, how often and how large stay visible to the server.
+- **A server that adds itself as a recipient.** A sender's device takes the recipient's public keys
+  from Echo's own device registry, and there is no key verification yet (safety numbers are deferred,
+  [`dm-e2ee.md`](../design/dm-e2ee.md)). A compromised or compelled server could register an extra
+  key and be sealed to on future messages. The protection is against reading what is stored, not
+  against that.
 - **Anything but one-to-one text.** Photos, voice, group chats and messages from before it shipped
   are not encrypted.
 - **Server-side features.** The server cannot search, preview or moderate sealed content; a message
@@ -152,6 +157,15 @@ Stated plainly, because each is easy to assume the other way:
 - **No visual moderation of video.** Text and still images pass an LLM gate; a still-image model
   cannot read an mp4.
 - **No metadata privacy.** The server knows who messages whom.
+- **No access check on a private account's pictures.** The rows are protected by RLS; the files in
+  the public `echo-media` bucket are protected by their names. Since the 2026-12 change a new upload's
+  name carries 128 random bits, so the URL cannot be found, but anyone who has it (a follower later
+  removed, say) can still open it. Earlier uploads have a guessable name (the owner's id and a
+  millisecond timestamp).
+- **No "off switch" for all AI.** Settings -> Privacy -> AI features stops the assistant, voice
+  commands, rewrites and coaching. The safety check on what is published, the embeddings behind
+  recommendations and feed translation (for a non-English content language) run on Gemini regardless,
+  and the privacy policy says so.
 - **No claim of being unbreakable.** Defence in depth reduces risk; it does not remove it. Report
   what you find.
 - **The legal documents are drafts** pending counsel review (see the README).
