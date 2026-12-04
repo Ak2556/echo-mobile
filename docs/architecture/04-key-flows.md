@@ -108,7 +108,7 @@ The ranking runs in SQL (`get_personal_feed`). The client asks for a page; the d
 ```mermaid
 flowchart TB
     REQ["get_personal_feed<br/>identity from the JWT, never the argument"] --> ELIG{"can_be_profiled?"}
-    ELIG -->|"no: age unknown or under 18"| RANKED["get_ranked_feed<br/>recency + engagement"]
+    ELIG -->|"no: age unknown or under 18"| RANKED["get_ranked_feed<br/>recency + engagement + author activity"]
     ELIG -->|"yes"| TASTE["Refresh the taste vector if older than 6 h<br/>(not mid-scroll, so paging stays stable)"]
     TASTE --> CAND
 
@@ -119,7 +119,7 @@ flowchart TB
         X["exploration: 50 random from the latest 500<br/>(100 with no taste yet)"]
     end
 
-    CAND --> SCORE["Score = base x (1 + 0.6 taste + 0.5 followed + 0.4 past interaction)"]
+    CAND --> SCORE["Score = base x (1 + 0.6 taste + 0.5 followed + 0.4 past interaction<br/>+ up to 0.25 author activity)"]
     SCORE --> EXCL["Exclude: your own posts, blocked, muted, not-interested,<br/>already seen in 90 days, anything not moderated"]
     EXCL --> PAGE["Over-fetch a keyset-paginated page"]
     PAGE --> SEL["Client: lib/feed/feedSelection.ts<br/>author cap + exploration reserve"]
@@ -133,6 +133,16 @@ flowchart TB
   else their last 20 posts, else nothing (and the personalised term scores zero). The strongest
   evidence wins: a like is what someone chose to consume; an interest is what they said; a post is
   only what they produced.
+- **The algorithm rewards what people do as participants.** An author's rank points (posting,
+  commenting, and what other people do with their echoes, with the daily caps and the once-per-person
+  rule that make them hard to pump) give their echoes a small boost: `0.25 x min(1, ln(1 + points) /
+  ln(1 + 2000))`, only while they have been active in the last 7 days, about +8% at Voice and +22% at
+  Resonant, +25% at most (`rank_activity_boost`, mirrored by `lib/retention/rankBoost.ts`). It is added
+  to the multiplier above, so it is the smallest signal there and never outweighs what the viewer has
+  shown they like; sharing a sum with the others it moves a For You score by less than its own size
+  (+7.5% at most on the owner's feed). In `get_ranked_feed` it is a plain factor, so it counts in full
+  (+21.8% at most there). It uses nothing about the viewer, so it applies to the unprofiled path too.
+  Blocks, mutes, private accounts and the moderation gate are unchanged.
 - **Author spread** (one voice cannot own the page) is applied in TypeScript because that rule is
   unit-tested there; SQL ranks, the client selects.
 - Cost is bounded: the exclusions run once against about 350 candidate ids rather than the whole

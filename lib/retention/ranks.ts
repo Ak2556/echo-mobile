@@ -1,5 +1,6 @@
 /**
- * Rank tiers. Status only: a rank changes nothing about reach or features.
+ * Rank tiers. A rank is status, and one small, capped nudge to how far your echoes travel in the feeds
+ * (rankActivityBoost, in rankBoost.ts); it unlocks no features.
  *
  * Points are computed in Postgres (rank_breakdowns / get_my_rank in
  * supabase/migrations/20260930150000_ranks.sql). These thresholds mirror
