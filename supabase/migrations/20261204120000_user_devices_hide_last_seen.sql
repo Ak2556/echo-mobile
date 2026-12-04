@@ -1,0 +1,24 @@
+-- user_devices.last_seen_at was readable by every signed-in user.
+--
+-- 20260926160000 made the device registry readable by anyone signed in, because
+-- you cannot seal a message to someone without their key. It granted SELECT on
+-- every column, including last_seen_at, which the app stamps with the exact time
+-- each time a signed-in device starts. So any account could ask
+--   GET /rest/v1/user_devices?user_id=eq.<anyone>&select=last_seen_at
+-- and read when that person last opened Echo, to the millisecond, whatever they
+-- chose under Settings -> Privacy ("Last active", "Online status"). Presence is
+-- meant to be readable one way only: get_presence(), mutual follows, both
+-- people's switches on, and a coarse answer rather than a time.
+--
+-- Nothing reads the column. The app only ever writes it (lib/e2ee/deviceKeys.ts:
+-- an UPDATE ... WHERE id = ..., which needs SELECT on id, not on last_seen_at),
+-- and it selects only id, user_id, public_key and revoked_at. The UPDATE grant on
+-- the column stays, so every build keeps stamping it and keeps working.
+--
+-- profiles.last_seen_at is deliberately left alone: it is always null now
+-- (20261018120000), and builds that predate the presence work still SELECT it,
+-- where a missing privilege would fail their whole profile query.
+--
+-- Safe to apply before any build: no client selects this column.
+
+revoke select (last_seen_at) on public.user_devices from authenticated;
