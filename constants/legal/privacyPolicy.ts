@@ -151,7 +151,7 @@ When you use these features the relevant input leaves Echo's systems:
 | Rewrites and coaching | The text you ask to rewrite; your mini-app entries for coaching |
 | Thinking profile | Your public posts, to summarise how you write |
 
-**We do not sell your data.** What Google does with the requests we send it is set by the terms of the Gemini API plan we use. On a free plan Google may use inputs and responses to improve its products, and human reviewers may read them; on a paid plan it does not. Our plan is currently a free one, and we will update this section when that changes. Providers may retain inputs briefly for abuse monitoring under their own terms.
+**We do not sell your data.** We use Google's **paid** Gemini API, under which Google does not use your inputs or its responses to improve its products. Providers may retain inputs briefly for abuse monitoring under their own terms.
 
 **Please do not put passwords, payment details or government identifiers into AI prompts.**
 

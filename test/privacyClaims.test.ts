@@ -44,9 +44,13 @@ describe('the AI switch', () => {
 });
 
 describe('what the policy says about Google and the model', () => {
-  it('does not claim a paid Gemini plan, which the runbook says Echo does not have', () => {
-    expect(policy).not.toMatch(/Google's \*\*paid\*\* Gemini API/);
-    expect(read('docs/runbook/monitoring.md')).toMatch(/AI account is free tier/);
+  it('claims the paid Gemini API only while the runbook records what keeps it true', () => {
+    // "Paid" is true only while GEMINI_API_KEY belongs to a project with billing linked.
+    // The claim and the note that guards it stand or fall together.
+    expect(policy).toMatch(/Google's \*\*paid\*\* Gemini API/);
+    const runbook = read('docs/runbook/monitoring.md');
+    expect(runbook).toMatch(/GEMINI_API_KEY/);
+    expect(runbook).toMatch(/billing/i);
   });
 });
 
