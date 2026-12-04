@@ -30,7 +30,7 @@ export const RANK_RULES: readonly { key: RankBreakdownKey; label: string; points
   { key: 'posts', label: 'Publish a post', points: '+10 (3 a day)' },
   { key: 'coauthor', label: 'Co-author a post', points: '+10' },
   { key: 'comments_received', label: 'Someone comments on your post', points: '+3' },
-  { key: 'reposts_received', label: 'Someone re-echoes your post', points: '+4' },
+  { key: 'reposts_received', label: 'Someone reposts your post', points: '+4' },
   { key: 'likes_received', label: 'Someone likes your post', points: '+1' },
   { key: 'comments_made', label: 'You comment on someone’s post', points: '+2 (10 a day)' },
 ];

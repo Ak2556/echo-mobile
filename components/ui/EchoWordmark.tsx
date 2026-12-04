@@ -44,7 +44,7 @@ export function EchoWordmark({ height = 26 }: { height?: number }) {
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel="Echo"
+      accessibilityLabel="EchoX"
       // flex-end: glyph and dot share a baseline in the source art, and the dot
       // is the thing that makes the mark read as a full stop rather than a
       // floating circle.

@@ -114,7 +114,7 @@ export default function AIMemoryScreen() {
       <View style={{ flex: 1 }}>
         <ScreenHeader
           title={ttx("AI Memory")}
-          subtitle={ttx("Preferences Echo can reuse in future local actions.")}
+          subtitle={ttx("Preferences the assistant can reuse in future local actions.")}
           right={
             <View style={{ flexDirection: 'row' }}>
             <AnimatedPressable
@@ -164,7 +164,7 @@ export default function AIMemoryScreen() {
               <GlassPanel borderRadius={radius.card} contentStyle={{ padding: 20, alignItems: 'center' }}>
                 <Text style={{ color: colors.text, fontSize: fontSizes.body, fontWeight: '700' }}>{ttx("No memory saved")}</Text>
                 <Text style={[styles.emptyText, { color: colors.textMuted, fontSize: fontSizes.caption }]}>
-                  {ttx("Tap + to add one, or Echo will offer to remember a preference in chat and wait for your confirmation.")}
+                  {ttx("Tap + to add one, or the assistant will offer to remember a preference in chat and wait for your confirmation.")}
                 </Text>
               </GlassPanel>
             ) : (

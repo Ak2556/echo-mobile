@@ -113,7 +113,7 @@ export function AgeConfirmGate() {
           </View>
           <Text style={[font.display, { color: colors.text, fontSize: 28, lineHeight: 34 }]}>{ttx('Confirm your birthday')}</Text>
           <Text style={{ color: colors.textSecondary, fontSize: fontSizes.body, lineHeight: 22 }}>
-            {ttx('Echo is for people 18 and over. We ask once, it never appears on your profile, and nobody else can see it.')}
+            {ttx('EchoX is for people 18 and over. We ask once, it never appears on your profile, and nobody else can see it.')}
           </Text>
 
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>

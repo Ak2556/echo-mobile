@@ -57,7 +57,7 @@ export async function shareEchoAsImage(
     if (Sharing && (await Sharing.isAvailableAsync())) {
       await Sharing.shareAsync(uri, {
         mimeType: 'image/png',
-        dialogTitle: 'Share this Echo',
+        dialogTitle: 'Share this post',
         UTI: 'public.png',
       });
       return;

@@ -136,7 +136,7 @@ export function PostsGrid({ echoes, onPressEcho, avatarColor, containerWidth }: 
         <EmptyState
           icon={<Images color={colors.accent} size={32} />}
           title={ttx("No posts yet")}
-          subtitle={ttx("Your echoes will appear here once you publish them.")}
+          subtitle={ttx("Your posts will appear here once you publish them.")}
         />
       </View>
     );

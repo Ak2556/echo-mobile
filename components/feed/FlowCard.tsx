@@ -417,7 +417,7 @@ export function FlowCard({ item, index, height: heightProp, clearTabBar = false 
             onPress={() => {
               import('react-native').then(({ Share }) => {
                 const url = echoUrl(item.id);
-                Share.share({ url, message: `Check out this echo by @${item.username}: ${url}` });
+                Share.share({ url, message: `Check out this post by @${item.username}: ${url}` });
               });
             }}
           />

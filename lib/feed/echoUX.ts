@@ -12,9 +12,9 @@ export const ONBOARDING_INTERESTS = [
 ] as const;
 
 export const POSTING_INTENTS = [
-  { key: 'chat', title: 'Start a conversation', subtitle: 'Ask Echo something worth turning into a post later.' },
-  { key: 'discover', title: 'Explore top Echoes', subtitle: 'See what strong public posts look like first.' },
-  { key: 'post', title: 'Draft your first Echo', subtitle: 'Publish a thought or conversation right away.' },
+  { key: 'chat', title: 'Start a conversation', subtitle: 'Ask AI something worth turning into a post later.' },
+  { key: 'discover', title: 'Explore top posts', subtitle: 'See what strong public posts look like first.' },
+  { key: 'post', title: 'Draft your first post', subtitle: 'Publish a thought or conversation right away.' },
 ] as const;
 
 export const EDITORIAL_ACTIONS = [
@@ -67,12 +67,12 @@ export function buildEditorialTitle(prompt: string, response: string) {
   if (compact.length > 0) {
     return compact.slice(0, 70);
   }
-  return 'Untitled Echo';
+  return 'Untitled post';
 }
 
 export function summarizeConversationContext(prompt: string, response: string) {
   const responsePreview = response.trim().slice(0, 120);
-  if (!responsePreview) return 'Started from a direct chat with Echo.';
+  if (!responsePreview) return 'Started from a direct chat with the assistant.';
   return `Started with "${prompt.trim().slice(0, 48)}" and refined into a public takeaway.`;
 }
 
@@ -93,7 +93,7 @@ export function applyEditorialAction(action: string, text: string, prompt: strin
     case 'insight':
       return `Takeaway: ${trimmed}`;
     case 'hook':
-      return `I asked Echo "${prompt.trim().slice(0, 70)}" and this was the part worth sharing:\n\n${trimmed}`;
+      return `I asked the assistant "${prompt.trim().slice(0, 70)}" and this was the part worth sharing:\n\n${trimmed}`;
     case 'privacy':
       return trimmed
         .replace(/\b[\w.+-]+@[\w.-]+\.\w+\b/g, '[redacted email]')
@@ -212,7 +212,7 @@ export function buildCreatorProfile(user: Pick<User, 'displayName' | 'bio' | 'cr
   const joinedYear = new Date(user.createdAt).getFullYear();
 
   return {
-    headline: user.bio || `Sharing ideas about ${strongestTopic.toLowerCase()} on Echo.`,
+    headline: user.bio || `Sharing ideas about ${strongestTopic.toLowerCase()} on EchoX.`,
     topics: topics.slice(0, 5),
     pinned,
     series,

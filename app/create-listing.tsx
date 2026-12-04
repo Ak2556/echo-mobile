@@ -119,7 +119,7 @@ export default function CreateListingScreen() {
     if (status !== 'granted') {
       Alert.alert(
         ttx('Camera unavailable'),
-        ttx('Echo needs camera access to photograph your listing. You can turn it on in Settings.'),
+        ttx('EchoX needs camera access to photograph your listing. You can turn it on in Settings.'),
       );
       return;
     }

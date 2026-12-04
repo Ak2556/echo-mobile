@@ -85,7 +85,7 @@ export default function ListingDetailScreen() {
 
   const handleShare = async () => {
     if (!listing) return;
-    await Share.share({ message: `${listing.title} — ${formatPrice(listing.price, listing.currency)} on Echo` });
+    await Share.share({ message: `${listing.title} — ${formatPrice(listing.price, listing.currency)} on EchoX` });
   };
 
   const markSold = async () => {

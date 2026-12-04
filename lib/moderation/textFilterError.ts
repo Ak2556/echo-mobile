@@ -12,17 +12,17 @@ export { TEXT_FILTER_CODE, isTextFilterError, textFilterSurface, type TextFilter
 export function textFilterMessage(surface: TextFilterSurface | 'unknown'): string {
   switch (surface) {
     case 'comment':
-      return ttx("This comment contains language Echo doesn't allow. Please change it and try again.");
+      return ttx("This comment contains language EchoX doesn't allow. Please change it and try again.");
     case 'answer':
-      return ttx("Your answer contains language Echo doesn't allow. Please change it and try again.");
+      return ttx("Your answer contains language EchoX doesn't allow. Please change it and try again.");
     case 'username':
       return ttx("That username isn't allowed. Please choose another.");
     case 'display_name':
       return ttx("That name isn't allowed. Please choose another.");
     case 'bio':
-      return ttx("Your bio contains language Echo doesn't allow. Please change it.");
+      return ttx("Your bio contains language EchoX doesn't allow. Please change it.");
     default:
-      return ttx("That contains language Echo doesn't allow. Please change it.");
+      return ttx("That contains language EchoX doesn't allow. Please change it.");
   }
 }
 

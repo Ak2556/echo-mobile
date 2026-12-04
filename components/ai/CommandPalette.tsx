@@ -47,7 +47,7 @@ export function CommandPalette() {
   const conversationIdRef = useRef<string | null>(null);
   const inputRef = useRef<TextInput>(null);
   const shortcuts: { key: string; label: string; href: Href; icon: React.ReactNode }[] = [
-    { key: 'create', label: 'New Echo', href: '/create-post', icon: <PencilSimple color={colors.accent} size={ICON_SIZE.sm} /> },
+    { key: 'create', label: 'New post', href: '/create-post', icon: <PencilSimple color={colors.accent} size={ICON_SIZE.sm} /> },
     { key: 'search', label: 'Explore', href: '/(tabs)/explore', icon: <MagnifyingGlass color={colors.accent} size={ICON_SIZE.sm} /> },
     { key: 'messages', label: 'Messages', href: '/messages', icon: <Envelope color={colors.accent} size={ICON_SIZE.sm} /> },
     { key: 'apps', label: 'Tools', href: '/(tabs)/apps', icon: <SquaresFour color={colors.accent} size={ICON_SIZE.sm} /> },
@@ -305,7 +305,7 @@ export function CommandPalette() {
                     value={input}
                     onChangeText={setInput}
                     onSubmitEditing={send}
-                    placeholder={ttx("Ask Echo anything…")}
+                    placeholder={ttx("Ask AI anything…")}
                     placeholderTextColor={colors.textMuted}
                     returnKeyType="send"
                     style={{ flex: 1, color: colors.text, fontSize: 16, paddingVertical: 6 }}

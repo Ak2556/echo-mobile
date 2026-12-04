@@ -222,15 +222,15 @@ export function publishingActivity(
   const state: LiveActivityState =
     stage === 'uploading'
       ? {
-          title: t('Posting your echo'),
+          title: t('Publishing your post'),
           subtitle: media === 'video' ? t('Uploading video…') : t('Uploading photos…'),
           imageName: 'live_post',
           dynamicIslandImageName: 'live_post',
         }
       : stage === 'posted'
-        ? { title: t('Posted'), subtitle: t('Your echo is live'), imageName: 'live_done', dynamicIslandImageName: 'live_done' }
+        ? { title: t('Posted'), subtitle: t('Your post is live'), imageName: 'live_done', dynamicIslandImageName: 'live_done' }
         : stage === 'queued'
           ? { title: t('Saved'), subtitle: t('Posts when you are back online'), imageName: 'live_done', dynamicIslandImageName: 'live_done' }
-          : { title: t('Couldn’t post'), subtitle: t('Open Echo to try again'), imageName: 'live_post', dynamicIslandImageName: 'live_post' };
+          : { title: t('Couldn’t post'), subtitle: t('Open EchoX to try again'), imageName: 'live_post', dynamicIslandImageName: 'live_post' };
   return { state, config: { ...BASE_CONFIG, deepLinkUrl: '/(tabs)/home' } };
 }

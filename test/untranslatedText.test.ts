@@ -30,7 +30,7 @@ function plainTextChildren(): string[] {
           const sig = n.children.filter(c => !(ts.isJsxText(c) && !c.text.trim()));
           if (sig.length === 1 && ts.isJsxText(sig[0])) {
             const t = sig[0].text.replace(/\s+/g, ' ').trim();
-            if (/[A-Za-z]{3,}/.test(t) && t !== 'Echo' && t !== 'echo') found.push(`${file.slice(ROOT.length + 1)}: ${t}`);
+            if (/[A-Za-z]{3,}/.test(t) && t !== 'Echo' && t !== 'echo' && t !== 'EchoX') found.push(`${file.slice(ROOT.length + 1)}: ${t}`);
           }
         }
         ts.forEachChild(n, visit);

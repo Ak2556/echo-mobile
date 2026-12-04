@@ -18,19 +18,19 @@ export const CHILD_SAFETY_MD = `# Child Safety Standards
 
 **Last updated:** ${CHILD_SAFETY_UPDATED}
 
-Echo has zero tolerance for child sexual abuse and exploitation (CSAE). This page sets out what is prohibited, how to report it, and what we do when we receive a report.
+EchoX has zero tolerance for child sexual abuse and exploitation (CSAE). This page sets out what is prohibited, how to report it, and what we do when we receive a report.
 
 ---
 
-## 1. Who can use Echo
+## 1. Who can use EchoX
 
-You must be at least **${MINIMUM_AGE}** to hold an Echo account. We ask for a date of birth at sign-up and enforce the minimum on our servers. Accounts we find belong to someone under ${MINIMUM_AGE} are closed.
+You must be at least **${MINIMUM_AGE}** to hold an EchoX account. We ask for a date of birth at sign-up and enforce the minimum on our servers. Accounts we find belong to someone under ${MINIMUM_AGE} are closed.
 
 ---
 
 ## 2. What is prohibited
 
-On any part of Echo, including posts, comments, direct messages, group chats, profiles, marketplace listings and uploaded media:
+On any part of EchoX, including posts, comments, direct messages, group chats, profiles, marketplace listings and uploaded media:
 
 - **Child sexual abuse material (CSAM)** of any kind, real, drawn, or generated or altered by AI.
 - **Sexualising minors**, including sexual comments about a child and content that presents children in a sexual way.

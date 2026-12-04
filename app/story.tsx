@@ -155,7 +155,7 @@ function StoryScreenInner() {
               borderColor: colors.accentMuted,
             }]}
           >
-            <Text style={{ color: colors.accent, fontSize: fontSizes.caption, fontWeight: '600', marginBottom: 6 }}>{ttx("ECHO")}</Text>
+            <Text style={{ color: colors.accent, fontSize: fontSizes.caption, fontWeight: '600', marginBottom: 6 }}>{ttx("POST")}</Text>
             <Text style={{ color: colors.text, fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.6 }}>{story.response}</Text>
           </Animated.View>
 

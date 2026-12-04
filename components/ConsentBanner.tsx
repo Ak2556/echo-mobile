@@ -78,7 +78,7 @@ export function ConsentBanner() {
             { color: colors.text, fontSize: 15, marginBottom: 6 },
           ]}
         >
-          {ttx("Help us improve Echo")}
+          {ttx("Help us improve EchoX")}
         </Text>
         <Text
           style={[
@@ -86,7 +86,7 @@ export function ConsentBanner() {
             { color: colors.textSecondary, fontSize: 13, lineHeight: 19, marginBottom: 14 },
           ]}
         >
-          {ttx("We use analytics to understand what works in Echo. They are tied to an account ID, not to your name, messages or posts. You can change this any time in Settings → Privacy & Safety.")}
+          {ttx("We use analytics to understand what works in EchoX. They are tied to an account ID, not to your name, messages or posts. You can change this any time in Settings → Privacy & Safety.")}
         </Text>
 
         <View style={styles.row}>
@@ -94,7 +94,7 @@ export function ConsentBanner() {
             onPress={handleDecline}
             accessibilityRole="button"
             accessibilityLabel={ttx("Decline analytics")}
-            accessibilityHint={ttx("Echo will not collect any usage analytics")}
+            accessibilityHint={ttx("EchoX will not collect any usage analytics")}
           >
             {({ pressed }) => (
               // Layout lives on this inner View, not the Pressable: layout
@@ -121,7 +121,7 @@ export function ConsentBanner() {
             onPress={handleAccept}
             accessibilityRole="button"
             accessibilityLabel={ttx("Accept analytics")}
-            accessibilityHint={ttx("Echo will collect usage analytics tied to an account ID")}
+            accessibilityHint={ttx("EchoX will collect usage analytics tied to an account ID")}
           >
             {({ pressed }) => (
               <View style={[styles.btn, { backgroundColor: pressed ? colors.accentMuted : colors.accent }]}>

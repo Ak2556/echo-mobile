@@ -129,7 +129,7 @@ export default function ConverterScreen() {
           appName="Converter"
           accent={accent}
           headline={ttx("Conversions you can reuse")}
-          caption={ttx("Share exact conversions, post quick references, or ask Echo to explain the formula.")}
+          caption={ttx("Share exact conversions, post quick references, or ask AI to explain the formula.")}
           metrics={[
             { label: 'Category', value: cat.name },
             { label: 'From', value: cat.units[fromIdx]?.label ?? '-' },

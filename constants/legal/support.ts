@@ -15,13 +15,13 @@ export const SUPPORT_MD = `# Support
 
 **Last updated:** ${SUPPORT_UPDATED}
 
-Echo is made by ${ENTITY_NAME}. Write to **${SUPPORT_EMAIL}** for anything below, and tell us the email or phone number on your account so we can find it.
+EchoX is made by ${ENTITY_NAME}. Write to **${SUPPORT_EMAIL}** for anything below, and tell us the email or phone number on your account so we can find it.
 
 ---
 
 ## Signing in
 
-Echo signs you in with a one-time code sent to your email or phone, or with Google or Apple. If a code does not arrive, check spam, wait a minute and ask for a new one. If you can no longer reach the email or phone on your account, write to us from any address and we will work out how to prove the account is yours.
+EchoX signs you in with a one-time code sent to your email or phone, or with Google or Apple. If a code does not arrive, check spam, wait a minute and ask for a new one. If you can no longer reach the email or phone on your account, write to us from any address and we will work out how to prove the account is yours.
 
 ---
 

@@ -112,7 +112,7 @@ function createWindow() {
     height: 860,
     minWidth: 960,
     minHeight: 680,
-    title: 'Echo',
+    title: 'EchoX',
     backgroundColor: '#000000',
     trafficLightPosition: { x: 18, y: 18 },
     titleBarStyle: 'hiddenInset',
@@ -153,7 +153,7 @@ function createWindow() {
 function installMenu() {
   const template = [
     {
-      label: 'Echo',
+      label: 'EchoX',
       submenu: [
         { role: 'about' },
         { type: 'separator' },

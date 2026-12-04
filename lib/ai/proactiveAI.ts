@@ -165,7 +165,7 @@ export function pickProactiveOpener(ctx: ProactiveContext, language: string = 'e
         `Last time we were working through "${lastTitle}"${who}. Want to pick that back up, or is today about something else?`,
         `${hiWho}पिछली बातचीत "${lastTitle}" पर थी। वहीं से आगे बढ़ें, या आज कुछ और है?`,
       ),
-      chips: ['Continue that', 'Plan my day', 'Draft an Echo'],
+      chips: ['Continue that', 'Plan my day', 'Draft a post'],
     };
   }
 
@@ -187,7 +187,7 @@ export function pickProactiveOpener(ctx: ProactiveContext, language: string = 'e
         `Morning${who}. What's the one thing that would make today count${target ? ` toward "${target}"` : ''}?`,
         `${hiWho}सुप्रभात। आज कौन-सा एक काम दिन को सार्थक बनाएगा${target ? ` — "${target}" की ओर` : ''}?`,
       ),
-      chips: ['Help me prioritise', 'Draft an Echo', 'Start a focus session'],
+      chips: ['Help me prioritise', 'Draft a post', 'Start a focus session'],
     };
   }
 
@@ -203,7 +203,7 @@ export function pickProactiveOpener(ctx: ProactiveContext, language: string = 'e
           `Evening${who}. How did today actually go? Two minutes of reflection now makes tomorrow sharper.`,
           `${hiWho}शुभ संध्या। आज का दिन असल में कैसा रहा? अभी दो मिनट सोचने से कल बेहतर होगा।`,
         ),
-      chips: ['Reflect on today', 'Plan tomorrow', 'Draft an Echo'],
+      chips: ['Reflect on today', 'Plan tomorrow', 'Draft a post'],
     };
   }
 
@@ -213,7 +213,7 @@ export function pickProactiveOpener(ctx: ProactiveContext, language: string = 'e
       `Hey${who} — want a hand moving something forward${target ? ` on "${target}"` : ''}? I can plan the next step, draft something, or kick off a focus block.`,
       `${hiWho}कुछ आगे बढ़ाने में मदद चाहिए${target ? ` — "${target}" पर` : ''}? अगला कदम तय करना, कुछ लिखना या फ़ोकस ब्लॉक शुरू करना — बताइए किससे शुरू करें।`,
     ),
-    chips: ['Plan the next step', 'Start a focus session', 'Draft an Echo'],
+    chips: ['Plan the next step', 'Start a focus session', 'Draft a post'],
   };
 }
 
@@ -230,7 +230,7 @@ export function expandChip(chip: string): string {
     case 'Plan the next step': return 'What is the next concrete step toward my target? Keep it small and specific.';
     case 'Reflect on today': return 'Walk me through a quick reflection on today — what worked, what to change, one win.';
     case 'Plan tomorrow': return 'Help me set up tomorrow: the top 3 things and when to do them.';
-    case 'Draft an Echo': return 'Help me turn a thought from today into a clear Echo people would want to respond to.';
+    case 'Draft a post': return 'Help me turn a thought from today into a clear post people would want to respond to.';
     case 'Continue that': return "Let's pick up where we left off last time. Remind me what we were working on and what the next step is.";
     case 'Catch you up': return "A lot's happened since we last talked. Ask me a few quick questions to catch up on where I am, then suggest what to focus on.";
     case 'New focus': return 'I want to set a new focus. Help me pick the one thing that matters most right now.';

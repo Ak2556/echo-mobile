@@ -432,7 +432,7 @@ function SearchResults({
               >
                 <Text style={[font.bodyBold, { color: colors.text, fontSize: 13 }]}>#{item.topic}</Text>
                 <Text style={[font.body, { color: colors.textMuted, fontSize: 11, marginTop: 2 }]}>
-                  {item.count} Echo{item.count === 1 ? '' : 'es'}
+                  {item.count} {item.count === 1 ? 'post' : 'posts'}
                 </Text>
               </AnimatedPressable>
             ))}

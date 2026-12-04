@@ -932,7 +932,7 @@ function TopicLibraryTab({ query, setQuery, onStartTopic }: {
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[font.display, { color: colors.text, fontSize: 25, lineHeight: 30 }]}>{ttx("Learning library")}</Text>
             <Text style={[font.body, { color: colors.textMuted, fontSize: fontSizes.meta, lineHeight: 18, marginTop: 2 }]}>
-              {ttx("30 high-demand topics curated with free online material, Echo proof projects, notes, practice, and code-alongs where useful.")}
+              {ttx("30 high-demand topics curated with free online material, EchoX proof projects, notes, practice, and code-alongs where useful.")}
             </Text>
           </View>
         </View>
@@ -962,7 +962,7 @@ function TopicLibraryTab({ query, setQuery, onStartTopic }: {
               ))}
             </View>
             <View style={{ borderRadius: radius.card, backgroundColor: colors.surfaceHover, padding: 11 }}>
-              <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption, fontWeight: '900', textTransform: 'uppercase' }}>{ttx("Echo proof project")}</Text>
+              <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption, fontWeight: '900', textTransform: 'uppercase' }}>{ttx("EchoX proof project")}</Text>
               <Text style={[font.body, { color: colors.textSecondary, fontSize: fontSizes.meta, lineHeight: 18, marginTop: 3 }]}>{topic.project}</Text>
             </View>
             <Pressable onPress={() => onStartTopic(topic)}>

@@ -1,7 +1,7 @@
 export type FontStyleName = 'editorial' | 'modern' | 'system' | 'reader';
 
 export const FONT_STYLE_OPTIONS: { label: string; value: FontStyleName; desc: string }[] = [
-  { label: 'Editorial', value: 'editorial', desc: 'Echo default: warm serif headings with clean body text' },
+  { label: 'Editorial', value: 'editorial', desc: 'EchoX default: warm serif headings with clean body text' },
   { label: 'Modern Sans', value: 'modern', desc: 'Minimal Inter across headings, labels, and body' },
   { label: 'System', value: 'system', desc: 'Native iOS/Android typography for maximum familiarity' },
   { label: 'Reader', value: 'reader', desc: 'Softer serif voice for posts, notes, and longer reading' },
