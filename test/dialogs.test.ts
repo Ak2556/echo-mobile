@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { posix } from './posix';
 
 const ROOT = resolve(__dirname, '..');
 
@@ -26,7 +27,7 @@ describe('confirmations', () => {
     const offenders: string[] = [];
     for (const d of ['app', 'components']) {
       for (const f of files(join(ROOT, d))) {
-        const rel = relative(ROOT, f);
+        const rel = posix(relative(ROOT, f));
         if (THREE_CHOICES.has(rel)) continue;
         const src = readFileSync(f, 'utf8');
         const calls = src.split('Alert.alert(').slice(1);

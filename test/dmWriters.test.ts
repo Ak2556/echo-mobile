@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { posix } from './posix';
 
 /**
  * The previous encryption attempt died because a second write path sent
@@ -27,7 +28,7 @@ describe('direct message writers', () => {
         const code = readFileSync(join(ROOT, file), 'utf8');
         return /from\(\s*['"]direct_messages['"]\s*\)\s*\.insert\(/.test(code) || /send_encrypted_dm/.test(code);
       })
-      .map(file => relative(ROOT, join(ROOT, file)));
+      .map(file => posix(relative(ROOT, join(ROOT, file))));
     expect(offenders).toEqual([ALLOWED]);
   });
 });

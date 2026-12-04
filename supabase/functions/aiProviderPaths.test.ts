@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { posix } from '../../test/posix';
 
 /**
  * Chat model calls go through _shared/aiChat.chatCompletion and nowhere else.
@@ -35,25 +36,25 @@ function sources(dir: string): string[] {
   });
 }
 
+/** Function-relative paths with forward slashes, the form ALLOWED is written in. */
+const relSources = () => sources(ROOT).map(p => posix(relative(ROOT, p)));
+
 describe('AI provider paths', () => {
   it('no edge function calls a chat model except through _shared/aiChat', () => {
-    const offenders = sources(ROOT)
-      .map(p => relative(ROOT, p))
+    const offenders = relSources()
       .filter(rel => !ALLOWED.has(rel) && DIRECT_CHAT.test(readFileSync(join(ROOT, rel), 'utf8')));
     expect(offenders).toEqual([]);
   });
 
   it('no edge function calls an embedding endpoint except through _shared/embed', () => {
-    const offenders = sources(ROOT)
-      .map(p => relative(ROOT, p))
+    const offenders = relSources()
       .filter(rel => DIRECT_EMBEDDING.test(readFileSync(join(ROOT, rel), 'utf8')));
     expect(offenders).toEqual([]);
   });
 
   it('no function defaults to gemini-2.5-flash or 2.5-pro, which Google no longer serves to this project', () => {
     const RETIRED = /"google\/gemini-2\.5-(flash|pro)"/;
-    const offenders = sources(ROOT)
-      .map(p => relative(ROOT, p))
+    const offenders = relSources()
       .filter(rel => RETIRED.test(readFileSync(join(ROOT, rel), 'utf8')));
     expect(offenders).toEqual([]);
   });
