@@ -13,7 +13,11 @@
  *
  * Not covered here, and disclosed in the privacy policy instead: moderation
  * of posts about to be published (a safety function every post goes through),
- * and face checks for the verified badge (which have their own consent step).
+ * the embeddings made from what is posted (recommendations), translation of
+ * posts in the feed (lib/feed/feedTranslation.ts), and face checks for the
+ * verified badge (which have their own consent step). The Settings row for this
+ * switch must therefore name the four features it covers, not say that nothing
+ * leaves the device: test/privacyClaims.test.ts pins that.
  */
 
 import { createConsentGate } from './consentGate';
