@@ -316,13 +316,19 @@ sequenceDiagram
     else avatars
         W-->>V: short TTL, revalidated (fixed key, overwritten in place)
     else feed media
-        W-->>V: immutable, cached for a year (content-addressed)
+        W-->>V: immutable for the client, a year (content-addressed)<br/>the edge keeps its own copy for 5 minutes
     end
     Note over W,R: dm-media is different: only members of the<br/>conversation may read it
 ```
 
 - The worker is the **only** thing that can mint upload signatures, so it is the single place that
   decides who may write where.
+- **The edge copy and the client header are different things.** Post media is `immutable` for a year
+  so a phone never re-fetches it, but the copy Cloudflare's edge keeps is stored for
+  `EDGE_TTL_SECONDS` (5 minutes, `cloudflare/mediaPolicy.ts`). Deleting an account purges R2 and
+  cannot reach the edge (the Cache API is per data centre, and workers.dev has no zone to purge), so
+  that lifetime is how long a deleted person's media can still be served from the edge. It was a
+  year. What is already on viewers' phones is out of reach, as on any platform.
 - Size ceilings are enforced **after** upload by a 15-minute sweep, because a presigned `PUT`
   cannot carry a length limit.
 - Moderation of images happens when the *post* is judged, not at upload.

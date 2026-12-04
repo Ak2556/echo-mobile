@@ -67,6 +67,33 @@ export function uploadPathAllowed(path: string): boolean {
 }
 
 /**
+ * How long the edge may keep serving a public media object after it has been
+ * deleted from R2: five minutes, the same window a withdrawable build gets.
+ *
+ * What a /media response tells CLIENTS is a separate matter: post media is still
+ * `immutable` for a year, so a phone never re-fetches what it has. But the copy
+ * the edge itself keeps is stored with this lifetime and not that one. Deleting
+ * an account purges R2 and cannot reach the edge: the Cache API is per data
+ * centre, the copies sit in whichever centres served the viewers, and workers.dev
+ * has no zone to purge. A year-long copy therefore kept a deleted person's photos
+ * publicly readable at their old URL for up to a year. With this, it is minutes,
+ * wherever the copy is, and the cost is one R2 read per object per centre per
+ * window instead of one a year.
+ */
+export const EDGE_TTL_SECONDS = 300;
+
+/**
+ * True for a copy stored before the edge lifetime was bounded: it carries the
+ * client header (`immutable`, a year), and the edge would honour that for the
+ * rest of the year. Such a copy is not served; the request goes to R2, which
+ * either still has the object (and the copy is replaced with a short one) or
+ * does not (and the answer is the 404 it should have been).
+ */
+export function isUnboundedEdgeCopy(stored: Headers): boolean {
+  return /\bimmutable\b/i.test(stored.get('Cache-Control') ?? '');
+}
+
+/**
  * Headers for a /media response, derived from what R2 stored.
  *
  * Every response gets nosniff and a sandboxing CSP. Opening a media URL as a
