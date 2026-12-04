@@ -14,9 +14,14 @@
 import { readFile, stat } from 'node:fs/promises';
 import { gzip } from 'node:zlib';
 import { promisify } from 'node:util';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const gz = promisify(gzip);
+
+// The names in the breakdown mirror the URLs the page uses ("media/a.png"), so
+// they are written with forward slashes on every platform, not "media\a.png".
+const posix = p => p.split(sep).join('/');
 
 export const BUDGET_BYTES = 900_000;
 
@@ -54,7 +59,7 @@ export async function measurePage(htmlPath, siteRoot) {
       }
       if (seen.has(candidate)) continue;
       seen.add(candidate);
-      breakdown.push({ file: relative(site, candidate), gzip: (await gz(await readFile(candidate), { level: 9 })).length });
+      breakdown.push({ file: posix(relative(site, candidate)), gzip: (await gz(await readFile(candidate), { level: 9 })).length });
       continue;
     }
     const clean = ref.split('?')[0].split('#')[0];
@@ -69,16 +74,19 @@ export async function measurePage(htmlPath, siteRoot) {
       // Silently skipping here would make a broken path indistinguishable from
       // a lighter page — the budget would go DOWN when an image 404s, which is
       // exactly backwards.
-      missing.push(relative(root, abs));
+      missing.push(posix(relative(root, abs)));
       continue;
     }
-    breakdown.push({ file: relative(root, abs), gzip: (await gz(await readFile(abs), { level: 9 })).length });
+    breakdown.push({ file: posix(relative(root, abs)), gzip: (await gz(await readFile(abs), { level: 9 })).length });
   }
 
   return { total: breakdown.reduce((n, b) => n + b.gzip, 0), breakdown, missing };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Compared as file URLs: `file://${process.argv[1]}` is `file://C:\...` on Windows,
+// which never equals import.meta.url (`file:///C:/...`), so the CLI exited 0 having
+// checked nothing. pathToFileURL gives the same string on Linux and the right one here.
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const target = process.argv[2] ?? join(process.cwd(), 'public/download/index.html');
   const siteRoot = process.argv[3] ?? join(process.cwd(), 'public');
   const { total, breakdown, missing } = await measurePage(target, siteRoot);

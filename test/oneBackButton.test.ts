@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { posix } from './posix';
 
 /**
  * Back is one control: the same arrow, the same 44 pt target, the same place and the same
@@ -10,7 +11,7 @@ import { describe, expect, it } from 'vitest';
  */
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap(f => {
-    const abs = join(dir, f);
+    const abs = posix(join(dir, f));
     if (statSync(abs).isDirectory()) return walk(abs);
     return abs.endsWith('.tsx') && !abs.endsWith('.test.tsx') ? [abs] : [];
   });

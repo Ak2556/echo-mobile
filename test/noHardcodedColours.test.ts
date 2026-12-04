@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { posix } from './posix';
 
 const ROOT = resolve(__dirname, '..');
 
@@ -31,7 +32,7 @@ describe('hard-coded colours', () => {
   it('no screen under app/ contains a quoted hex colour', () => {
     const offenders: string[] = [];
     for (const f of files(join(ROOT, 'app'))) {
-      const rel = relative(ROOT, f);
+      const rel = posix(relative(ROOT, f));
       if (CONTENT.has(rel)) continue;
       readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
         if (HEX.test(line)) offenders.push(`${rel}:${i + 1}: ${line.trim().slice(0, 100)}`);

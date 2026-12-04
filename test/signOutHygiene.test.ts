@@ -14,6 +14,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { posix } from './posix';
 
 const calls: string[] = [];
 /** Runs after each recorded write — lets a test sign out mid-drain. */
@@ -97,7 +98,7 @@ describe('sign-out scope', () => {
   function sources(dir: string): string[] {
     return readdirSync(resolve(root, dir), { withFileTypes: true, recursive: true })
       .filter(e => e.isFile() && /\.(ts|tsx)$/.test(e.name) && !/\.test\.tsx?$/.test(e.name))
-      .map(e => resolve(e.parentPath, e.name).slice(root.length + 1));
+      .map(e => posix(resolve(e.parentPath, e.name).slice(root.length + 1)));
   }
 
   it('every sign-out outside account deletion is local', () => {
@@ -126,7 +127,7 @@ describe('the E2EE device key outlives sign-out', () => {
       for (const e of readdirSync(resolve(root, dir), { withFileTypes: true, recursive: true })) {
         if (!e.isFile() || !/\.(ts|tsx)$/.test(e.name) || /\.test\.tsx?$/.test(e.name)) continue;
         const file = resolve(e.parentPath, e.name);
-        if (/forgetLocalDevice\(/.test(readFileSync(file, 'utf8'))) users.push(file.slice(root.length + 1));
+        if (/forgetLocalDevice\(/.test(readFileSync(file, 'utf8'))) users.push(posix(file.slice(root.length + 1)));
       }
     }
     expect(users.sort()).toEqual(['app/delete-account.tsx', 'lib/e2ee/deviceKeys.ts']);
@@ -141,7 +142,7 @@ describe('edge functions keep provider keys out of URLs and responses', () => {
 
   it('no function puts an API key in a query string', () => {
     const offenders = files.filter(f => /[?&]key=\$\{/.test(readFileSync(f, 'utf8')));
-    expect(offenders.map(f => f.slice(root.length + 1))).toEqual([]);
+    expect(offenders.map(f => posix(f.slice(root.length + 1)))).toEqual([]);
   });
 
   it('voice-command returns no raw error detail to the client', () => {

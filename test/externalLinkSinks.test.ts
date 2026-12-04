@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { isSafeExternalUrl } from '../lib/routing/urlSafety';
+import { posix } from './posix';
 
 /**
  * A link somebody else typed must go through openExternalUrl. Linking.openURL
@@ -35,7 +36,7 @@ describe('opening links that other people chose', () => {
     const offenders: string[] = [];
     for (const dir of DIRS) {
       for (const file of sources(join(ROOT, dir))) {
-        const rel = relative(ROOT, file);
+        const rel = posix(relative(ROOT, file));
         if (rel in ALLOWED) continue;
         readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
           if (/Linking\.openURL\(/.test(line)) offenders.push(`${rel}:${i + 1}`);
