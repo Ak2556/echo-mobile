@@ -549,6 +549,7 @@ function RootLayout() {
           <Stack.Screen name="badges" options={{ presentation: 'card' }} />
           <Stack.Screen name="quests" options={{ presentation: 'card' }} />
           <Stack.Screen name="year-in-echo" options={{ presentation: 'card' }} />
+          <Stack.Screen name="insights" options={{ presentation: 'card' }} />
           <Stack.Screen name="e/[id]" options={{ presentation: 'card' }} />
           <Stack.Screen name="evolution/[rootId]" options={{ presentation: 'card' }} />
           <Stack.Screen name="remix/[id]" options={{ presentation: 'card' }} />
