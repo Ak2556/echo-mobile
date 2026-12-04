@@ -11,6 +11,8 @@ interface TrendChartProps {
   metric: InsightMetric;
   /** "Views per day", already translated. */
   title: string;
+  /** The period's total, for a number whose days do not add up to it (people reached). */
+  total?: number;
   locale?: string;
   isRTL?: boolean;
 }
@@ -21,10 +23,10 @@ interface TrendChartProps {
  * The bars are decoration for a screen reader. The chart is announced as one image whose label
  * carries the same facts the caption under it shows: the total, the busiest day and the range.
  */
-export function TrendChart({ daily, metric, title, locale, isRTL }: TrendChartProps) {
+export function TrendChart({ daily, metric, title, total, locale, isRTL }: TrendChartProps) {
   const { colors, fontSizes, font } = useTheme();
   const values = seriesFor(daily, metric);
-  const facts = trendFacts(daily, metric);
+  const facts = trendFacts(daily, metric, total);
   const max = facts.peak?.value ?? 0;
   const first = daily[0]?.day;
   const last = daily[daily.length - 1]?.day;

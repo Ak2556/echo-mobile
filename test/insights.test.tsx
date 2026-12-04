@@ -42,17 +42,18 @@ vi.mock('../lib/i18n/i18n', async importOriginal => {
 import { useAppStore } from '../store/useAppStore';
 import { parseInsights } from '../lib/insights/insights';
 
-const day = (d: string, o: Record<string, number> = {}) => ({ day: d, views: 0, likes: 0, comments: 0, reposts: 0, followers: 0, ...o });
+const day = (d: string, o: Record<string, number> = {}) => ({ day: d, views: 0, viewers: 0, likes: 0, comments: 0, reposts: 0, followers: 0, ...o });
 
 const PAYLOAD = {
   days: 30,
   tz: 'UTC',
   from: '2026-11-05',
   to: '2026-12-04',
-  totals: { views: 40, likes: 6, comments: 3, reposts: 1, followers: 2 },
-  previous: { views: 20, likes: 6, comments: 4, reposts: 0, followers: 0 },
-  all_time: { echoes: 12, views: 321, likes: 88, comments: 17, reposts: 5, followers: 14 },
-  daily: [day('2026-12-02', { views: 10, likes: 1 }), day('2026-12-03', { views: 30, likes: 5 }), day('2026-12-04')],
+  totals: { views: 40, viewers: 7, likes: 6, comments: 3, reposts: 1, followers: 2 },
+  previous: { views: 20, viewers: 5, likes: 6, comments: 4, reposts: 0, followers: 0 },
+  all_time: { echoes: 12, likes: 88, comments: 17, reposts: 5, followers: 14 },
+  // 4 and 5 viewers on two days, 7 different people over the period: the days do not add up to it.
+  daily: [day('2026-12-02', { views: 10, viewers: 4, likes: 1 }), day('2026-12-03', { views: 30, viewers: 5, likes: 5 }), day('2026-12-04')],
   top_viewed: [
     { id: 'e1', title: 'T', prompt: 'What I think about long walks', response: '', post_type: 'text', created_at: '2026-12-01T09:00:00Z', views: 30, likes: 5, comments: 2, reposts: 1 },
     { id: 'e2', title: 'Photo post', prompt: 'Photo post', response: '', post_type: 'photo', created_at: '2026-11-20T09:00:00Z', views: 10, likes: 1, comments: 1, reposts: 0 },
@@ -103,7 +104,7 @@ describe('Insights screen', () => {
   });
 
   it('gives a new account a real empty state that leads to posting', async () => {
-    show({ ...PAYLOAD, all_time: { echoes: 0, views: 0, likes: 0, comments: 0, reposts: 0, followers: 0 }, totals: {}, previous: {}, daily: [], top_viewed: [], top_engaged: [] });
+    show({ ...PAYLOAD, all_time: { echoes: 0, likes: 0, comments: 0, reposts: 0, followers: 0 }, totals: {}, previous: {}, daily: [], top_viewed: [], top_engaged: [] });
     await mount();
     expect(screen.getByText('Nothing to measure yet')).toBeTruthy();
     expect(screen.queryByText('Engagement rate')).toBeNull();
@@ -113,10 +114,12 @@ describe('Insights screen', () => {
 
   it('shows the totals with how each moved from the period before', async () => {
     await mount();
-    const views = screen.getByRole('button', { name: /^Views, 40\./ });
-    expect(views.getAttribute('aria-label')).toContain('Up 100%');
+    // A real base is told as a percentage.
+    expect(screen.getByRole('button', { name: /^Views, 40\./ }).getAttribute('aria-label')).toContain('Up 100%');
     expect(screen.getByRole('button', { name: /^Likes, 6\./ }).getAttribute('aria-label')).toContain('No change');
-    expect(screen.getByRole('button', { name: /^Comments, 3\./ }).getAttribute('aria-label')).toContain('Down 25%');
+    // A tiny base is told as a count: 5 to 7 people, 4 to 3 comments. A percentage would swing wildly.
+    expect(screen.getByRole('button', { name: /^People reached, 7\./ }).getAttribute('aria-label')).toContain('Up 2 compared');
+    expect(screen.getByRole('button', { name: /^Comments, 3\./ }).getAttribute('aria-label')).toContain('Down 1 compared');
     // Nothing last period and something now is "New", not an infinite percentage.
     expect(screen.getByRole('button', { name: /^Re-echoes, 1\./ }).getAttribute('aria-label')).toContain('New');
     expect(screen.getByRole('button', { name: /^New followers, 2\./ }).getAttribute('aria-label')).toContain('New');
@@ -160,6 +163,26 @@ describe('Insights screen', () => {
     expect(screen.getByRole('button', { name: /^Views, 40/ }).getAttribute('aria-selected')).toBe('false');
   });
 
+  it('charts people reached and totals them as the distinct people of the period, not the sum of the days', async () => {
+    await mount();
+    fireEvent.click(screen.getByRole('button', { name: /^People reached, 7\./ }));
+    const label = screen.getByRole('img').getAttribute('aria-label')!;
+    expect(label).toContain('People reached per day');
+    // 4 + 5 daily viewers, but 7 different people over the period: the server's distinct count wins.
+    expect(label).toContain('Total 7');
+    expect(label).not.toContain('Total 9');
+  });
+
+  it('warns that an engagement rate on very few views can swing', async () => {
+    await mount();
+    expect(screen.queryByText('Based on very few views, so it can swing a lot.')).toBeNull();
+    cleanup();
+    show({ ...PAYLOAD, totals: { views: 4, viewers: 2, likes: 3, comments: 0, reposts: 0, followers: 0 }, previous: null });
+    await mount();
+    expect(screen.getByText('Based on very few views, so it can swing a lot.')).toBeTruthy();
+    expect(screen.getByLabelText(/^Engagement rate, 75%.*very few views/)).toBeTruthy();
+  });
+
   it('says a quiet period was quiet, and still shows the screen', async () => {
     show({
       ...PAYLOAD,
@@ -200,17 +223,18 @@ describe('Insights screen', () => {
     expect(screen.queryByText('Photo post')).toBeNull();
   });
 
-  it('shows the lifetime counters the feed shows', async () => {
+  it('shows lifetime figures that leave out views, which cannot be known past 90 days', async () => {
     await mount();
     const allTime = screen.getByText('All time').parentElement!;
-    expect(within(allTime).getByLabelText('Views, 321')).toBeTruthy();
+    expect(within(allTime).getByLabelText('Likes, 88')).toBeTruthy();
     expect(within(allTime).getByLabelText('Echoes, 12')).toBeTruthy();
     expect(within(allTime).getByLabelText('Followers, 14')).toBeTruthy();
+    expect(within(allTime).queryByLabelText(/^Views/)).toBeNull();
   });
 
   it('never names a person', async () => {
     await mount();
-    expect(screen.getByText(/never show who viewed, liked or followed/)).toBeTruthy();
+    expect(screen.getByText(/never show who viewed, liked or followed, and leave out your own/)).toBeTruthy();
   });
 
   it('lays the period control out right-to-left in a right-to-left language', async () => {
@@ -229,5 +253,6 @@ describe('Insights screen', () => {
     expect(screen.getByRole('tab', { name: 'पिछले 7 दिन' })).toBeTruthy();
     expect(screen.getByText('सबसे ज़्यादा देखे गए')).toBeTruthy();
     expect(screen.getByRole('button', { name: /^पसंद, 6\./ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^पहुंचे लोग, 7\./ })).toBeTruthy();
   });
 });

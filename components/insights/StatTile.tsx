@@ -12,13 +12,16 @@ export function describeChange(change: Change | null, locale?: string): { visibl
   if (!change) return null;
   const against = ttx('compared with the previous period');
   switch (change.kind) {
-    case 'up': {
-      const pct = formatPercent(change.percent / 100, locale);
-      return { visible: pct, spoken: `${ttx('Up')} ${pct} ${against}` };
-    }
+    case 'up':
     case 'down': {
+      const word = change.kind === 'up' ? ttx('Up') : ttx('Down');
+      // Against a tiny base a percentage swings wildly (1 to 3 is "200%"), so say how many instead.
+      if (change.small) {
+        const n = formatCount(change.by, locale);
+        return { visible: `${change.kind === 'up' ? '+' : '−'}${n}`, spoken: `${word} ${n} ${against}` };
+      }
       const pct = formatPercent(change.percent / 100, locale);
-      return { visible: pct, spoken: `${ttx('Down')} ${pct} ${against}` };
+      return { visible: pct, spoken: `${word} ${pct} ${against}` };
     }
     case 'new':
       return { visible: ttx('New'), spoken: `${ttx('New')}, ${against}` };
