@@ -17,7 +17,16 @@ describe('single photo frame', () => {
   it('uses the learned shape on a phone, and the fixed height until it is known', () => {
     expect(singlePhotoFrame(390, 844, undefined)).toEqual({ height: PHONE_MEDIA_HEIGHT });
     expect(singlePhotoFrame(390, 844, 0.8)).toEqual({ width: '100%', aspectRatio: 0.8 });
-    expect(singlePhotoFrame(820, 1180, 0.8)).toEqual(singleMediaFrame(820, 1180));
+    // An upright iPad uses its 3:4 frame until the shape is known.
+    expect(singlePhotoFrame(820, 1180, undefined)).toEqual(singleMediaFrame(820, 1180));
+  });
+
+  it('follows the photo on an upright iPad too, capped at 62% of the screen height', () => {
+    // A landscape photo used to be cut to the 3:4 portrait frame; now its frame is its own shape.
+    expect(singlePhotoFrame(820, 1180, 4 / 3)).toEqual({ width: '100%', aspectRatio: 4 / 3, maxHeight: 1180 * 0.62 });
+    expect(singlePhotoFrame(820, 1180, PHOTO_ASPECT_MIN)).toEqual({ width: '100%', aspectRatio: PHOTO_ASPECT_MIN, maxHeight: 1180 * 0.62 });
+    // A landscape iPad is not "upright": same frame as a phone.
+    expect(singlePhotoFrame(1180, 820, 4 / 3)).toEqual({ width: '100%', aspectRatio: 4 / 3 });
   });
 
   it('remembers a shape per URI for the next render of the same photo', () => {
