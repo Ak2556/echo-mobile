@@ -9,7 +9,8 @@ import { ArrowClockwise, ImageSquare, MagnifyingGlassPlus } from 'phosphor-react
 import { useTheme } from '../../lib/ui/theme';
 import { ZoomableImageViewer } from '../ui/ZoomableImageViewer';
 import { MEDIA_FADE_MS, mediaPlaceholderTint } from './mediaPlaceholder';
-import { isTabletPortrait, knownPhotoAspect, PHOTO_CROP_POSITION, rememberPhotoAspect, singlePhotoFrame } from '../../lib/media/mediaFrame';
+import { isTabletPortrait, knownPhotoAspect, rememberPhotoAspect, singlePhotoFrame } from '../../lib/media/mediaFrame';
+import { STAGE } from '../../lib/ui/fixedColors';
 import { useDataSaverPhoto } from '../../lib/media/dataSaverImages';
 import { usePhotoRetry } from '../../lib/media/usePhotoRetry';
 import { useAppStore } from '../../store/useAppStore';
@@ -51,10 +52,9 @@ interface MediaGridProps {
  * the new one decodes, and without a tint and a `transition` the image pops in
  * against grey.
  */
-function GridImage({ uri, onSize, centered = false, priority }: {
+function GridImage({ uri, onSize, priority }: {
   uri: string;
   onSize?: (width: number, height: number) => void;
-  centered?: boolean;
   /** Which of the downloads waiting for a turn goes first; the page on screen is high, its neighbours low. */
   priority?: 'low' | 'normal' | 'high';
 }) {
@@ -62,6 +62,9 @@ function GridImage({ uri, onSize, centered = false, priority }: {
   const { held, load } = useDataSaverPhoto(uri, dataSaver);
   // expo-image asks once and leaves a failed photo as its background tint for good; this asks again.
   const retry = usePhotoRetry(uri);
+  // The tint is what a photo loads against. Once it is in, anything the photo does not cover (a page
+  // of another shape than the frame, a very tall or wide shot) is black, as behind the viewer.
+  const [loadedUri, setLoadedUri] = useState<string | null>(null);
   // Data Saver: nothing is downloaded until the person asks for this photo.
   if (held) return <HeldPhoto uri={uri} onLoad={load} />;
   if (retry.failed) return <FailedPhoto uri={uri} onRetry={retry.retry} />;
@@ -70,14 +73,13 @@ function GridImage({ uri, onSize, centered = false, priority }: {
       // A retry is a new view, hence a new request: the same view told the same source would not ask again.
       key={retry.generation}
       source={{ uri }}
-      style={{ width: '100%', height: '100%', backgroundColor: mediaPlaceholderTint(uri) }}
-      contentFit="cover"
-      // Upper-third crop, so a portrait photo keeps the face rather than the chest.
-      // Not for carousel pages: a page whose photo is a different shape from the
-      // frame gets that percentage applied to free space of either sign, which
-      // pushed it down and left a band of tint along its top. Those centre.
-      contentPosition={centered ? undefined : PHOTO_CROP_POSITION}
-      onLoad={e => { retry.onLoad(); onSize?.(e.source.width, e.source.height); }}
+      style={{ width: '100%', height: '100%', backgroundColor: loadedUri === uri ? STAGE : mediaPlaceholderTint(uri) }}
+      // The whole photo, in the shape it was uploaded. The frame takes the photo's own shape
+      // (see singlePhotoFrame), so an ordinary photo fills it; one outside the frame's limits, or a
+      // later page of a carousel that is a different shape from the first, sits inside it centred
+      // with black either side. It used to be `cover`, which cut those photos down to the frame.
+      contentFit="contain"
+      onLoad={e => { setLoadedUri(uri); retry.onLoad(); onSize?.(e.source.width, e.source.height); }}
       onError={retry.onError}
       priority={priority}
       cachePolicy="memory-disk"
@@ -199,7 +201,8 @@ function MediaGridView({ uris, items, onOpenVideo, height, allowDownloads = fals
 
       {/* 2 or more: one page per photo, swiped sideways. A page is a photo or the post's
           video. It takes the first photo's frame, as a single photo does, so a post is the
-          same height either way. */}
+          same height either way. A later photo of another shape is shown whole inside that
+          frame, not cut to it. */}
       {isPhotoCarousel(pages.length) && (
         <PhotoCarousel
           pages={pages}
@@ -307,7 +310,7 @@ function PhotoCarousel({ pages, frame, borderRadius, fallbackWidth, onOpenPhoto,
               style={{ width: pageW, height: size?.h ?? '100%' }}
             >
               {shouldLoadPage(i, page, count) ? (
-                <GridImage uri={p.uri} onSize={i === firstPhotoPage ? onFirstSize : undefined} centered priority={i === page ? 'high' : 'low'} />
+                <GridImage uri={p.uri} onSize={i === firstPhotoPage ? onFirstSize : undefined} priority={i === page ? 'high' : 'low'} />
               ) : (
                 // Out of reach of the next swipe: the tint alone, and no download yet.
                 <View style={{ flex: 1, backgroundColor: mediaPlaceholderTint(p.uri) }} />

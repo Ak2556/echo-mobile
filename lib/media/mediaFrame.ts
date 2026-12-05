@@ -12,20 +12,21 @@ export const PHONE_MEDIA_HEIGHT = 240;
 /**
  * Where a cropped photo is cut, as CSS object-position (expo-image follows it).
  *
- * The 240pt frame shows under half of a portrait photo, and a centred crop keeps
- * the middle: a 3:4 shot of a person lost the head and kept the chest (iPhone,
- * 2026-11-25). Faces sit in the upper third. 15% puts a point about 28% down a 3:4
- * or 9:16 photo near the frame's middle. Landscape photos barely overflow
+ * Only the profile grid crops a photo now (square tiles); a feed photo is shown whole.
+ * A centred crop keeps the middle: a 3:4 shot of a person lost the head and kept the
+ * chest (iPhone, 2026-11-25). Faces sit in the upper third. 15% puts a point about 28%
+ * down a 3:4 or 9:16 photo near the frame's middle. Landscape photos barely overflow
  * vertically, so for them this is close to a centred crop.
  */
 export const PHOTO_CROP_POSITION = { top: '15%', left: '50%' } as const;
 
 /**
- * The tallest and widest shape a single feed photo is drawn at (width / height).
- * Inside these a photo shows whole; outside, it is cropped to the limit. 3:4 is
- * the phone camera's own shape, so an ordinary photo is never cut; a 9:16 screen-
- * tall shot becomes 3:4 (about 480pt on a phone) rather than filling the screen.
- * 1.91:1 is the widest a landscape gets before it turns into a sliver.
+ * The tallest and widest shape a feed photo's FRAME is drawn at (width / height).
+ * Inside these the frame is the photo's own shape and it fills it. Outside, the frame
+ * stops at the limit and the photo sits whole inside it with black either side; it is
+ * not cropped. 3:4 is the phone camera's own shape; a 9:16 screen-tall shot gets a 3:4
+ * frame (about 480pt on a phone) rather than filling the screen. 1.91:1 is the widest
+ * a landscape gets before it turns into a sliver.
  */
 export const PHOTO_ASPECT_MIN = 3 / 4;
 export const PHOTO_ASPECT_MAX = 1.91;
@@ -59,11 +60,14 @@ export function rememberPhotoAspect(uri: string, width: number, height: number):
 /**
  * The frame for one photo: its own clamped shape once known, so the whole photo
  * shows instead of a 240pt strip of it (a 3:4 portrait lost half, iPhone
- * 2026-11-25). An upright iPad keeps its 3:4 frame.
+ * 2026-11-25). Until the shape is known an upright iPad uses its 3:4 frame; once it is,
+ * the iPad follows the photo too, capped at 62% of the screen height (the photo then
+ * sits inside the capped frame whole), so a landscape photo is not cut to a portrait.
  */
 export function singlePhotoFrame(windowWidth: number, windowHeight: number, aspect: number | undefined) {
-  if (aspect === undefined || isTabletPortrait(windowWidth, windowHeight)) {
-    return singleMediaFrame(windowWidth, windowHeight);
+  if (aspect === undefined) return singleMediaFrame(windowWidth, windowHeight);
+  if (isTabletPortrait(windowWidth, windowHeight)) {
+    return { width: '100%' as const, aspectRatio: aspect, maxHeight: windowHeight * 0.62 };
   }
   return { width: '100%' as const, aspectRatio: aspect };
 }
