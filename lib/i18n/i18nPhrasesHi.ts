@@ -1517,6 +1517,7 @@ export const HI_BULK: Record<string, string> = {
   'Edit profile': 'प्रोफ़ाइल संपादित करें',
   'Display name': 'प्रदर्शित नाम',
   // Insights (app/insights.tsx, components/insights/*)
+  'Echoes': 'Echoes',
   'Insights': 'इनसाइट्स',
   '7 days': '7 दिन',
   '30 days': '30 दिन',

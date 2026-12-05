@@ -25,7 +25,7 @@ describe('privacy policy discloses the mood tone', () => {
 
   it('is version 3.4 so everyone is asked to agree again to the new processing', () => {
     expect(policy).toMatch(/PRIVACY_VERSION = '3\.4'/);
-    expect(policy).toMatch(/PRIVACY_UPDATED = 'November 30, 2026'/);
+    expect(policy).toMatch(/PRIVACY_UPDATED = 'December 4, 2026'/);
   });
 
   it('says what is sent, for how long, and where to turn it off', () => {
