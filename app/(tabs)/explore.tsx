@@ -29,6 +29,7 @@ import { isSupabaseRemote } from '../../lib/core/remoteConfig';
 import { track } from '../../lib/core/analytics';
 import { useResponsiveLayout } from '../../lib/ui/responsive';
 import { useVideoPoster } from '../../lib/media/videoPoster';
+import { videoContentKind } from '../../lib/media/videoMedia';
 import { MINI_APP_CATALOG } from '../../lib/mini-apps/miniAppCatalog';
 import { MiniAppIcon } from '../../components/mini-apps/MiniAppIcon';
 import { ON_MEDIA } from '../../lib/ui/fixedColors';
@@ -599,12 +600,16 @@ function PillButton({ label, onPress }: { label: string; onPress: () => void }) 
  * fixed number of those, and a grid can exhaust them. Tapping the tile opens
  * the echo, which is where playback belongs.
  *
- * Echo does not store a poster frame for uploaded video, so this is a styled
- * placeholder rather than a still from the video itself. Real thumbnails need
- * generating at upload time.
+ * Echo stores no poster for uploaded video, so the still is read from the clip itself, as the
+ * feed's video tile does (lib/media/videoPoster.ts: one frame, two clips at a time, cached). That
+ * is not a player: nothing here can play. Until a frame arrives, or for a clip that gives none (an
+ * HLS playlist has no frame to read), the tile is the tinted placeholder it always was. The grid
+ * showed only that placeholder, even for clips the feed has frames for (2026-12-05, iPhone).
  */
 function ExploreVideoTile({ item, width, height, colors }: { item: any; width: number; height: number; colors: any }) {
   const tint = item.avatarColor || colors.accent;
+  const clip: string | undefined = item.videoUri;
+  const poster = useVideoPoster(clip && videoContentKind(clip) !== 'hls' ? clip : undefined);
   return (
     <View
       style={{ width, height, backgroundColor: colors.surface }}
@@ -612,13 +617,17 @@ function ExploreVideoTile({ item, width, height, colors }: { item: any; width: n
       accessibilityRole="image"
       accessibilityLabel={`Video by ${item.username}. Open to play.`}
     >
-      <LinearGradient
-        colors={[`${tint}55`, `${tint}18`, 'transparent']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0.9, y: 1 }}
-        style={StyleSheet.absoluteFill as any}
-        pointerEvents="none"
-      />
+      {poster ? (
+        <ExpoImage source={poster} style={StyleSheet.absoluteFill} contentFit="cover" transition={160} />
+      ) : (
+        <LinearGradient
+          colors={[`${tint}55`, `${tint}18`, 'transparent']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0.9, y: 1 }}
+          style={StyleSheet.absoluteFill as any}
+          pointerEvents="none"
+        />
+      )}
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <View
           style={{
