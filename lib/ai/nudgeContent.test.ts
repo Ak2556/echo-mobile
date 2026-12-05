@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildPlannedNudges } from './nudgeContent';
 import { emptyModel, recordOpen } from '../retention/engagementModel';
+import { poolFor } from '../notifications/moodCopy';
 
 const at = (h: string) => new Date(`2026-07-18T${h}:00:00`);
 
@@ -96,5 +97,84 @@ describe('buildPlannedNudges', () => {
     );
     expect(out[0].surface).toBe('daily');
     expect(out[1].route).toBe('/mini-apps/tasks');
+  });
+});
+
+describe('buildPlannedNudges — mood tone', () => {
+  const bodies = (tone: 'gentle' | 'hype', kind: 'generic' | 'daily') => poolFor(tone, kind)!.map(l => l.body);
+  const dmModel = () => recordOpen(emptyModel(), at('10:00'), 'dm');
+
+  it('gentle drops streak, habit, focus and best-streak guilt entirely', () => {
+    const out = buildPlannedNudges(
+      emptyModel(),
+      {
+        streakAtRisk: { name: 'Reading', streak: 6 }, habitsRemaining: 3,
+        focusGoal: { done: 2, goal: 8 }, bestStreak: { name: 'Meditation', streak: 12 },
+      },
+      [9, 14, 19],
+      { tone: 'gentle' },
+    );
+    expect(out).toHaveLength(3);
+    for (const n of out) {
+      expect(bodies('gentle', 'generic')).toContain(n.body);
+      expect(n.body).not.toMatch(/Reading|Meditation/);
+    }
+  });
+
+  it('gentle keeps an unanswered daily question, in its own softer words', () => {
+    const out = buildPlannedNudges(emptyModel(), { dailyUnanswered: true }, [10], { tone: 'gentle' });
+    expect(out[0].surface).toBe('daily');
+    expect(bodies('gentle', 'daily')).toContain(out[0].body);
+  });
+
+  it('gentle still tells you about people who wrote to you', () => {
+    const out = buildPlannedNudges(emptyModel(), { unreadDMs: 2 }, [10], { tone: 'gentle' });
+    expect(out[0].surface).toBe('dm');
+  });
+
+  it('gentle ignores favourite mini-apps in favour of its own pool', () => {
+    const out = buildPlannedNudges(emptyModel(), { favoriteMiniApps: ['habits'] }, [10], { tone: 'gentle' });
+    expect(bodies('gentle', 'generic')).toContain(out[0].body);
+    expect(out[0].route).toBeUndefined();
+  });
+
+  it('hype celebrates instead of scolding', () => {
+    expect(bodies('hype', 'daily')).toContain(
+      buildPlannedNudges(emptyModel(), { dailyUnanswered: true }, [10], { tone: 'hype' })[0].body,
+    );
+    const habits = buildPlannedNudges(emptyModel(), { habitsRemaining: 3 }, [10], { tone: 'hype' })[0];
+    expect(habits.surface).toBe('tools');
+    expect(habits.route).toBe('/mini-apps/habits');
+    expect(habits.body).toContain('3');
+    const best = buildPlannedNudges(emptyModel(), { bestStreak: { name: 'Meditation', streak: 12 } }, [11], { tone: 'hype' })[0];
+    expect(best.body).toContain('Meditation');
+    expect(best.body).toContain('12');
+    const risk = buildPlannedNudges(emptyModel(), { streakAtRisk: { name: 'Reading', streak: 6 } }, [14], { tone: 'hype' })[0];
+    expect(risk.body).toContain('Reading');
+    expect(risk.body).toContain('6');
+    expect(risk.body).not.toMatch(/\{|\}/);
+  });
+
+  it('hype fills quiet slots from its own pool', () => {
+    const out = buildPlannedNudges(emptyModel(), {}, [10], { tone: 'hype' });
+    expect(bodies('hype', 'generic')).toContain(out[0].body);
+  });
+
+  it('playful and no tone keep today\'s copy, drawn through the injected draw', () => {
+    const keys: string[] = [];
+    const draw = (key: string, pool: { title: string; body: string }[]) => { keys.push(key); return pool[0]; };
+    const none = buildPlannedNudges(dmModel(), {}, [10], { draw });
+    const playful = buildPlannedNudges(dmModel(), {}, [10], { tone: 'playful', draw });
+    expect(none[0].body).toBe('Got something to say? Your people are a tap away.');
+    expect(playful[0].body).toBe(none[0].body);
+    expect(keys).toEqual(['playful:dm', 'playful:dm']);
+  });
+
+  it('draws mini-app filler through the draw as well', () => {
+    const keys: string[] = [];
+    const draw = (key: string, pool: { title: string; body: string }[]) => { keys.push(key); return pool[0]; };
+    const out = buildPlannedNudges(emptyModel(), { favoriteMiniApps: ['habits'] }, [10], { draw });
+    expect(keys).toEqual(['playful:app:habits']);
+    expect(out[0].route).toBe('/mini-apps/habits');
   });
 });

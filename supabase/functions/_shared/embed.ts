@@ -72,7 +72,7 @@ export async function embedViaOpenRouter(text: string, opts: EmbedOptions = {}):
       "Content-Type": "application/json",
       Authorization: `Bearer ${key}`,
       "HTTP-Referer": "https://github.com/Ak2556/echo-mobile",
-      "X-Title": opts.title ?? "Echo Embeddings",
+      "X-Title": opts.title ?? "EchoX Embeddings",
     },
     body: JSON.stringify({
       model: opts.model ?? embeddingModel(),

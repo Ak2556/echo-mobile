@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { mmkvPersister } from './queryPersister';
 import { persistGet, persistSet } from '../../store/persist';
 import { clearFeedTranslations } from '../feed/feedTranslation';
+import { clearMoodData } from '../retention/mood';
 
 /**
  * Wiping the previous user's data off the device at sign-out.
@@ -39,6 +40,12 @@ export async function clearLocalUserData(): Promise<void> {
   try {
     // Translated post text kept so a post is only translated once (lib/feed/feedTranslation.ts).
     clearFeedTranslations();
+  } catch { /* ditto */ }
+
+  try {
+    // The mood check-in and the answer about sharing a tone belong to the
+    // person, not the phone.
+    clearMoodData();
   } catch { /* ditto */ }
 
   try {

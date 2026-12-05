@@ -59,8 +59,8 @@ import {
 } from './entity';
 import { MINIMUM_AGE, ADULT_AGE } from './ageGate';
 
-export const PRIVACY_UPDATED = 'December 4, 2026';
-export const PRIVACY_VERSION = '3.4';
+export const PRIVACY_UPDATED = 'December 5, 2026';
+export const PRIVACY_VERSION = '3.5';
 
 export const PRIVACY_POLICY_MD = `# Privacy Policy
 
@@ -91,6 +91,7 @@ It is written to be read, not to be survived. If anything here is unclear, ask u
 - **Interest and taste signals** — mathematical representations (embeddings) of the content you write and engage with, used to rank your feed and find related posts.
 - **Usage signals** — what you opened and when, for the features you have enabled.
 - **Notification timing** — the hours you usually open EchoX and the part of the app you use most, so reminders arrive when you are likely to want them. This is **on by default**; turn it off in **Settings → Privacy → Personalized Notifications** and we delete it. Your first personalized notification also tells you where that switch is.
+- **Mood tone** — if you use the daily mood check-in, the mood you tap stays on your phone. If you also choose to share it, we store only a tone (gentle, playful or hype) so notifications match your day. It expires after 36 hours, and we delete it when you turn it off in **Settings → Privacy → Mood-based notification tone**.
 
 **We collect automatically:**
 
@@ -116,6 +117,7 @@ We do not collect precise GPS location, calendar, health data from Apple Health 
 | Date of birth | Age assurance and child protection | Legal obligation; legitimate interests |
 | Feed ranking and recommendations | To show you relevant content | Legitimate interests — you can switch to the Latest feed |
 | Personalized notification timing | To send reminders at hours you are usually around | Legitimate interests — on by default, off in one tap (Settings → Privacy) |
+| Mood-based notification tone | To match the wording of notifications to your day | Consent — asked on your first check-in, off in one tap (Settings → Privacy) |
 | AI features | To answer you and act on your instruction | Consent — asked before first use |
 | Face verification | To confirm a verified badge is a real person | Consent — you choose to apply |
 | Health data backup | Sync across your devices, and coaching | Explicit consent — asked before anything is uploaded |
@@ -213,6 +215,7 @@ This means your data crosses borders. Where the law requires a transfer mechanis
 | Voice recordings | Not retained after the command is carried out |
 | AI chat history | Until you delete the conversation, or your account |
 | Push tokens | Until you disable push, or delete your account |
+| Mood tone (if shared) | 36 hours, or until you turn sharing off |
 | Crash diagnostics | About 90 days |
 | Product analytics | Deleted within 30 days of an account-deletion request |
 

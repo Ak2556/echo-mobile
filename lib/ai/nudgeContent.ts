@@ -10,6 +10,7 @@
 
 import { type EngagementModel, type Surface, topSurface } from '../retention/engagementModel';
 import { miniAppById } from '../mini-apps/miniAppCatalog';
+import { type MoodTone, poolFor, fillLine } from '../notifications/moodCopy';
 
 /** Live, best-effort signals gathered at schedule time to pick nudge content.
  *  These are the per-user "reasons" a nudge fires — the more specific, the more
@@ -45,6 +46,14 @@ interface Line { title: string; body: string; }
 function pick<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
 }
+
+/**
+ * How a line is chosen from a pool. `key` names the pool (e.g. "playful:dm") so
+ * a caller can keep a shuffle-bag per pool and avoid repeats; the default is a
+ * plain random pick.
+ */
+export type Draw = (key: string, pool: Line[]) => Line;
+const randomDraw: Draw = (_key, pool) => pick(pool);
 
 // Interest pools keyed by the surface the user opens most. Each is a grab-bag of
 // tones — tease, hype, warm — so repeat exposure doesn't get old.
@@ -102,8 +111,8 @@ const SURFACE_POOL: Record<string, Line[]> = {
   ],
 };
 
-function surfaceLine(surface: string): Line {
-  return pick(SURFACE_POOL[surface] ?? SURFACE_POOL.chat);
+function surfaceLine(surface: string, draw: Draw): Line {
+  return draw(`playful:${surface}`, SURFACE_POOL[surface] ?? SURFACE_POOL.chat);
 }
 
 // Playful, action-oriented copy per mini-app, keyed by catalog id. Anything not
@@ -175,10 +184,10 @@ function genericAppLines(name: string): Line[] {
   ];
 }
 
-function miniAppNudge(id: string): { title: string; body: string; route?: string } {
+function miniAppNudge(id: string, draw: Draw): { title: string; body: string; route?: string } {
   const app = miniAppById(id);
   const pool = MINI_APP_NUDGE_POOL[id] ?? (app ? genericAppLines(app.name) : SURFACE_POOL.tools);
-  const line = pick(pool);
+  const line = draw(`playful:app:${id}`, pool);
   return { title: line.title, body: line.body, route: app ? String(app.route) : undefined };
 }
 
@@ -291,12 +300,30 @@ function followersLine(n: number): Line {
  * slots (most compelling first); remaining slots point at the mini-apps the user
  * actually uses, or their top interest surface when there are none.
  */
+/** What the mood check-in changes about a plan; both optional. */
+export interface NudgeOptions {
+  /** Fresh mood tone, if the person has one. `playful` is today's voice. */
+  tone?: MoodTone | null;
+  draw?: Draw;
+}
+
 export function buildPlannedNudges(
   model: EngagementModel,
   signals: NudgeSignals,
   hours: number[],
+  opts: NudgeOptions = {},
 ): PlannedNudge[] {
   const interest = topSurface(model) ?? 'chat';
+  const tone = opts.tone ?? null;
+  const draw = opts.draw ?? randomDraw;
+  // A rough day gets no streak-guilt: the lines that scold are dropped, not softened.
+  const gentle = tone === 'gentle';
+  const tonePool = (kind: 'generic' | 'daily' | 'streak' | 'habits') =>
+    tone ? poolFor(tone, kind) : null;
+  const toneLine = (kind: 'generic' | 'daily' | 'streak' | 'habits', vars: Record<string, string | number> = {}): Line | null => {
+    const pool = tonePool(kind);
+    return pool ? fillLine(draw(`${tone}:${kind}`, pool), vars) : null;
+  };
 
   const habitsRoute = String(miniAppById('habits')?.route ?? '') || undefined;
   const focusRoute = String(miniAppById('pomodoro')?.route ?? '') || undefined;
@@ -305,19 +332,20 @@ export function buildPlannedNudges(
   // now" reasons lead the day's limited slots. Each pushes one candidate; the
   // scheduler uses the first N (N = learned nudge hours).
   const priority: PlannedNudge[] = [];
-  if (signals.streakAtRisk) {
-    const l = streakLine(signals.streakAtRisk.name, signals.streakAtRisk.streak);
+  if (signals.streakAtRisk && !gentle) {
+    const { name, streak } = signals.streakAtRisk;
+    const l = toneLine('streak', { name, n: streak }) ?? streakLine(name, streak);
     priority.push({ hour: 0, surface: 'tools', title: l.title, body: l.body, route: habitsRoute });
   }
   if (signals.dailyUnanswered) {
-    const l = dailyLine();
+    const l = toneLine('daily') ?? dailyLine();
     priority.push({ hour: 0, surface: 'daily', title: l.title, body: l.body });
   }
-  if (!signals.streakAtRisk && typeof signals.habitsRemaining === 'number' && signals.habitsRemaining > 0) {
-    const l = habitsRemainingLine(signals.habitsRemaining);
+  if (!gentle && !signals.streakAtRisk && typeof signals.habitsRemaining === 'number' && signals.habitsRemaining > 0) {
+    const l = toneLine('habits', { n: signals.habitsRemaining }) ?? habitsRemainingLine(signals.habitsRemaining);
     priority.push({ hour: 0, surface: 'tools', title: l.title, body: l.body, route: habitsRoute });
   }
-  if (signals.focusGoal && signals.focusGoal.done > 0 && signals.focusGoal.done < signals.focusGoal.goal) {
+  if (!gentle && signals.focusGoal && signals.focusGoal.done > 0 && signals.focusGoal.done < signals.focusGoal.goal) {
     const l = focusGoalLine(signals.focusGoal.done, signals.focusGoal.goal);
     priority.push({ hour: 0, surface: 'tools', title: l.title, body: l.body, route: focusRoute });
   }
@@ -329,8 +357,9 @@ export function buildPlannedNudges(
     const l = followersLine(signals.newFollowers);
     priority.push({ hour: 0, surface: 'profile', title: l.title, body: l.body });
   }
-  if (!signals.streakAtRisk && signals.bestStreak && signals.bestStreak.streak >= 5) {
-    const l = bestStreakLine(signals.bestStreak.name, signals.bestStreak.streak);
+  if (!gentle && !signals.streakAtRisk && signals.bestStreak && signals.bestStreak.streak >= 5) {
+    const { name, streak } = signals.bestStreak;
+    const l = toneLine('streak', { name, n: streak }) ?? bestStreakLine(name, streak);
     priority.push({ hour: 0, surface: 'tools', title: l.title, body: l.body, route: habitsRoute });
   }
 
@@ -342,12 +371,14 @@ export function buildPlannedNudges(
     // Fill remaining slots with nudges toward the mini-apps this user actually
     // uses (rotating across them), so the day's pings point at real tools they
     // care about rather than a generic "come back".
+    const filler = toneLine('generic');
+    if (filler) return { hour, surface: interest, title: filler.title, body: filler.body };
     if (favorites.length > 0) {
       const id = favorites[i % favorites.length];
-      const n = miniAppNudge(id);
+      const n = miniAppNudge(id, draw);
       return { hour, surface: 'tools', title: n.title, body: n.body, route: n.route };
     }
-    const line = surfaceLine(interest);
+    const line = surfaceLine(interest, draw);
     return { hour, surface: interest, title: line.title, body: line.body };
   });
 }
