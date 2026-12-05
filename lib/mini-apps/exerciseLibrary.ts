@@ -145,13 +145,26 @@ export interface CatalogExercise {
   equipment: string;
   /** id of a featured EXERCISES entry with an animated demo */
   demoId?: string;
+  /** Done for a time (a run, a plank), not for weight and reps: logging asks for minutes and, for cardio, distance. */
+  timed?: boolean;
 }
+
+/**
+ * The catalog exercises that are done against a clock. Burpees, jumping jacks, box jumps and mountain
+ * climbers sit under Cardio or Core too but are counted in reps, so the group is not what decides it.
+ */
+const TIMED_EXERCISES = new Set([
+  'Treadmill Run', 'Incline Walk', 'Cycling', 'Rowing Machine', 'Elliptical', 'Stair Climber', 'Jump Rope',
+  'Battle Ropes', 'Sprint Intervals', 'Plank', 'Side Plank',
+]);
 
 const slug = (name: string) =>
   name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 function group(muscle: MuscleGroup, rows: [string, string, string?][]): CatalogExercise[] {
-  return rows.map(([name, equipment, demoId]) => ({ id: slug(name), name, muscle, equipment, demoId }));
+  return rows.map(([name, equipment, demoId]) => ({
+    id: slug(name), name, muscle, equipment, demoId, ...(TIMED_EXERCISES.has(name) ? { timed: true } : {}),
+  }));
 }
 
 export const EXERCISE_CATALOG: CatalogExercise[] = [
@@ -280,6 +293,18 @@ export const EXERCISE_CATALOG: CatalogExercise[] = [
     ['Turkish Get-up', 'Kettlebell'],
   ]),
 ];
+
+/** The catalog entry whose name is exactly this (ignoring case and spacing), or undefined. */
+export function catalogExercise(name: string): CatalogExercise | undefined {
+  const key = name.trim().toLowerCase();
+  if (!key) return undefined;
+  return EXERCISE_CATALOG.find(e => e.name.toLowerCase() === key);
+}
+
+/** Whether the catalog lists this exercise as done for a time. A name that is not in the catalog is not timed. */
+export function isTimedExercise(name: string): boolean {
+  return catalogExercise(name)?.timed === true;
+}
 
 /** Substring search over catalog names; empty query returns nothing. */
 export function searchExercises(query: string, limit = 6): CatalogExercise[] {

@@ -29,6 +29,10 @@ export interface SetEntry {
   reps: number;
   /** kg; 0 = bodyweight */
   weight: number;
+  /** A timed set (a run, a plank): seconds on the clock. Such a set has `reps` 0 and `weight` 0. */
+  durationSec?: number;
+  /** A timed set: kilometres covered, when the person entered it. */
+  distanceKm?: number;
 }
 
 export interface WorkoutExercise {
@@ -43,6 +47,8 @@ export interface WorkoutExercise {
    * one weight. Absent on older entries and on routine templates: those mean `sets` identical sets.
    */
   setLog?: SetEntry[];
+  /** Done against a clock, so `setLog` holds durations and `reps` and `weight` are 0. Absent on strength work. */
+  timed?: boolean;
 }
 
 export interface Workout {
@@ -309,19 +315,69 @@ export function topSet(e: WorkoutExercise): SetEntry | null {
 
 /** A logged exercise from its sets: sets, reps and weight are the count and the top set, for everything that reads those. */
 export function exerciseFromSets(name: string, setLog: SetEntry[]): WorkoutExercise {
-  const clean = setLog.filter(set => set.reps > 0);
+  // A timed set counts when it has time on the clock; any other set counts when it has reps.
+  const clean = setLog.filter(set => set.reps > 0 || (set.durationSec ?? 0) > 0);
+  if (clean.length > 0 && clean.every(isTimedSet)) {
+    return { name, sets: clean.length, reps: 0, weight: 0, setLog: clean, timed: true };
+  }
   const top = topSet({ name, sets: clean.length, reps: 0, weight: 0, setLog: clean }) ?? clean[clean.length - 1] ?? { reps: 0, weight: 0 };
   return { name, sets: clean.length, reps: top.reps, weight: top.weight, setLog: clean };
+}
+
+/** A set done for time: seconds on the clock and no reps. */
+export function isTimedSet(set: SetEntry): boolean {
+  return (set.durationSec ?? 0) > 0 && set.reps === 0;
+}
+
+/** Total seconds on the clock across an exercise's sets; 0 for strength work. */
+export function exerciseDurationSec(e: WorkoutExercise): number {
+  return exerciseSets(e).reduce((sum, set) => sum + Math.max(0, set.durationSec ?? 0), 0);
+}
+
+/** Total kilometres across an exercise's sets, when any were entered; 0 otherwise. */
+export function exerciseDistanceKm(e: WorkoutExercise): number {
+  return exerciseSets(e).reduce((sum, set) => sum + Math.max(0, set.distanceKm ?? 0), 0);
+}
+
+/** Total seconds on the clock across a workout. */
+export function workoutDurationSec(w: Workout): number {
+  return w.exercises.reduce((sum, e) => sum + exerciseDurationSec(e), 0);
+}
+
+/** "45 s", "12 min", "12.5 min", "1 h 05 min": whole minutes up to an hour, then hours and minutes. */
+export function formatDuration(totalSec: number): string {
+  const sec = Math.max(0, Math.round(totalSec));
+  if (sec < 60) return `${sec} s`;
+  if (sec < 3600) {
+    const min = Math.round((sec / 60) * 10) / 10;
+    return `${min} min`;
+  }
+  const h = Math.floor(sec / 3600);
+  const m = Math.round((sec - h * 3600) / 60);
+  return `${h} h ${String(m).padStart(2, '0')} min`;
 }
 
 /** "3 × 10 @ 60 kg" when every set matches, "60×10 · 70×8 · 80×5 kg" when the weights differ. */
 export function describeSets(e: WorkoutExercise): string {
   const sets = exerciseSets(e);
   if (sets.length === 0) return '';
+  if (e.timed || sets.every(isTimedSet)) return describeTimed(sets);
   const same = sets.every(set => set.reps === sets[0].reps && set.weight === sets[0].weight);
   if (same) return `${sets.length} × ${sets[0].reps}${sets[0].weight > 0 ? ` @ ${sets[0].weight} kg` : ''}`;
   const weighted = sets.some(set => set.weight > 0);
   return sets.map(set => (weighted ? `${set.weight}×${set.reps}` : String(set.reps))).join(' · ') + (weighted ? ' kg' : ' reps');
+}
+
+/** "30 min", "30 min · 5.2 km", "3 × 2 min", "20 min + 10 min": what a timed exercise shows in the history. */
+function describeTimed(sets: SetEntry[]): string {
+  const km = Math.round(sets.reduce((sum, set) => sum + Math.max(0, set.distanceKm ?? 0), 0) * 100) / 100;
+  const same = sets.every(set => set.durationSec === sets[0].durationSec);
+  const time = sets.length === 1
+    ? formatDuration(sets[0].durationSec ?? 0)
+    : same
+      ? `${sets.length} × ${formatDuration(sets[0].durationSec ?? 0)}`
+      : sets.map(set => formatDuration(set.durationSec ?? 0)).join(' + ');
+  return km > 0 ? `${time} · ${km} km` : time;
 }
 
 export function exerciseVolume(e: WorkoutExercise): number {
