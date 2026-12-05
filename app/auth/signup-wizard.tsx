@@ -770,7 +770,7 @@ export default function SignupWizard() {
                   color: DARK.text, fontSize: fontSizes.heading, ...font.displayBlack, letterSpacing: -0.5,
                   marginBottom: 6,
                 }}>
-                  {tt("Welcome to Echo")}
+                  {tt("Welcome to EchoX")}
                 </Text>
                 <Text style={{ color: DARK.faint, fontSize: 15, marginBottom: 20 }}>
                   {tt("The social network for thinking out loud. Let's set up your account.")}
@@ -987,7 +987,7 @@ export default function SignupWizard() {
                 )}
                 {dobResult?.ok && !dobResult.isAdult && (
                   <Text style={{ color: DARK.soft, fontSize: fontSizes.small, marginTop: 14, lineHeight: 19 }}>
-                    {tt("You'll get Echo without advertising or personalised tracking.")}
+                    {tt("You'll get EchoX without advertising or personalised tracking.")}
                   </Text>
                 )}
               </View>
@@ -1011,7 +1011,7 @@ export default function SignupWizard() {
                   <Text style={{ color: DARK.text, fontWeight: '700', fontSize: fontSizes.body }}>{tt("Continue")}</Text>
                 </AnimatedPressable>
                 <Text style={{ color: DARK.lineStrong, fontSize: fontSizes.meta, textAlign: 'center', marginTop: 12 }}>
-                  {tt("You must be at least")} {MINIMUM_AGE} {tt("to use Echo.")}
+                  {tt("You must be at least")} {MINIMUM_AGE} {tt("to use EchoX.")}
                 </Text>
               </View>
             </View>
@@ -1263,7 +1263,7 @@ export default function SignupWizard() {
                   {tt("How do you think?")}
                 </Text>
                 <Text style={{ color: DARK.faint, fontSize: fontSizes.label, marginBottom: 20, lineHeight: 20 }}>
-                  {tt("3 quick questions to find your intellectual style. It shapes how Echo introduces you.")}
+                  {tt("3 quick questions to find your intellectual style. It shapes how EchoX introduces you.")}
                 </Text>
                 {ARCHETYPE_QUESTIONS.map((q, qi) => (
                   <View key={q.id} style={{ marginBottom: 22 }}>
@@ -1439,13 +1439,13 @@ export default function SignupWizard() {
                   color: DARK.text, fontSize: 26, fontWeight: '800',
                   letterSpacing: -0.5, textAlign: 'center', marginBottom: 10,
                 }}>
-                  {tt("Welcome to Echo,")} {firstName}!
+                  {tt("Welcome to EchoX,")} {firstName}!
                 </Text>
                 <Text style={{
                   color: DARK.faint, fontSize: 15, textAlign: 'center',
                   lineHeight: 22,
                 }}>
-                  {tt("Your profile is ready. Next, make your first Echo.")}
+                  {tt("Your profile is ready. Next, make your first post.")}
                 </Text>
               </View>
 

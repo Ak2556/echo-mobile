@@ -432,7 +432,7 @@ function SearchResults({
               >
                 <Text style={[font.bodyBold, { color: colors.text, fontSize: 13 }]}>#{item.topic}</Text>
                 <Text style={[font.body, { color: colors.textMuted, fontSize: 11, marginTop: 2 }]}>
-                  {item.count} Echo{item.count === 1 ? '' : 'es'}
+                  {item.count} {item.count === 1 ? 'post' : 'posts'}
                 </Text>
               </AnimatedPressable>
             ))}
@@ -491,7 +491,7 @@ function TopicRow({
   // Only the four built-in names are translated: other labels are real topics
   // people wrote, which must show as written.
   const shownLabel = CATEGORY_FALLBACKS.includes(label) ? ttx(label) : label;
-  const countLabel = count > 0 ? `${count} Echo${count === 1 ? '' : 'es'}` : t('explore.startExploring');
+  const countLabel = count > 0 ? `${count} ${count === 1 ? 'post' : 'posts'}` : t('explore.startExploring');
   const picture = cover && !coverFailed ? { uri: cover } : poster;
   return (
     <Pressable

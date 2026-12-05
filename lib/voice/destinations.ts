@@ -51,7 +51,7 @@ export const DESTINATIONS: Record<string, string> = {
   'persona': '/persona',
   'ai memory': '/ai-memory', 'memories': '/ai-memory',
   'target': '/target-progress', 'progress': '/target-progress', 'goal': '/target-progress', 'my goal': '/target-progress',
-  'year in echo': '/year-in-echo', 'my year': '/year-in-echo', 'recap': '/year-in-echo',
+  'year in echo': '/year-in-echo', 'year in echox': '/year-in-echo', 'my year': '/year-in-echo', 'recap': '/year-in-echo',
   // "insights" on its own is an ordinary word ("give me insights on this"): the app only matches it whole.
   'insights': '/insights', 'my insights': '/insights', 'echo insights': '/insights', 'post insights': '/insights', 'my stats': '/insights',
   'इनसाइट': '/insights',

@@ -67,7 +67,7 @@ export function RepostChoiceSheet({ visible, onClose, reposted, onRepost, onRemi
         >
           <View style={{ paddingHorizontal: 20, paddingTop: 18, paddingBottom: 6 }}>
             <Text style={[font.display, { color: colors.text, fontSize: 18, letterSpacing: -0.3 }]}>
-              {ttx("Spread this echo")}
+              {ttx("Spread this post")}
             </Text>
             <Text style={[font.body, { color: colors.textSecondary, fontSize: 13, marginTop: 4 }]}>
               {ttx("Pass it through or build on it with your own take.")}
@@ -78,7 +78,7 @@ export function RepostChoiceSheet({ visible, onClose, reposted, onRepost, onRemi
             <ChoiceRow
               Icon={ArrowsClockwise}
               accent="#22C55E"
-              name={reposted ? 'Undo re-echo' : 'Re-echo'}
+              name={reposted ? 'Undo repost' : 'Re-echo'}
               tagline={reposted
                 ? 'Remove from your followers’ feed'
                 : 'Share as-is. Credits the original author'}

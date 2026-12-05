@@ -106,10 +106,10 @@ export function GetTheAppBanner() {
     >
       <Text style={[font.body, { color: colors.text, fontSize: 13, flex: 1 }]} numberOfLines={2}>
         {offer === 'apk'
-          ? 'Echo works better in the app — voice, notifications and offline.'
+          ? 'EchoX works better in the app — voice, notifications and offline.'
           : offer === 'install'
-            ? 'Install Echo for a faster, full-screen experience.'
-            : 'Echo also has an Android app — voice, notifications and offline.'}
+            ? 'Install EchoX for a faster, full-screen experience.'
+            : 'EchoX also has an Android app — voice, notifications and offline.'}
       </Text>
 
       <Pressable onPress={act} accessibilityRole="button">

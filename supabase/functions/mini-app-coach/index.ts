@@ -121,12 +121,12 @@ Deno.serve(async (req) => {
     const out = await chatCompletion({
       model: COACH_MODEL,
       max_tokens: 1024,
-      title: "Echo Mini-App Coach",
+      title: "EchoX Mini-App Coach",
       messages: [
         {
           role: "system",
           content:
-            "You are Echo, a warm, concise coach inside a productivity app. Ground every point in the user's real numbers. Be specific and encouraging, never generic or preachy. Reply in 2–4 short sentences, no markdown headers, no bullet lists unless truly needed.",
+            "You are a warm, concise coach inside the EchoX productivity app. Ground every point in the user's real numbers. Be specific and encouraging, never generic or preachy. Reply in 2–4 short sentences, no markdown headers, no bullet lists unless truly needed.",
         },
         { role: "user", content: `Here are my ${app} stats:\n${summary}\n\n${ask}` },
       ],

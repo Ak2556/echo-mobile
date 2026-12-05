@@ -42,7 +42,7 @@ describe('push copy', () => {
     const titles = variants((p) => pushTitle('reaction', 'Ana', 'mind_blown', p));
     expect(titles.length).toBeGreaterThanOrEqual(3);
     for (const t of titles) expect(t).toContain('🤯');
-    expect(pushTitle('reaction', 'Ana', 'unknown')).toBe('Ana reacted to your echo');
+    expect(pushTitle('reaction', 'Ana', 'unknown')).toBe('Ana reacted to your post');
   });
 
   it('claims nothing that one like, comment or follow cannot back up', () => {
@@ -60,9 +60,9 @@ describe('push copy', () => {
 
   it('keeps moderation, appeal and rules notifications plain', () => {
     expect(pushTitle('report_urgent', 'x')).toBe('Urgent report: act within 2 hours');
-    expect(pushTitle('rules_reminder', 'x')).toBe("A reminder of Echo's rules");
+    expect(pushTitle('rules_reminder', 'x')).toBe("A reminder of EchoX's rules");
     for (const type of ['report_resolved', 'content_removed', 'appeal_resolved']) {
-      expect(pushTitle(type, 'x')).toBe('Echo');
+      expect(pushTitle(type, 'x')).toBe('EchoX');
       expect(pushBody(type, 'x', 'anything')).toBe('');
     }
   });

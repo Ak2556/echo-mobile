@@ -103,15 +103,15 @@ export default function NotificationPrefsScreen() {
               borderColor: colors.border,
             }]}
           >
-            <ToggleRow icon={HeartStraight} iconColor={colors.danger} label={ttx("Likes")} subtitle={ttx("When someone likes your echo")} value={notifyLikes} onValueChange={(v) => { setNotifyLikes(v); void syncNotificationPrefs(); }} />
+            <ToggleRow icon={HeartStraight} iconColor={colors.danger} label={ttx("Likes")} subtitle={ttx("When someone likes your post")} value={notifyLikes} onValueChange={(v) => { setNotifyLikes(v); void syncNotificationPrefs(); }} />
             {divider}
-            <ToggleRow icon={ChatCircle} iconColor={colors.accent} label={ttx("Comments")} subtitle={ttx("When someone comments on your echo")} value={notifyComments} onValueChange={(v) => { setNotifyComments(v); void syncNotificationPrefs(); }} />
+            <ToggleRow icon={ChatCircle} iconColor={colors.accent} label={ttx("Comments")} subtitle={ttx("When someone comments on your post")} value={notifyComments} onValueChange={(v) => { setNotifyComments(v); void syncNotificationPrefs(); }} />
             {divider}
             <ToggleRow icon={UserPlus} iconColor={colors.success} label={ttx("New Followers")} subtitle={ttx("When someone follows you")} value={notifyFollows} onValueChange={(v) => { setNotifyFollows(v); void syncNotificationPrefs(); }} />
             {divider}
             <ToggleRow icon={Envelope} iconColor={colors.accent} label={ttx("Direct Messages")} subtitle={ttx("When you receive a new message")} value={notifyDMs} onValueChange={(v) => { setNotifyDMs(v); void syncNotificationPrefs(); }} />
             {divider}
-            <ToggleRow icon={ArrowsClockwise} iconColor={colors.accent} label={ttx("Re-echoes")} subtitle={ttx("When someone re-echoes your post")} value={notifyReposts} onValueChange={(v) => { setNotifyReposts(v); void syncNotificationPrefs(); }} />
+            <ToggleRow icon={ArrowsClockwise} iconColor={colors.accent} label={ttx("Re-echoes")} subtitle={ttx("When someone reposts your post")} value={notifyReposts} onValueChange={(v) => { setNotifyReposts(v); void syncNotificationPrefs(); }} />
             {divider}
             <ToggleRow icon={Quotes} iconColor={colors.accent} label={ttx("Mentions")} subtitle={ttx("When someone mentions you")} value={notifyMentions} onValueChange={(v) => { setNotifyMentions(v); void syncNotificationPrefs(); }} />
           </View>

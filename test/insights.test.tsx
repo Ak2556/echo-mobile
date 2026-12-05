@@ -227,7 +227,7 @@ describe('Insights screen', () => {
     await mount();
     const allTime = screen.getByText('All time').parentElement!;
     expect(within(allTime).getByLabelText('Likes, 88')).toBeTruthy();
-    expect(within(allTime).getByLabelText('Echoes, 12')).toBeTruthy();
+    expect(within(allTime).getByLabelText('Posts, 12')).toBeTruthy();
     expect(within(allTime).getByLabelText('Followers, 14')).toBeTruthy();
     expect(within(allTime).queryByLabelText(/^Views/)).toBeNull();
   });

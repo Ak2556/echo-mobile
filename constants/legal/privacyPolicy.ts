@@ -60,13 +60,13 @@ import {
 import { MINIMUM_AGE, ADULT_AGE } from './ageGate';
 
 export const PRIVACY_UPDATED = 'December 4, 2026';
-export const PRIVACY_VERSION = '3.3';
+export const PRIVACY_VERSION = '3.4';
 
 export const PRIVACY_POLICY_MD = `# Privacy Policy
 
 **Last updated:** ${PRIVACY_UPDATED} · **Version ${PRIVACY_VERSION}**
 
-This policy explains what ${ENTITY_NAME} ("**Echo**", "**we**") collects when you use the Echo app, why, who else sees it, how long we keep it, and what you can do about it.
+This policy explains what ${ENTITY_NAME} ("**EchoX**", "**we**") collects when you use the EchoX app, why, who else sees it, how long we keep it, and what you can do about it.
 
 It is written to be read, not to be survived. If anything here is unclear, ask us at **${SUPPORT_EMAIL}**.
 
@@ -78,7 +78,7 @@ It is written to be read, not to be survived. If anything here is unclear, ask u
 
 - **Account** — your email address or phone number, a username, a display name, and optionally a bio and profile photo.
 - **Date of birth** — collected once, to confirm you meet our minimum age and to determine whether you are a child under the law that applies to you. It is never shown on your profile and no other user can read it.
-- **Content** — echoes (posts), comments, reactions, bookmarks, direct messages, and any images or video you upload.
+- **Content** — posts, comments, reactions, bookmarks, direct messages, and any images or video you upload.
 - **Voice** — when you use a voice command, the audio you record.
 - **Facial images** — only if you apply for a verified badge: a pose-challenge selfie, compared against your profile photo.
 - **Mini-app data** — whatever you put into the tools: habits, tasks, notes and expenses.
@@ -90,7 +90,7 @@ It is written to be read, not to be survived. If anything here is unclear, ask u
 
 - **Interest and taste signals** — mathematical representations (embeddings) of the content you write and engage with, used to rank your feed and find related posts.
 - **Usage signals** — what you opened and when, for the features you have enabled.
-- **Notification timing** — the hours you usually open Echo and the part of the app you use most, so reminders arrive when you are likely to want them. This is **on by default**; turn it off in **Settings → Privacy → Personalized Notifications** and we delete it. Your first personalized notification also tells you where that switch is.
+- **Notification timing** — the hours you usually open EchoX and the part of the app you use most, so reminders arrive when you are likely to want them. This is **on by default**; turn it off in **Settings → Privacy → Personalized Notifications** and we delete it. Your first personalized notification also tells you where that switch is.
 
 **We collect automatically:**
 
@@ -104,7 +104,7 @@ It is written to be read, not to be survived. If anything here is unclear, ask u
 
 We do not collect precise GPS location, calendar, health data from Apple Health or Google Fit, or advertising identifiers. We do not track you across other apps or websites, and we do not buy data about you.
 
-**Contacts.** On Android, Echo asks for contacts permission for one purpose: to put *its own* entry in your address book, so that "Message on Echo" appears on a contact card the way it does for other messaging apps. Echo does not read your contacts, does not upload them, and does not use them to suggest people to follow. The permission covers reading too, because the component that writes Echo's entry has to check whether it is already there before adding it again.
+**Contacts.** On Android, EchoX asks for contacts permission for one purpose: to put *its own* entry in your address book, so that "Message on EchoX" appears on a contact card the way it does for other messaging apps. EchoX does not read your contacts, does not upload them, and does not use them to suggest people to follow. The permission covers reading too, because the component that writes EchoX's entry has to check whether it is already there before adding it again.
 
 ---
 
@@ -131,13 +131,13 @@ Where we rely on consent you can withdraw it at any time; that does not affect p
 
 ## 4. AI features, and what leaves the app
 
-Echo's assistant, voice commands, interface and feed translation, content-moderation classification and recommendations are powered by **Google Gemini**. Requests go to Google directly; **OpenRouter** carries them only if Google's service is unavailable.
+EchoX's assistant, voice commands, interface and feed translation, content-moderation classification and recommendations are powered by **Google Gemini**. Requests go to Google directly; **OpenRouter** carries them only if Google's service is unavailable.
 
-**We ask before the first time.** The first time you use the assistant, a voice command, a rewrite or coaching, Echo tells you your input will go to Google and asks your permission. Nothing from those four features is sent if you decline, and you can change your answer in **Settings → Privacy**.
+**We ask before the first time.** The first time you use the assistant, a voice command, a rewrite or coaching, EchoX tells you your input will go to Google and asks your permission. Nothing from those four features is sent if you decline, and you can change your answer in **Settings → Privacy**.
 
-**What that switch does not cover.** Three things use Google's AI whether or not you have allowed those features, because they are part of publishing and reading on Echo rather than something you ask for: the safety check of what you are about to publish, the embeddings made from what you post (they power recommendations), and, if your content language is not English, the translation of posts shown in your feed. They are listed below.
+**What that switch does not cover.** Three things use Google's AI whether or not you have allowed those features, because they are part of publishing and reading on EchoX rather than something you ask for: the safety check of what you are about to publish, the embeddings made from what you post (they power recommendations), and, if your content language is not English, the translation of posts shown in your feed. They are listed below.
 
-When you use these features the relevant input leaves Echo's systems:
+When you use these features the relevant input leaves EchoX's systems:
 
 | Feature | What is sent |
 |---|---|
@@ -161,13 +161,13 @@ When you use these features the relevant input leaves Echo's systems:
 
 ## 5. Your feed is ranked
 
-Echo ranks your feed using your follows, your engagement and the interest signals described in §1. You can switch to **Latest** for a purely chronological feed at any time. We do not make decisions about you that produce legal or similarly significant effects.
+EchoX ranks your feed using your follows, your engagement and the interest signals described in §1. You can switch to **Latest** for a purely chronological feed at any time. We do not make decisions about you that produce legal or similarly significant effects.
 
 ---
 
 ## 6. Advertising
 
-Echo shows advertising in the feed. It is **first-party**: we sell placements ourselves and **no third-party advertising network operates inside the app**. Advertisers do not receive your personal data — they get aggregate counts of views and clicks.
+EchoX shows advertising in the feed. It is **first-party**: we sell placements ourselves and **no third-party advertising network operates inside the app**. Advertisers do not receive your personal data — they get aggregate counts of views and clicks.
 
 **We do not show advertising to anyone under ${ADULT_AGE}**, and we do not profile them for it.
 
@@ -230,7 +230,7 @@ We keep only what we are legally required to keep, and content others have alrea
 
 ## 11. Children
 
-Echo is for adults. You must be at least **${MINIMUM_AGE}** to use it. We ask for your date of birth at sign-up and enforce the minimum on our servers. India's Digital Personal Data Protection Act, 2023 treats anyone under ${ADULT_AGE} as a child whose data may be processed only with verifiable parental consent; we do not collect that consent, so we do not admit anyone under ${ADULT_AGE}.
+EchoX is for adults. You must be at least **${MINIMUM_AGE}** to use it. We ask for your date of birth at sign-up and enforce the minimum on our servers. India's Digital Personal Data Protection Act, 2023 treats anyone under ${ADULT_AGE} as a child whose data may be processed only with verifiable parental consent; we do not collect that consent, so we do not admit anyone under ${ADULT_AGE}.
 
 If you believe someone under ${MINIMUM_AGE} has an account, tell us at **${SUPPORT_EMAIL}** and we will close it and delete its data. Our **Child Safety Standards** (Settings → About) explain how we handle child sexual abuse and exploitation.
 
@@ -262,11 +262,11 @@ We acknowledge complaints within **24 hours** and resolve them within **7 days**
 
 All traffic uses HTTPS. Row-level security in the database restricts every query to the rows you are allowed to see, and private message attachments are served only to participants in that conversation. Sign-in is passwordless by default — a one-time code sent to your verified email or phone.
 
-**One-to-one messages can be end-to-end encrypted.** When you and the person you are talking to both use a current version of Echo, text messages, shared links, contacts and shared Echoes are encrypted on your device with keys that never leave it. Echo cannot read the messages it stores, and cannot hand them to anyone. A lock appears on every message that is end-to-end encrypted, and in the conversation header.
+**One-to-one messages can be end-to-end encrypted.** When you and the person you are talking to both use a current version of EchoX, text messages, shared links, contacts and shared posts are encrypted on your device with keys that never leave it. EchoX cannot read the messages it stores, and cannot hand them to anyone. A lock appears on every message that is end-to-end encrypted, and in the conversation header.
 
-One limit to know about: your device gets the other person's encryption keys from Echo's own server, and Echo does not yet let you compare keys with them to check they are genuine. So this protects your messages from anyone who reads Echo's stored data, including our staff and anyone who breaches our servers, but not from a server that has been compromised or compelled to add a key of its own to your future messages.
+One limit to know about: your device gets the other person's encryption keys from EchoX's own server, and EchoX does not yet let you compare keys with them to check they are genuine. So this protects your messages from anyone who reads EchoX's stored data, including our staff and anyone who breaches our servers, but not from a server that has been compromised or compelled to add a key of its own to your future messages.
 
-This does not cover: photos and voice messages, group chats, messages sent before this feature, or messages to someone on an older version of the app. Those are encrypted in transit and at rest with keys Echo holds, so Echo can technically access them. Who you message, when, and how often is also visible to Echo. If you report an end-to-end encrypted message, your device sends that message and up to five messages before it to our moderators; nothing else in the conversation is disclosed.
+This does not cover: photos and voice messages, group chats, messages sent before this feature, or messages to someone on an older version of the app. Those are encrypted in transit and at rest with keys EchoX holds, so EchoX can technically access them. Who you message, when, and how often is also visible to EchoX. If you report an end-to-end encrypted message, your device sends that message and up to five messages before it to our moderators; nothing else in the conversation is disclosed.
 
 No system is perfectly secure. If you think your account is compromised, email **${SUPPORT_EMAIL}** and we will revoke active sessions.
 

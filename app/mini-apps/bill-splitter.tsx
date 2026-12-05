@@ -85,7 +85,7 @@ export default function BillSplitterScreen() {
   const shareSummary = () => {
     if (total <= 0) { showToast('Enter the bill first', 'Bill Splitter'); return; }
     const lines = [
-      'Bill split, Echo',
+      'Bill split, EchoX',
       `Subtotal ${CUR}${fmt(billNum)}${taxNum > 0 ? ` · Tax ${CUR}${fmt(taxNum)}` : ''} · Tip ${effectiveTip}% (${CUR}${fmt(tipAmount)})`,
       `Total ${CUR}${fmt(total)}`,
       '',

@@ -15,28 +15,28 @@ export interface TutorialStep {
 export const HOME_TOUR: TutorialStep[] = [
   {
     targetId: '',
-    title: 'Welcome to Echo 👋',
+    title: 'Welcome to EchoX 👋',
     body: 'A 20-second tour so you know your way around. You can skip anytime.',
     cta: 'Show me',
   },
   {
     targetId: 'home-nextstep',
     title: 'Your next move',
-    body: 'This card always points at one good thing to do next — right now, talk something through with Echo AI.',
+    body: 'This card always points at one good thing to do next — right now, talk something through with the AI assistant.',
   },
   {
     targetId: 'home-feed',
     title: 'The community feed',
-    body: 'Real takes from real people. Tap any echo to read the thread or reply.',
+    body: 'Real takes from real people. Tap any post to read the thread or reply.',
   },
   {
     targetId: 'floating-bubble',
     title: 'Tools & voice, anywhere',
-    body: 'Tap this bubble for mini-apps and Echo AI. Press and hold it to talk — speak in English or Hindi and Echo acts.',
+    body: 'Tap this bubble for mini-apps and the AI assistant. Press and hold it to talk — speak in English or Hindi and the assistant acts.',
   },
   {
     targetId: 'compose-fab',
-    title: 'Post your own Echo',
+    title: 'Write your own post',
     body: 'A question or a take is enough. Share whenever something’s on your mind.',
     cta: 'Got it',
   },

@@ -169,7 +169,7 @@ function SalonDetailScreenInner() {
         {feed.length === 0 ? (
           <View style={{ padding: 32, alignItems: 'center' }}>
             <Text style={{ color: colors.textMuted, fontSize: fontSizes.label, textAlign: 'center' }}>
-              No echoes in this salon yet. {salon.is_member ? 'Be the first.' : 'Join to post here.'}
+              No posts in this salon yet. {salon.is_member ? 'Be the first.' : 'Join to post here.'}
             </Text>
           </View>
         ) : (

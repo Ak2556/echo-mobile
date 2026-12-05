@@ -106,7 +106,7 @@ export default function EditProfileScreen() {
     if (status !== 'granted') {
       Alert.alert(
         ttx('Camera unavailable'),
-        ttx('Echo needs camera access to take a profile photo. You can turn it on in Settings.'),
+        ttx('EchoX needs camera access to take a profile photo. You can turn it on in Settings.'),
       );
       return;
     }

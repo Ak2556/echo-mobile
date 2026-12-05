@@ -101,7 +101,7 @@ export default function ShareScreen() {
       visibility,
       prompt,
     }));
-    Alert.alert('Draft saved', 'You can come back and finish this Echo later.');
+    Alert.alert('Draft saved', 'You can come back and finish this post later.');
   };
 
   const [editorialRunning, setEditorialRunning] = useState<string | null>(null);
@@ -152,7 +152,7 @@ export default function ShareScreen() {
     if (remote) {
       const uid = await getSessionUserId();
       if (!uid) {
-        Alert.alert('Session required', 'Please finish onboarding so we can save your echo.');
+        Alert.alert('Session required', 'Please finish onboarding so we can save your post.');
         return;
       }
       setPublishing(true);
@@ -232,7 +232,7 @@ export default function ShareScreen() {
     setTimeout(async () => {
       publishEcho(echo);
       await AsyncStorage.removeItem(SHARE_DRAFT_KEY);
-      Alert.alert('Published', 'Your Echo is live in Discover.', [
+      Alert.alert('Published', 'Your post is live in Discover.', [
         { text: 'Open Discover', onPress: () => openRoute('/(tabs)/home') },
       ]);
       setPublishing(false);
@@ -254,7 +254,7 @@ export default function ShareScreen() {
         />
       )}
       <ScreenHeader
-        title={ttx("Share Echo")}
+        title={ttx("Share post")}
         right={
           <Button label={ttx("Post")} onPress={() => { void handlePublish(); }} size="compact" loading={publishing} leftIcon={PaperPlaneTilt} style={{ marginRight: 6 }} />
         }
@@ -266,7 +266,7 @@ export default function ShareScreen() {
             <GitBranch color={colors.accent} size={ICON_SIZE.md} />
             <View style={{ flex: 1 }}>
               <Text style={{ color: colors.text, fontWeight: '700', fontSize: fontSizes.label }}>
-                {ttx("Adding")} {perspectiveLabel.toLowerCase()} {ttx("perspective to @")}{pendingCtx?.parentAuthorUsername ?? 'their'} {ttx("Echo")}
+                {ttx("Adding")} {perspectiveLabel.toLowerCase()} {ttx("perspective to @")}{pendingCtx?.parentAuthorUsername ?? 'their'} {ttx("post")}
               </Text>
               {pendingCtx?.parentTitle && (
                 <Text style={{ color: colors.textSecondary, marginTop: 2, fontSize: fontSizes.meta }} numberOfLines={1}>
@@ -306,7 +306,7 @@ export default function ShareScreen() {
         {!previewMode ? (
           <>
             <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption, fontWeight: '700', marginBottom: 8 }}>{ttx("Title")}</Text>
-            <TextInput placeholder={ttx("Give this Echo a headline")} value={title} onChangeText={setTitle} maxLength={90} />
+            <TextInput placeholder={ttx("Give this post a headline")} value={title} onChangeText={setTitle} maxLength={90} />
 
             <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption, fontWeight: '700', marginTop: 18, marginBottom: 8 }}>{ttx("Editorial tools")}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
@@ -388,7 +388,7 @@ export default function ShareScreen() {
           <View style={{ padding: 16, borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
               <View>
-                <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '800' }}>{title || 'Untitled Echo'}</Text>
+                <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '800' }}>{title || 'Untitled post'}</Text>
                 <Text style={{ color: colors.textMuted, marginTop: 4 }}>@{username || 'anonymous'} · {visibility === 'public' ? 'Public' : 'Followers'}</Text>
               </View>
               <Eye color={colors.accent} size={18} />
@@ -400,7 +400,7 @@ export default function ShareScreen() {
             ) : null}
             <Text style={{ color: colors.textSecondary, fontSize: fontSizes.label, fontWeight: '700', marginBottom: 6 }}>{ttx("Prompt")}</Text>
             <Text style={{ color: colors.text, lineHeight: 22, marginBottom: 14 }}>{prompt}</Text>
-            <Text style={{ color: colors.accent, fontSize: fontSizes.label, fontWeight: '700', marginBottom: 6 }}>{ttx("Echo")}</Text>
+            <Text style={{ color: colors.accent, fontSize: fontSizes.label, fontWeight: '700', marginBottom: 6 }}>{ttx("Response")}</Text>
             <Text style={{ color: colors.textSecondary, lineHeight: 24 }}>{editedResponse.trim() || 'No response yet.'}</Text>
           </View>
         )}

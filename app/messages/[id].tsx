@@ -111,8 +111,8 @@ const QUICK_REACTIONS = ['❤️', '👍', '😂', '💪', '💡', '🔥'];
 
 const QUICK_STARTERS: Record<string, string> = {
   followup: 'Curious what part of this stood out to you most?',
-  summary:  'My short take: this Echo felt especially useful because ',
-  draft:    'This could probably turn into a follow-up Echo about ',
+  summary:  'My short take: this post felt especially useful because ',
+  draft:    'This could probably turn into a follow-up post about ',
 };
 
 interface SavedMessage {
@@ -1508,7 +1508,7 @@ function MessageActionSheet({
         : message.kind === 'link'
           ? (message.linkTitle || message.linkUrl || 'Link')
           : message.kind === 'echo'
-            ? (message.sharedEchoTitle || 'Shared Echo')
+            ? (message.sharedEchoTitle || 'Shared post')
             : message.kind === 'contact'
               ? (message.contactDisplayName || 'Contact')
               : (message.content || 'Message');
@@ -1786,7 +1786,7 @@ function MessageActionSheet({
                   <Pressable
                     onPress={() => runAndClose(onSmartReply)}
                     accessibilityRole="button"
-                    accessibilityLabel={ttx("Reply with Echo")}
+                    accessibilityLabel={ttx("Reply with the assistant")}
                     style={({ pressed }) => ({
                       flex: 1,
                       minHeight: 54,
@@ -1803,7 +1803,7 @@ function MessageActionSheet({
                   >
                     <Waveform color={colors.accent} size={18} weight="fill" />
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={{ color: colors.accent, fontSize: 13.5, fontWeight: '900' }} numberOfLines={1}>{ttx("Echo reply")}</Text>
+                      <Text style={{ color: colors.accent, fontSize: 13.5, fontWeight: '900' }} numberOfLines={1}>{ttx("Assistant reply")}</Text>
                       <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption, fontWeight: '700', marginTop: 1 }} numberOfLines={1}>{ttx("Draft in context")}</Text>
                     </View>
                   </Pressable>
@@ -2189,7 +2189,7 @@ function DMViewInner({ id, echoId, echoTitle, echoPreview, echoAuthor }: DMViewP
           capsuleUnlockAt: payload?.type === 'capsule' ? payload.unlockAt : null,
           sharedEchoId: m.sharedEchoId,
           sharedEchoTitle: m.kind === 'echo'
-            ? ((payload?.title as string | undefined) ?? (m.content ?? 'Shared Echo'))
+            ? ((payload?.title as string | undefined) ?? (m.content ?? 'Shared post'))
             : null,
           sharedEchoPreview: m.kind === 'echo' ? ((payload?.preview as string | undefined) ?? null) : null,
           sharedEchoAuthor: m.kind === 'echo' ? ((payload?.author as string | undefined) ?? null) : null,
@@ -2255,7 +2255,7 @@ function DMViewInner({ id, echoId, echoTitle, echoPreview, echoAuthor }: DMViewP
   const explainEncryption = useCallback(() => {
     Alert.alert(
       ttx('End-to-end encrypted'),
-      ttx('Messages with a lock can be read only by you and the person you’re talking to, not by Echo. Photos, voice messages, group chats and older messages are not end-to-end encrypted.'),
+      ttx('Messages with a lock can be read only by you and the person you’re talking to, not by EchoX. Photos, voice messages, group chats and older messages are not end-to-end encrypted.'),
     );
   }, []);
 
@@ -2387,7 +2387,7 @@ function DMViewInner({ id, echoId, echoTitle, echoPreview, echoAuthor }: DMViewP
         createdAt: new Date().toISOString(),
         editorialTitle: String(echoTitle),
         authorNote: String(echoPreview ?? ''),
-      }, `Thought you'd like this Echo from ${echoAuthor ?? conversation.displayName}.`);
+      }, `Thought you'd like this post from ${echoAuthor ?? conversation.displayName}.`);
       setSharedPending(false);
       return;
     }
@@ -2398,9 +2398,9 @@ function DMViewInner({ id, echoId, echoTitle, echoPreview, echoAuthor }: DMViewP
         preview: echoPreview ? String(echoPreview) : undefined,
         author: echoAuthor ? String(echoAuthor) : undefined,
       },
-      intro: `Thought you'd like this Echo from ${echoAuthor ?? conversation.displayName}.`,
+      intro: `Thought you'd like this post from ${echoAuthor ?? conversation.displayName}.`,
     }, {
-      onError: error => alertSendFailed(error, 'Failed to share Echo. Please try again.'),
+      onError: error => alertSendFailed(error, 'Failed to share post. Please try again.'),
     });
     setSharedPending(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2744,7 +2744,7 @@ function DMViewInner({ id, echoId, echoTitle, echoPreview, echoAuthor }: DMViewP
       if (hapticEnabled) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     } catch {
       setText(QUICK_STARTERS[intent] ?? '');
-      showToast('Couldn’t reach Echo. Starter added', 'Offline');
+      showToast('Couldn’t reach the assistant. Starter added', 'Offline');
     } finally {
       setReplyLoading(null);
       inputRef.current?.focus();
@@ -2808,7 +2808,7 @@ function DMViewInner({ id, echoId, echoTitle, echoPreview, echoAuthor }: DMViewP
       if (hapticEnabled) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     } catch {
       setText(draft);
-      showToast('Couldn’t reach Echo', 'Offline');
+      showToast('Couldn’t reach the assistant', 'Offline');
     } finally {
       setPolishing(null);
     }
@@ -2923,7 +2923,7 @@ function DMViewInner({ id, echoId, echoTitle, echoPreview, echoAuthor }: DMViewP
             <Text style={{ color: colors.textMuted, fontSize: fontSizes.label, lineHeight: 21, textAlign: 'center', maxWidth: 300 }}>
               {conversation.isGroup
                 ? 'This is the start of the group. Send something to get it going.'
-                : 'The start of your conversation. Send the first message, Echo can help you find the words.'}
+                : 'The start of your conversation. Send the first message, the assistant can help you find the words.'}
             </Text>
           </Animated.View>
         ) : null}
@@ -3137,7 +3137,7 @@ function DMViewInner({ id, echoId, echoTitle, echoPreview, echoAuthor }: DMViewP
         >
           <Waveform color={colors.accent} size={ICON_SIZE.xs} weight="fill" />
           <Text style={{ color: colors.textSecondary, fontSize: fontSizes.small, flex: 1 }} numberOfLines={1}>
-            <Text style={{ fontWeight: '700', color: colors.text }}>{ttx("Echo:")} </Text>
+            <Text style={{ fontWeight: '700', color: colors.text }}>{ttx("Assistant:")} </Text>
             {echoTitle}
           </Text>
         </Animated.View>
@@ -3282,7 +3282,7 @@ function DMViewInner({ id, echoId, echoTitle, echoPreview, echoAuthor }: DMViewP
                     scaleValue={0.95}
                     haptic="light"
                     accessibilityRole="button"
-                    accessibilityLabel={`Echo: ${label}`}
+                    accessibilityLabel={`Assistant:  ${label}`}
                     style={{
                       flexDirection: 'row', alignItems: 'center', gap: 5,
                       paddingHorizontal: 12, paddingVertical: 7,
@@ -3300,7 +3300,7 @@ function DMViewInner({ id, echoId, echoTitle, echoPreview, echoAuthor }: DMViewP
                       color: quickAction === key ? colors.accent : colors.textSecondary,
                       fontSize: fontSizes.meta, fontWeight: '600',
                     }} numberOfLines={1}>
-                      {busy ? 'Echo…' : label}
+                      {busy ? 'Assistant…' : label}
                     </Text>
                   </AnimatedPressable>
                 );

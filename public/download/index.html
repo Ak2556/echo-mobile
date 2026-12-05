@@ -2,7 +2,30 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Echo</title>
+<title>EchoX — one good question a day, answered by voice</title>
+<meta name="description" content="EchoX is a calm, voice-first social app. Answer one good question a day by voice, in Hindi, English or both, and see it before it posts. Free Android download.">
+<link rel="canonical" href="https://downloadecho.com/">
+<meta name="theme-color" content="#0B0D07">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="EchoX">
+<meta name="application-name" content="EchoX">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EchoX">
+<meta property="og:title" content="EchoX — one good question a day, answered by voice">
+<meta property="og:description" content="A calm, voice-first social app. Speak in Hindi, English or Hinglish, and see it before it posts.">
+<meta property="og:url" content="https://downloadecho.com/">
+<meta property="og:image" content="https://downloadecho.com/download/media/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="EchoX: one good question a day. Answer it by voice, in Hindi, English or both.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="EchoX — one good question a day, answered by voice">
+<meta name="twitter:description" content="A calm, voice-first social app. Speak in Hindi, English or Hinglish, and see it before it posts.">
+<meta name="twitter:image" content="https://downloadecho.com/download/media/og-card.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"MobileApplication","name":"EchoX","operatingSystem":"Android","applicationCategory":"SocialNetworkingApplication","description":"A calm, voice-first social app. Answer one good question a day by voice, in Hindi, English or both.","url":"https://downloadecho.com/","image":"https://downloadecho.com/download/media/og-card.png","inLanguage":["en","hi"],"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"author":{"@type":"Person","name":"Akash Thakur"}}
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -107,13 +130,13 @@
     en: { h1: ["Say it.", "Done."],
           tag: "A voice-first social app. Speak in Hindi, English or Hinglish. See it before it posts.",
           scope: "Hindi and English, fully. More languages in beta.",
-          beta: "Help us test Echo for 14 days.",
+          beta: "Help us test EchoX for 14 days.",
           label: "Hold to speak", hint: "Hold, say one sentence, let go." },
     /* HI: native review needed */
     hi: { h1: ["बोलिए।", "हो गया।"],
           tag: "हिंदी, English या Hinglish में बोलिए। पोस्ट होने से पहले आपको दिखेगा।",
           scope: "हिंदी और English, पूरी तरह। और भाषाएँ बीटा में।",
-          beta: "14 दिन Echo टेस्ट करने में मदद कीजिए।",
+          beta: "14 दिन EchoX टेस्ट करने में मदद कीजिए।",
           label: "बोलने के लिए दबाए रखें", hint: "दबाए रखें, एक वाक्य बोलें, छोड़ दें।" },
     // Every other language is in beta. Their hero copy used to make the old
     // language-count and "posted" claims; with no reviewed strings they fall back to English below.
@@ -147,16 +170,16 @@
 </script>
 
 <script type="module">
-  /* What Echo understood.
+  /* What EchoX understood.
    *
    * The hero already proves speaking is faster than typing. This proves the
-   * second, larger claim: that Echo reads the sentence as an ACTION, not just
+   * second, larger claim: that EchoX reads the sentence as an ACTION, not just
    * dictation. It runs the parser the phone runs — intent.js is generated from
    * lib/voice/localIntent.ts, and public/download/intent.test.ts fails if the
    * two drift — so what a visitor sees here is what the app would do.
    *
    * No network, no key, no AI quota: the same reason the microphone uses the
-   * browser's own recognition rather than Echo's backend.
+   * browser's own recognition rather than EchoX's backend.
    */
   import { matchLocalIntent } from '/download/intent.js';
 
@@ -174,7 +197,7 @@
         out.hidden = true;
         return;
       }
-      out.innerHTML = 'Echo read that as an action &mdash; <b>' + esc(hit.reply) + '</b>. '
+      out.innerHTML = 'EchoX read that as an action &mdash; <b>' + esc(hit.reply) + '</b>. '
         + 'In the app it happens straight away, with no screen to find.';
       out.hidden = false;
     }
@@ -321,7 +344,7 @@
 <body>
 <canvas id="stage" aria-hidden="true"></canvas>
 <style>
-  /* Echo wears one visual world on purpose: this is the product's own palette,
+  /* EchoX wears one visual world on purpose: this is the product's own palette,
      and the page is the product's first impression. Every colour is painted
      explicitly so the page never borrows the host's ground. */
   :root {
@@ -576,7 +599,7 @@
   }
   .mic-transcript.interim { color: var(--ink-faint); }
 
-  /* The payoff. Deliberately shaped like a real Echo feed card, because the
+  /* The payoff. Deliberately shaped like a real EchoX feed card, because the
      claim is not "we transcribed you" — it is "that was a post". */
   .mic-post { margin-top: 1.6rem; animation: micRise .5s var(--ease) both; }
   @keyframes micRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
@@ -1146,7 +1169,7 @@
    * inherits the colour, stays crisp at any size, weighs nothing, and is the
    * same glyph in the same face the logo already is.
    *
-   * aria-hidden because the word "Echo" is right beside it — a screen reader
+   * aria-hidden because the word "EchoX" is right beside it — a screen reader
    * should not announce the brand twice.
    */
   /* The real mark, the same file the hero loads, so it is already in cache and
@@ -1155,7 +1178,7 @@
      light theme it stays a dark square. That is what an app icon is, and it is
      the shape people will look for on their home screen, so it is left alone
      rather than recoloured into something they would not recognise.
-     alt="" because the word "Echo" sits right beside it. */
+     alt="" because the word "EchoX" sits right beside it. */
   .brand-mark {
     width: 1.55em; height: 1.55em; border-radius: .34em;
     flex: none; display: block; object-fit: cover;
@@ -1815,7 +1838,7 @@
 
 /* ---- The Unsent -------------------------------------------------------------
    One card that walks the visitor through a message they have been meaning to
-   send: who, what, the preview Echo shows first. Everything is real DOM and
+   send: who, what, the preview EchoX shows first. Everything is real DOM and
    real buttons; nothing is stored or sent. */
 .unsent-card {
   margin-top: 1.4rem; padding: clamp(1.1rem, 4vw, 1.9rem);
@@ -1925,7 +1948,7 @@
 <div class="spine" aria-hidden="true"><i id="spine"></i></div>
 
 <header class="topbar">
-  <a class="brand" href="#top"><img class="brand-mark" src="/download/media/65b05dc0.webp" width="256" height="256" alt="" aria-hidden="true" decoding="async">Echo</a>
+  <a class="brand" href="#top"><img class="brand-mark" src="/download/media/65b05dc0.webp" width="256" height="256" alt="" aria-hidden="true" decoding="async">EchoX</a>
   <nav id="topnav">
     <a href="#origin">Why</a>
     <a href="#tour">Product</a>
@@ -1943,14 +1966,14 @@
 
 <header class="hero dark" id="top">
   <div class="hero-in">
-    <img src="/download/media/65b05dc0.webp" class="mark" width="256" height="256" alt="Echo" loading="eager" decoding="async">
+    <img src="/download/media/65b05dc0.webp" class="mark" width="256" height="256" alt="EchoX" loading="eager" decoding="async">
     <h1 id="heroH1">Say it.<br>Done.</h1>
     <!-- HI: native review needed -->
     <p class="tag" id="heroTag">A voice-first social app. Speak in Hindi, English or Hinglish. See it before it posts.</p>
 
     <!-- The page performs the promise instead of describing it. Hold the
          button, speak, watch the words land in a post. Everything here runs
-         on the browser's own speech engine: no Echo backend, no API quota,
+         on the browser's own speech engine: no EchoX backend, no API quota,
          nothing leaves for our servers. -->
     <div class="mic" id="mic" data-state="idle">
       <div class="mic-langs" role="group" aria-label="Language to speak in">
@@ -1996,7 +2019,7 @@
           </div>
           <p class="mic-post-body" id="micPostBody"></p>
         </div>
-        <p class="mic-post-note">That is the whole interaction. <strong>Nothing was posted.</strong> This is a preview, and your browser&rsquo;s own speech recognition did the transcribing &mdash; it never reached Echo.</p>
+        <p class="mic-post-note">That is the whole interaction. <strong>Nothing was posted.</strong> This is a preview, and your browser&rsquo;s own speech recognition did the transcribing &mdash; it never reached EchoX.</p>
       </div>
       <!-- Filled by intent.js, which is generated from the app's own parser.
            Only appears when the utterance really is a command. -->
@@ -2017,7 +2040,7 @@
       <!-- TODO: swap this mailto for the Google Play closed-test opt-in link once it exists.
            The only form on this page is the iOS waitlist; using it here would put beta testers on the iOS list. -->
       <!-- HI: native review needed -->
-      <a class="beta-link" id="heroBeta" href="mailto:support@downloadecho.com?subject=Echo%20beta%20tester">Help us test Echo for 14 days.</a>
+      <a class="beta-link" id="heroBeta" href="mailto:support@downloadecho.com?subject=EchoX%20beta%20tester">Help us test EchoX for 14 days.</a>
     </div>
   </div>
   <div class="cue" aria-hidden="true"><span>Scroll</span><i></i></div>
@@ -2082,7 +2105,7 @@
         <p class="origin-punch rv d2">That is the whole product.</p>
         <figcaption class="origin-by rv d3">
           <span class="origin-name">Akash Thakur</span>
-          <span class="origin-role">built Echo &middot; Hoshiarpur, Punjab</span>
+          <span class="origin-role">built EchoX &middot; Hoshiarpur, Punjab</span>
         </figcaption>
       </div>
     </figure>
@@ -2143,7 +2166,7 @@
     <strong>Do</strong> and it acts. Anything that goes public, and every
     reminder, stops for your confirmation first.</p>
     <div class="taste rv d3">
-      <p class="taste-ask">Tap one. <strong>This is the card Echo shows you first.</strong></p>
+      <p class="taste-ask">Tap one. <strong>This is the card EchoX shows you first.</strong></p>
       <div class="taste-chips" role="group" aria-label="Example commands">
         <button type="button" data-taste="0">&ldquo;post that I&rsquo;m heading home&rdquo;</button>
         <button type="button" data-taste="1">&ldquo;remind me to call Ma at seven tomorrow&rdquo;</button>
@@ -2166,17 +2189,17 @@
     <div class="gallery">
       <div class="gal-phone">
         <div class="frame">
-          <img src="/download/media/a83fb32c.webp" class="on" width="420" height="912" alt="Echo home feed" loading="lazy" decoding="async" data-shot>
+          <img src="/download/media/a83fb32c.webp" class="on" width="420" height="912" alt="EchoX home feed" loading="lazy" decoding="async" data-shot>
           <img src="/download/media/5c4eac27.webp" width="420" height="912" alt="Daily Question" loading="lazy" decoding="async" data-shot>
           <img src="/download/media/c28f4e36.webp" width="420" height="912" alt="Assistant with Ask and Do modes" loading="lazy" decoding="async" data-shot>
-          <img src="/download/media/66393123.webp" width="420" height="912" alt="Echo Tools" loading="lazy" decoding="async" data-shot>
+          <img src="/download/media/66393123.webp" width="420" height="912" alt="EchoX Tools" loading="lazy" decoding="async" data-shot>
         </div>
       </div>
       <div class="gal-copy">
         <div class="panels">
           <div class="panel on" data-panel>
             <h3>A feed you can actually finish</h3>
-            <p class="gal-scene">It is twenty to midnight. You open Echo, read twelve things, reach the bottom, and put the phone down.</p>
+            <p class="gal-scene">It is twenty to midnight. You open EchoX, read twelve things, reach the bottom, and put the phone down.</p>
             <p>It greets you by name, in your language, and <strong>then it ends</strong>. You reach the bottom and you put the phone down. Nobody designed this to keep you here.</p>
           </div>
           <div class="panel" data-panel>
@@ -2220,7 +2243,7 @@
         <p class="ends-note">Keep scrolling. <strong>It will not stop.</strong></p>
       </div>
       <div class="ends-col">
-        <p class="ends-label">Echo</p>
+        <p class="ends-label">EchoX</p>
         <div class="ends-box" data-finite><div class="ends-inner"></div></div>
         <p class="ends-note">Keep scrolling. <strong>You will reach the bottom.</strong></p>
       </div>
@@ -2241,7 +2264,7 @@
          The .dq[data-in] rule does its own reveal, and respects reduced motion. -->
     <figure class="dq" id="dq" hidden>
       <blockquote id="dqText"></blockquote>
-      <figcaption>Today&rsquo;s question, live. Everyone on Echo was asked this.</figcaption>
+      <figcaption>Today&rsquo;s question, live. Everyone on EchoX was asked this.</figcaption>
     </figure>
 
     <!-- HI: native review needed: एक फ़ीड जो ख़त्म होती है। अंतहीन स्क्रॉल नहीं। -->
@@ -2255,7 +2278,7 @@
       <div class="phone rv">
         <div class="ui" id="langui" lang="en" dir="ltr">
           <div class="ui-bar"><span class="ui-time">10:11</span><span class="ui-dots">••••</span></div>
-          <p class="ui-brand">Echo</p>
+          <p class="ui-brand">EchoX</p>
           <p class="ui-greet" data-k="greet">Welcome back, Akash</p>
           <div class="ui-card">
             <p class="ui-kicker" data-k="kicker">THOUGHT FOR TODAY</p>
@@ -2305,7 +2328,7 @@
          pauses it on exit, so it costs nothing until it is on screen. -->
     <video id="navloop" width="420" height="912" muted loop playsinline
            preload="none" poster="/download/media/echo-nav-poster.webp"
-           aria-label="Moving through Echo: the daily question, the assistant, and the tools">
+           aria-label="Moving through EchoX: the daily question, the assistant, and the tools">
       <source src="/download/media/echo-nav.mp4" type="video/mp4">
     </video>
   </div>
@@ -2320,7 +2343,7 @@
     for the same reason hers went unsent. That one. Start there.</p>
     <div class="dl rv d2">
       <a class="dl-btn" href="https://echo-mobile.at3236129.workers.dev/media/echo-media/downloads/echo-latest.apk" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>Download for Android</a>
-      <p class="dl-meta">Echo.apk &middot; about 190 MB &middot; free &middot; always the current build</p>
+      <p class="dl-meta">EchoX.apk &middot; about 190 MB &middot; free &middot; always the current build</p>
       <!-- Netlify detects this form at deploy time; submissions land in the site
            dashboard. No backend, and nothing new that can write to Supabase. -->
       <form class="ios" name="ios-waitlist" method="POST" data-netlify="true" netlify-honeypot="bot-field">
@@ -2341,13 +2364,13 @@
         &ldquo;Chrome is not allowed to install unknown apps&rdquo;. It says that
         about every app that did not come from the Play Store, including the ones
         you already trust. Tap <b>Settings</b>, allow it once, tap <b>Install</b>.</p>
-        <p><b>Install failing? Uninstall the old Echo first, then install again.</b>
-        If you installed Echo before 29 September, your phone may say &ldquo;App not
+        <p><b>Install failing? Uninstall the old EchoX first, then install again.</b>
+        If you installed EchoX before 29 September, your phone may say &ldquo;App not
         installed&rdquo; or that the package is invalid. That older copy was signed
         differently, and Android will not replace it. Remove it once, install, and
         sign back in &mdash; your account and posts are kept on our side.</p>
         <p><b>It takes about a minute on a normal connection</b> and asks for
-        nothing while it installs. Echo asks for the microphone the first time you
+        nothing while it installs. EchoX asks for the microphone the first time you
         hold the button. Once you have had a look around it offers to send you
         notifications, and you can say no.</p>
         <p><b>It uninstalls like anything else.</b> Hold the icon, remove, gone
@@ -2360,7 +2383,7 @@
 <div class="stage colophon dark">
   <div class="colo-grid">
     <div class="colo-brand">
-      <p class="colo-mark"><img class="brand-mark" src="/download/media/65b05dc0.webp" width="256" height="256" alt="" aria-hidden="true" decoding="async">Echo</p>
+      <p class="colo-mark"><img class="brand-mark" src="/download/media/65b05dc0.webp" width="256" height="256" alt="" aria-hidden="true" decoding="async">EchoX</p>
       <p class="colo-line">A voice-first social network. Hindi and English, with more languages in beta.</p>
       <p class="colo-addr">
         Akash Thakur · Sole proprietor<br>
@@ -2396,7 +2419,7 @@
   </div>
 
   <div class="colo-base">
-    <p>© 2026 Akash Thakur · Echo is an independent product</p>
+    <p>© 2026 Akash Thakur · EchoX is an independent product</p>
     <p class="colo-age">18+</p>
   </div>
 </div>
@@ -2720,7 +2743,7 @@
  *
  * The panel above claims "one question a day, the same for everyone". A claim
  * on a landing page is worth nothing; the real sentence is checkable — install
- * Echo and you are asked this exact thing today.
+ * EchoX and you are asked this exact thing today.
  *
  * Read through the worker rather than Supabase directly, so a traffic spike
  * costs one read per colo per day instead of one per visitor, and so the page
@@ -2756,7 +2779,7 @@
  *  1. It has to be REAL speech, not a canned transcript timed to look live.
  *     Faking it would be the one lie this page cannot afford, since the whole
  *     argument is that the mechanism works.
- *  2. It cannot touch Echo's backend. The AI account is free-tier and a
+ *  2. It cannot touch EchoX's backend. The AI account is free-tier and a
  *     landing page can see more traffic in an hour than the daily quota, so
  *     the browser's own SpeechRecognition does the work: no key, no cost, no
  *     outage that takes the pitch down with it.
@@ -2989,7 +3012,7 @@
    *     never will.
    *
    *   network \u2014 Chrome streams the audio to Google's servers to transcribe it.
-   *     The comment above is right that this costs Echo no quota, but it is
+   *     The comment above is right that this costs EchoX no quota, but it is
    *     not offline, and on a flaky connection the engine fails with this and
    *     nothing else. Telling someone to speak louder will not fix their wifi.
    *
@@ -3004,7 +3027,7 @@
       say('No microphone reached the browser \u2014 it may be in use by another app, or there may not be one. The app records on the phone, which is the only place it matters.');
     },
     'network':               function () {
-      say('This browser sends speech to its own servers to transcribe it, and could not reach them just now. That is the browser, not Echo \u2014 the app does this on the phone.');
+      say('This browser sends speech to its own servers to transcribe it, and could not reach them just now. That is the browser, not EchoX \u2014 the app does this on the phone.');
     },
     'language-not-supported': langUnsupported,
     'aborted':               nothingHeard,
@@ -3027,7 +3050,7 @@
 
   /** Chrome says so explicitly; Safari tends to fail silently instead. */
   function langUnsupported() {
-    say('This browser has no speech model for ' + currentLangName() + ' \u2014 its list is much shorter than Echo\u2019s. Try English here to see the mechanism; the app does ' + currentLangName() + ' on the phone.');
+    say('This browser has no speech model for ' + currentLangName() + ' \u2014 its list is much shorter than EchoX\u2019s. Try English here to see the mechanism; the app does ' + currentLangName() + ' on the phone.');
   }
 
   function neverOpened() {
@@ -3050,7 +3073,7 @@
    * and returns an empty result rather than an error. So "hold the button down"
    * is only safe to say when the language is one the engine is known to handle;
    * for anything else it blames the visitor for the likelier cause, on the page
-   * whose whole argument is that Echo hears them.
+   * whose whole argument is that EchoX hears them.
    *
    * English is the only pill assumed supported, because it is the one the
    * suggestion defaults to and the one a visitor can use to tell the two cases
@@ -3288,7 +3311,7 @@
 /* The Unsent: the "Why this exists" experience.
  *
  * Steps: who -> what -> preview -> after. The visitor picks someone, picks a ready
- * sentence or holds the button and says their own, sees it as the preview Echo shows
+ * sentence or holds the button and says their own, sees it as the preview EchoX shows
  * before anything is sent, and is then handed the keyboard race below with that same
  * sentence. No network, no storage: the sentence never leaves this page.
  *

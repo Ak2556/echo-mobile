@@ -111,12 +111,12 @@ describe('the app maps the code and shows it', () => {
 
   it('has Hindi for every message it can show', () => {
     const strings = [
-      "This comment contains language Echo doesn't allow. Please change it and try again.",
-      "Your answer contains language Echo doesn't allow. Please change it and try again.",
+      "This comment contains language EchoX doesn't allow. Please change it and try again.",
+      "Your answer contains language EchoX doesn't allow. Please change it and try again.",
       "That username isn't allowed. Please choose another.",
       "That name isn't allowed. Please choose another.",
-      "Your bio contains language Echo doesn't allow. Please change it.",
-      "That contains language Echo doesn't allow. Please change it.",
+      "Your bio contains language EchoX doesn't allow. Please change it.",
+      "That contains language EchoX doesn't allow. Please change it.",
     ];
     for (const s of strings) expect(HI_BULK[s], s).toBeTruthy();
   });

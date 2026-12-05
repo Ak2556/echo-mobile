@@ -39,7 +39,7 @@ export interface VoiceProviders {
 export async function interpretTranscript(system: string, userText: string, model: string): Promise<string> {
   const out = await chatCompletion({
     model,
-    title: "Echo Voice",
+    title: "EchoX Voice",
     messages: [
       { role: "system", content: system },
       { role: "user", content: userText },
@@ -107,7 +107,7 @@ export async function interpretAudio(
         Authorization: `Bearer ${providers.openRouterKey}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://github.com/Ak2556/echo-mobile",
-        "X-Title": "Echo Voice",
+        "X-Title": "EchoX Voice",
       },
       body: JSON.stringify({
         model: providers.openRouterModel,

@@ -101,8 +101,8 @@ export default function FollowersScreen() {
           icon={<Users color={colors.accent} size={32} />}
           title={activeTab === 'followers' ? 'No followers yet' : 'Not following anyone'}
           subtitle={activeTab === 'followers'
-            ? 'Share great echoes and people will follow you!'
-            : 'Explore and follow people whose echoes inspire you.'}
+            ? 'Share great posts and people will follow you!'
+            : 'Explore and follow people whose posts inspire you.'}
         />
       ) : (
         <FlashList

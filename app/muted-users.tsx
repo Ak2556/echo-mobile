@@ -35,7 +35,7 @@ export default function MutedUsersScreen() {
         <EmptyState
           icon={<SpeakerSlash color={colors.textMuted} size={32} />}
           title={ttx("No muted users")}
-          subtitle={ttx("Muting hides their echoes from your feed but doesn't notify them.")}
+          subtitle={ttx("Muting hides their posts from your feed but doesn't notify them.")}
         />
       ) : (
         <FlashList 

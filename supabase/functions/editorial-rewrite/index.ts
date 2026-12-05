@@ -61,7 +61,7 @@ async function rewrite(action: Action, text: string, prompt: string): Promise<st
 
   const instruction = ACTION_INSTRUCTIONS[action];
   const system =
-    "You are a precise text editor for a social app called Echo. " +
+    "You are a precise text editor for a social app called EchoX. " +
     "Return ONLY the rewritten text — no preface, no commentary, no quotes around it, no markdown headers. " +
     "Preserve the author's voice and meaning. Never invent facts.";
 
@@ -76,7 +76,7 @@ async function rewrite(action: Action, text: string, prompt: string): Promise<st
   // long Hindi text) can be cut short.
   const { content: out } = await chatCompletion({
     model: MODEL,
-    title: "Echo Editorial Rewrite",
+    title: "EchoX Editorial Rewrite",
     messages: [
       { role: "system", content: system },
       { role: "user", content: user },

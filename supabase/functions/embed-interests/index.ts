@@ -48,7 +48,7 @@ function labelToText(label: string): string {
 // Same model and path as post embeddings (_shared/embed), so labels and posts
 // share one vector space.
 async function embed(text: string): Promise<number[]> {
-  return await embedText(text, { title: "Echo Interest Embeddings" });
+  return await embedText(text, { title: "EchoX Interest Embeddings" });
 }
 
 Deno.serve(async (req: Request) => {

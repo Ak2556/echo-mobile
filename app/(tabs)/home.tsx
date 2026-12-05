@@ -849,7 +849,7 @@ export default function DiscoverScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 2 }}>
             <EchoWordmark height={22} />
             <Text style={[font.displayBlack, { color: colors.text, fontSize: fontSizes.heading, letterSpacing: tracking(-0.5) }]}>
-              Echo
+              EchoX
             </Text>
           </View>
 
@@ -864,7 +864,7 @@ export default function DiscoverScreen() {
 
             {/* Making an echo is the one thing the header always offers: top right, same as every add. */}
             <View ref={composeTarget.ref} onLayout={composeTarget.onLayout}>
-              <HeaderAddButton onPress={() => router.push('/create-post')} label="Compose new echo" />
+              <HeaderAddButton onPress={() => router.push('/create-post')} label="Compose new post" />
             </View>
           </View>
         </View>

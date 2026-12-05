@@ -61,7 +61,7 @@ export function checkDateOfBirth(dob: Date, on: Date = new Date()): AgeCheck {
 export function ageRejectionMessage(reason: AgeRejection): string {
   switch (reason) {
     case 'too-young':
-      return `You need to be at least ${MINIMUM_AGE} to use Echo.`;
+      return `You need to be at least ${MINIMUM_AGE} to use EchoX.`;
     case 'future':
       return 'That date is in the future.';
     case 'implausible':

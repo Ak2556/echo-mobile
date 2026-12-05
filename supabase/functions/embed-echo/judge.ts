@@ -82,7 +82,7 @@ function computeThoughtfulnessScore(row: EchoRow): number {
 }
 
 async function generateEmbedding(text: string): Promise<number[]> {
-  return await embedText(text, { title: "Echo Embeddings" });
+  return await embedText(text, { title: "EchoX Embeddings" });
 }
 
 const unavailable = (v: { ok: boolean; categories: string[] }) =>

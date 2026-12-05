@@ -226,7 +226,7 @@ describe('alertEmail', () => {
 
   it('names every failed check in the subject', () => {
     const mail = alertEmail([fail('job_queues', 'a'), fail('moderation', 'b')], '2026-10-03T08:00:00.000Z');
-    expect(mail.subject).toBe('Echo probe failed: job_queues, moderation');
+    expect(mail.subject).toBe('EchoX probe failed: job_queues, moderation');
   });
 
   it('carries the full detail the lock screen had to cut', () => {

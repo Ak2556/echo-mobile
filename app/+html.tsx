@@ -40,7 +40,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="Echo" />
+        <meta name="apple-mobile-web-app-title" content="EchoX" />
         <link rel="apple-touch-icon" href="/icons/icon-192.png" />
 
         {/* Keeps body scroll from fighting React Native Web's scroll views. */}

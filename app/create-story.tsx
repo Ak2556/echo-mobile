@@ -61,9 +61,9 @@ function CreateStoryScreenInner() {
           <Broadcast color={colors.accent} size={48} />
           <Text style={{ color: colors.text, fontWeight: '700', fontSize: 18, marginTop: 16, textAlign: 'center' }}>{ttx("Stories are unavailable")}</Text>
           <Text style={{ color: colors.textMuted, fontSize: fontSizes.label, marginTop: 8, textAlign: 'center', lineHeight: 21 }}>
-            {ttx("Share your thoughts as an Echo instead. Echoes stay available in your feed.")}
+            {ttx("Share your thoughts as a post instead. Posts stay available in your feed.")}
           </Text>
-          <Button label={ttx("Share an Echo instead")} onPress={() => router.replace('/create-post')} style={{ marginTop: 24, alignSelf: 'center' }} />
+          <Button label={ttx("Share a post instead")} onPress={() => router.replace('/create-post')} style={{ marginTop: 24, alignSelf: 'center' }} />
           <Button label={ttx("Go back")} onPress={() => router.back()} variant="ghost" style={{ marginTop: 12, alignSelf: 'center' }} />
         </View>
       </SafeAreaView>
@@ -158,7 +158,7 @@ function CreateStoryScreenInner() {
           <Animated.View entering={animation(FadeInDown.delay(150).duration(220))}>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8, marginLeft: 4, gap: 6 }}>
               <Lightning color={colors.accent} size={ICON_SIZE.xs} />
-              <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption, fontWeight: '600' }}>{ttx("Echo")}</Text>
+              <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption, fontWeight: '600' }}>{ttx("Post")}</Text>
             </View>
             <View
               style={[{ padding: 16, marginBottom: 16 }, {

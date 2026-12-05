@@ -50,7 +50,7 @@ function computeThoughtfulness(row: EchoRow): number {
 }
 
 async function generateEmbedding(text: string, model: string, dims: number | null): Promise<number[]> {
-  return await embedText(text, { model, dims, title: "Echo Embeddings Backfill" });
+  return await embedText(text, { model, dims, title: "EchoX Embeddings Backfill" });
 }
 
 const ADMIN_SECRET = Deno.env.get("ADMIN_SECRET") ?? "";

@@ -25,7 +25,7 @@ const CORS_HEADERS: Record<string, string> = {
 };
 
 async function generateEmbedding(text: string): Promise<number[]> {
-  return await embedText(text, { title: "Echo Daily Answer Embeddings" });
+  return await embedText(text, { title: "EchoX Daily Answer Embeddings" });
 }
 
 Deno.serve(async (req: Request) => {

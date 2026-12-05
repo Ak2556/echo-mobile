@@ -15,10 +15,10 @@ export interface RulesSection {
   points: string[];
 }
 
-export const RULES_REMINDER_TITLE = "A reminder of Echo's rules";
+export const RULES_REMINDER_TITLE = "A reminder of EchoX's rules";
 
 export const RULES_REMINDER_INTRO =
-  "Every three months we remind everyone of Echo's rules, how we handle your data, and what happens when the rules are broken. This is the short version.";
+  "Every three months we remind everyone of EchoX's rules, how we handle your data, and what happens when the rules are broken. This is the short version.";
 
 export const RULES_REMINDER_SECTIONS: RulesSection[] = [
   {
@@ -55,7 +55,7 @@ export const RULES_REMINDER_SECTIONS: RulesSection[] = [
   {
     heading: 'Your data',
     points: [
-      'Echo is for people aged 18 and over.',
+      'EchoX is for people aged 18 and over.',
       'AI features and health-data backup only work with your permission. Change either in Settings → Privacy.',
       'You can delete your account, and everything in it, from Settings → Danger Zone.',
     ],

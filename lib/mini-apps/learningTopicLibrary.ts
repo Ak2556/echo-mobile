@@ -202,7 +202,7 @@ export function createLearningGoalFromTopic(topicItem: CuratedLearningTopic): Le
     resources,
     assignments: [{
       id: `${Date.now()}-topic-project`,
-      title: 'Echo proof project',
+      title: 'EchoX proof project',
       instructions: topicItem.project,
       done: false,
       createdAt: now,

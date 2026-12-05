@@ -32,12 +32,12 @@ export function pushTitle(t: string, actorName: string, preview?: string | null,
   const a = actorName;
   switch (t) {
     case 'like': return pick([
-      `${a} liked your echo. Taste confirmed.`,
+      `${a} liked your post. Taste confirmed.`,
       `${a} double-tapped your thoughts`,
       `A like from ${a}. Frame it.`,
       `${a} hit the heart. Your ego says thanks.`,
       `${a} approves. It's on the record now.`,
-      `Breaking: ${a} liked your echo`,
+      `Breaking: ${a} liked your post`,
     ]);
     case 'comment': return pick([
       `${a} left a comment. Brace yourself.`,
@@ -66,10 +66,10 @@ export function pushTitle(t: string, actorName: string, preview?: string | null,
       `${a} wants more of you. Congrats, I guess.`,
     ]);
     case 'repost': return pick([
-      `${a} re-echoed you. Imitation, flattery, etc.`,
-      `${a} liked your echo enough to share it`,
+      `${a} reposted you. Imitation, flattery, etc.`,
+      `${a} liked your post enough to share it`,
       `${a} put your words on their page`,
-      `Your echo got a second audience, thanks to ${a}`,
+      `Your post got a second audience, thanks to ${a}`,
     ]);
     case 'mention': return pick([
       `${a} name-dropped you`,
@@ -97,24 +97,24 @@ export function pushTitle(t: string, actorName: string, preview?: string | null,
     ]);
     case 'reaction': {
       const emoji = preview ? REACTION_EMOJI[preview] : '';
-      if (!emoji) return `${a} reacted to your echo`;
+      if (!emoji) return `${a} reacted to your post`;
       return pick([
         `${a} reacted ${emoji}`,
         `${emoji} from ${a}. Words failed them.`,
-        `${a} answered your echo in pure ${emoji}`,
+        `${a} answered your post in pure ${emoji}`,
       ]);
     }
     case 'bookmark': return pick([
-      `${a} saved your echo. It's a keeper.`,
+      `${a} saved your post. It's a keeper.`,
       `${a} bookmarked you. Museum-grade content.`,
-      `${a} filed your echo under "worth keeping"`,
-      `${a} wants to reread your echo. Flattering, slightly alarming.`,
+      `${a} filed your post under "worth keeping"`,
+      `${a} wants to reread your post. Flattering, slightly alarming.`,
     ]);
     case 'quote': return pick([
       `${a} quoted you. Hope it's flattering.`,
-      `${a} took your echo and ran with it`,
+      `${a} took your post and ran with it`,
       `${a} had a lot to say about your post`,
-      `${a} built a whole echo on yours`,
+      `${a} built a whole post on yours`,
     ]);
     case 'daily_react': {
       const emoji = preview ? preview.trim().split(/\s+/)[0] : '';
@@ -126,15 +126,15 @@ export function pushTitle(t: string, actorName: string, preview?: string | null,
     }
     case 'personal_nudge': return pick([
       `We miss you. Mostly.`,
-      `Your daily dose of Echo`,
+      `Your daily dose of EchoX`,
       `Don't make us beg. Open the app.`,
       `psst... 🤫`,
-      `Echo here. Still alive. Thought you should know.`,
+      `EchoX here. Still alive. Thought you should know.`,
       `This is a nudge. A gentle one. For now.`,
     ]);
     case 'report_urgent': return 'Urgent report: act within 2 hours';
-    case 'rules_reminder': return "A reminder of Echo's rules";
-    default: return 'Echo';
+    case 'rules_reminder': return "A reminder of EchoX's rules";
+    default: return 'EchoX';
   }
 }
 
@@ -163,7 +163,7 @@ export function pushBody(t: string, _actorName: string, preview?: string | null,
     // variant is deliberate: not every ping needs a punchline.
     case 'like': return pick(['You cooked.', 'Certified good post.', 'One person has spoken. It counts.', 'Screenshot this for a bad day.', '']);
     case 'follow_request': return pick(['Tap to answer.', 'Approve or decline in Follow requests.', '']);
-    case 'follow_accepted': return pick(['Their echoes are yours now.', 'Go see what you were missing.', '']);
+    case 'follow_accepted': return pick(['Their posts are yours now.', 'Go see what you were missing.', '']);
     case 'follow': return pick(['Tap to see who.', 'Excellent taste, honestly.', 'Go say hi.', 'Your reach is reaching.', '']);
     case 'repost': return pick(['Your words, wider reach.', 'Going places.', 'Spreading like good gossip.', '']);
     case 'reaction': return pick(['Someone felt that.', 'That hit different.', 'No words, just vibes.', '']);

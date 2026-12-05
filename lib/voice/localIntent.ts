@@ -72,7 +72,7 @@ const RULES: Rule[] = [
   { any: ['scroll down', 'down', 'नीचे'], intent: 'scroll', args: { direction: 'down' }, reply: 'Scrolling' },
   { any: ['scroll up', 'up', 'ऊपर'], intent: 'scroll', args: { direction: 'up' }, reply: 'Scrolling' },
   { any: ['daily question', 'daily spark', 'question of the day'], intent: 'open_daily_question', reply: 'Daily question' },
-  { any: ['new post', 'create post', 'compose', 'post karo'], intent: 'create_post', reply: 'New echo' },
+  { any: ['new post', 'create post', 'compose', 'post karo'], intent: 'create_post', reply: 'New post' },
   { any: ['read notifications', 'read my notifications'], intent: 'read_notifications', reply: 'Reading notifications' },
   { any: ['help', 'what can you do', 'मदद'], intent: 'help', reply: 'Help' },
 ];

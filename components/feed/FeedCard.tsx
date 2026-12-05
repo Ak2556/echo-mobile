@@ -584,7 +584,7 @@ export const FeedCard = React.memo(function FeedCard({ item, index, onPress, pin
           color={colors.success}
           onPress={(e) => { e.stopPropagation?.(); handleRepost(); }}
           onLongPress={(e) => { e.stopPropagation?.(); setRepostSheetOpen(true); }}
-          accessibilityLabel={reposted ? 'Undo re-echo' : 'Re-echo'}
+          accessibilityLabel={reposted ? 'Undo repost' : 'Re-echo'}
         />
         <ActionButton
           label="Save"

@@ -424,7 +424,7 @@ function InboxHero({
             </Text>
             <Text style={{ color: colors.textMuted, fontSize: fontSizes.small, lineHeight: 19, marginTop: 6 }}>
               {total === 0
-                ? 'Message anyone on Echo, or start a group.'
+                ? 'Message anyone on EchoX, or start a group.'
                 : unread > 0
                   ? `${unread} unread message${unread === 1 ? '' : 's'} waiting across ${total} chat${total === 1 ? '' : 's'}.`
                   : `You're all caught up across ${total} conversation${total === 1 ? '' : 's'}.`}
@@ -902,7 +902,7 @@ export default function MessagesListScreen() {
           <View style={{ flex: 1, alignItems: 'center' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)', padding: 3, borderRadius: radius.full }}>
               <Pressable onPress={() => safeBack('/(tabs)/chat')} style={{ paddingHorizontal: 16, paddingVertical: 6, borderRadius: radius.full }}>
-                <Text style={{ color: colors.textSecondary, fontSize: fontSizes.small, fontWeight: '700' }}>Echo</Text>
+                <Text style={{ color: colors.textSecondary, fontSize: fontSizes.small, fontWeight: '700' }}>AI</Text>
               </Pressable>
               <View style={{ paddingHorizontal: 16, paddingVertical: 6, borderRadius: radius.full, backgroundColor: colors.accent, shadowColor: colors.accent, shadowOpacity: 0.2, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } }}>
                 <Text style={{ color: colors.onAccent, fontSize: fontSizes.small, fontWeight: '700' }}>{ttx('Messages')}</Text>
@@ -939,7 +939,7 @@ export default function MessagesListScreen() {
         <View style={{ flex: 1, alignItems: 'center' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)', padding: 3, borderRadius: radius.full }}>
             <Pressable onPress={() => safeBack('/(tabs)/chat')} style={{ paddingHorizontal: 16, paddingVertical: 6, borderRadius: radius.full }}>
-              <Text style={{ color: colors.textSecondary, fontSize: fontSizes.small, fontWeight: '700' }}>Echo</Text>
+              <Text style={{ color: colors.textSecondary, fontSize: fontSizes.small, fontWeight: '700' }}>AI</Text>
             </Pressable>
             <View style={{ paddingHorizontal: 16, paddingVertical: 6, borderRadius: radius.full, backgroundColor: colors.accent, shadowColor: colors.accent, shadowOpacity: 0.2, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } }}>
               <Text style={{ color: colors.onAccent, fontSize: fontSizes.small, fontWeight: '700' }}>{ttx('Messages')}</Text>

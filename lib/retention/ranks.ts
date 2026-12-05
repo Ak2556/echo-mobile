@@ -47,7 +47,7 @@ export const RANK_RULES: readonly RankRule[] = [
   { key: 'posts', label: 'Publish a post', points: '+10 (3 a day)', value: 10, perDay: 3, source: 'Posts', color: '#3E8EDE' },
   { key: 'coauthor', label: 'Co-author a post', points: '+10', value: 10, source: 'Co-authored posts', color: '#8A8F98' },
   { key: 'comments_received', label: 'Someone comments on your post', points: '+3', value: 3, source: 'Comments on your posts', color: '#7F77DD' },
-  { key: 'reposts_received', label: 'Someone re-echoes your post', points: '+4', value: 4, source: 'Re-echoes', color: '#EF9F27' },
+  { key: 'reposts_received', label: 'Someone reposts your post', points: '+4', value: 4, source: 'Re-echoes', color: '#EF9F27' },
   { key: 'likes_received', label: 'Someone likes your post', points: '+1', value: 1, source: 'Likes on your posts', color: '#D4537E' },
   { key: 'comments_made', label: 'You comment on someone’s post', points: '+2 (10 a day)', value: 2, perDay: 10, source: 'Your comments', color: '#1D9E75' },
 ];

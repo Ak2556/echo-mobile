@@ -89,7 +89,7 @@ export function ShareSheet({ visible, onClose, echo }: ShareSheetProps) {
       <ActionSheet
         visible={visible}
         onClose={onClose}
-        title={ttx("Share this Echo")}
+        title={ttx("Share this post")}
         subtitle={echo.editorialTitle || echo.prompt?.slice(0, 60)}
         actions={actions}
       />
