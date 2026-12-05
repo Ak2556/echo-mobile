@@ -1050,7 +1050,7 @@ export default function SettingsScreen() {
             {divider}
             <SettingsRow theme={theme} icon={Robot} iconColor={colors.accent} label={ttx("AI features")} subtitle={ttx("Chat, voice commands, rewrites and coaching send what you give them to Google Gemini. Off stops those four. Safety checks on what you publish, recommendations and feed translation still use AI; see the Privacy Policy.")} right={SwitchEl(aiConsentGranted, setAiConsentGranted)} />
             {divider}
-            <SettingsRow theme={theme} icon={Eye} label={ttx("Usage analytics")} subtitle={ttx("Help improve Echo by sharing how you use it. Tied to an account ID, never your messages or posts.")} right={SwitchEl(analyticsOn, handleAnalytics)} />
+            <SettingsRow theme={theme} icon={Eye} label={ttx("Usage analytics")} subtitle={ttx("Help improve EchoX by sharing how you use it. Tied to an account ID, never your messages or posts.")} right={SwitchEl(analyticsOn, handleAnalytics)} />
             {divider}
             <SettingsRow theme={theme} icon={Envelope} label={ttx("Who can message you")} onPress={() => setShowDmPicker(true)} right={chevronValue(dmLabel)} />
             {divider}

@@ -61,7 +61,7 @@ function CreateStoryScreenInner() {
           <Broadcast color={colors.accent} size={48} />
           <Text style={{ color: colors.text, fontWeight: '700', fontSize: 18, marginTop: 16, textAlign: 'center' }}>{ttx("Stories are unavailable")}</Text>
           <Text style={{ color: colors.textMuted, fontSize: fontSizes.label, marginTop: 8, textAlign: 'center', lineHeight: 21 }}>
-            {ttx("Share your thoughts as a post instead. posts stay available in your feed.")}
+            {ttx("Share your thoughts as a post instead. Posts stay available in your feed.")}
           </Text>
           <Button label={ttx("Share a post instead")} onPress={() => router.replace('/create-post')} style={{ marginTop: 24, alignSelf: 'center' }} />
           <Button label={ttx("Go back")} onPress={() => router.back()} variant="ghost" style={{ marginTop: 12, alignSelf: 'center' }} />

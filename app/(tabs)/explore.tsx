@@ -491,7 +491,7 @@ function TopicRow({
   // Only the four built-in names are translated: other labels are real topics
   // people wrote, which must show as written.
   const shownLabel = CATEGORY_FALLBACKS.includes(label) ? ttx(label) : label;
-  const countLabel = count > 0 ? `${count} Echo${count === 1 ? '' : 'es'}` : t('explore.startExploring');
+  const countLabel = count > 0 ? `${count} ${count === 1 ? 'post' : 'posts'}` : t('explore.startExploring');
   const picture = cover && !coverFailed ? { uri: cover } : poster;
   return (
     <Pressable

@@ -324,7 +324,7 @@ export default function ProfileScreen() {
               style={{ flex: 1, alignItems: 'center', paddingVertical: 12 }}
               onPress={() => setActiveTab('posts')}
               accessibilityRole="tab"
-              accessibilityLabel={ttx('Echoes')}
+              accessibilityLabel={ttx('Posts')}
               accessibilityState={{ selected: activeTab === 'posts' }}
             >
               <SquaresFour color={activeTab === 'posts' ? colors.text : colors.textMuted} size={26} weight={activeTab === 'posts' ? 'fill' : 'regular'} />

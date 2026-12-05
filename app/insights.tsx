@@ -169,7 +169,7 @@ function InsightsScreen() {
   );
 
   const allTimeRows: { key: string; label: string; value: number }[] = [
-    { key: 'echoes', label: ttx('Echoes'), value: allTime.echoes },
+    { key: 'echoes', label: ttx('Posts'), value: allTime.echoes },
     { key: 'likes', label: ttx('Likes'), value: allTime.likes },
     { key: 'comments', label: ttx('Comments'), value: allTime.comments },
     { key: 'reposts', label: ttx('Re-echoes'), value: allTime.reposts },

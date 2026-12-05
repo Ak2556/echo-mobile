@@ -775,7 +775,7 @@ export const HI_BULK: Record<string, string> = {
   'Share progress, compare consistency, and convert training data into better next steps.': 'प्रगति साझा करें, निरंतरता की तुलना करें, और प्रशिक्षण डेटा को बेहतर अगले कदमों में बदलें।',
   'Share the split': 'बंटवारा साझा करें',
   'Share this post': 'यह पोस्ट साझा करें',
-  'Share your thoughts as a post instead. posts stay available in your feed.': 'इसके बजाय अपने विचार EchoX के रूप में साझा करें। Echoes आपकी फ़ीड में उपलब्ध रहते हैं।',
+  'Share your thoughts as a post instead. Posts stay available in your feed.': 'इसके बजाय अपने विचार पोस्ट के रूप में साझा करें। पोस्ट आपकी फ़ीड में उपलब्ध रहती हैं।',
   'Shared media': 'साझा मीडिया',
   'Shop with less waste': 'कम बर्बादी के साथ ख़रीदारी करें',
   'Shopping List': 'खरीदारी सूची',
