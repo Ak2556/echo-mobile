@@ -26,14 +26,30 @@ export const RANK_TIERS: readonly RankTier[] = [
   { level: 5, name: 'Luminary', min: 2000, color: '#D4A017' },
 ];
 
+export interface RankRule {
+  key: RankBreakdownKey;
+  /** The full rule, as the "all ways to earn points" list words it. */
+  label: string;
+  /** The rule's rate as shown, daily cap included: "+10 (3 a day)". */
+  points: string;
+  /** Points per counted action. Mirrors rank_breakdowns(); ranks.test.ts fails if the two drift. */
+  value: number;
+  /** A daily cap on counted actions, where there is one. */
+  perDay?: number;
+  /** The short name for a row that says how much this source gave you. */
+  source: string;
+  /** Colour of this source in the breakdown bar. A fixed data colour, readable on light and dark. */
+  color: string;
+}
+
 /** How points are earned, in the order the profile card lists them. */
-export const RANK_RULES: readonly { key: RankBreakdownKey; label: string; points: string }[] = [
-  { key: 'posts', label: 'Publish a post', points: '+10 (3 a day)' },
-  { key: 'coauthor', label: 'Co-author a post', points: '+10' },
-  { key: 'comments_received', label: 'Someone comments on your post', points: '+3' },
-  { key: 'reposts_received', label: 'Someone re-echoes your post', points: '+4' },
-  { key: 'likes_received', label: 'Someone likes your post', points: '+1' },
-  { key: 'comments_made', label: 'You comment on someone’s post', points: '+2 (10 a day)' },
+export const RANK_RULES: readonly RankRule[] = [
+  { key: 'posts', label: 'Publish a post', points: '+10 (3 a day)', value: 10, perDay: 3, source: 'Posts', color: '#3E8EDE' },
+  { key: 'coauthor', label: 'Co-author a post', points: '+10', value: 10, source: 'Co-authored posts', color: '#8A8F98' },
+  { key: 'comments_received', label: 'Someone comments on your post', points: '+3', value: 3, source: 'Comments on your posts', color: '#7F77DD' },
+  { key: 'reposts_received', label: 'Someone re-echoes your post', points: '+4', value: 4, source: 'Re-echoes', color: '#EF9F27' },
+  { key: 'likes_received', label: 'Someone likes your post', points: '+1', value: 1, source: 'Likes on your posts', color: '#D4537E' },
+  { key: 'comments_made', label: 'You comment on someone’s post', points: '+2 (10 a day)', value: 2, perDay: 10, source: 'Your comments', color: '#1D9E75' },
 ];
 
 export type RankBreakdownKey =
@@ -62,6 +78,74 @@ export function rankProgress(points: number): { current: RankTier; next: RankTie
   if (!next) return { current, next: null, fraction: 1, toGo: 0 };
   const span = next.min - current.min;
   return { current, next, fraction: Math.max(0, Math.min(1, (points - current.min) / span)), toGo: next.min - points };
+}
+
+/**
+ * Any progress past a tier's first step shows at least this much of the way to the next tier on the ladder.
+ * Right after a rank-up you are a point or two into a tier a thousand points wide (0.08% at 751 of Resonant's
+ * 750 to 2000), and a bar that rounds that to nothing looks broken. It is a hint that the track has started
+ * to move, not a measurement: the number of points to go beside it is the exact figure.
+ */
+export const LADDER_MIN_STEP = 0.08;
+
+/**
+ * Where you stand on the whole ladder of tiers, for the progress track. `fill` is 0..1 along the track, which
+ * runs from the first tier's mark to the last one's, so a tier is one `1 / steps` of it. Nodes sit at `level / steps`.
+ */
+export function ladderProgress(points: number): { level: number; steps: number; fill: number } {
+  const { current, next, fraction } = rankProgress(points);
+  const steps = RANK_TIERS.length - 1;
+  if (!next) return { level: current.level, steps, fill: 1 };
+  const into = fraction > 0 ? Math.max(LADDER_MIN_STEP, fraction) : 0;
+  return { level: current.level, steps, fill: (current.level + into) / steps };
+}
+
+export interface RankSource {
+  key: RankBreakdownKey;
+  /** Short name of the source. */
+  label: string;
+  /** Points this source has given you. */
+  points: number;
+  /** The actions that counted: points / rate. A source with a daily cap counts only what fell inside it. */
+  count: number;
+  /** Points per counted action. */
+  rate: number;
+  /** Fraction of your total, 0..1. */
+  share: number;
+  color: string;
+}
+
+/** What each source has given you, biggest first, leaving out the ones that gave nothing. */
+export function rankSources(breakdown: Partial<Record<RankBreakdownKey, number>> | null | undefined): { total: number; sources: RankSource[] } {
+  const parts = RANK_RULES.map(rule => {
+    const n = breakdown?.[rule.key];
+    // A missing, negative or non-numeric value counts as nothing rather than poisoning the total.
+    return { rule, points: typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0 };
+  });
+  const total = parts.reduce((sum, p) => sum + p.points, 0);
+  if (total === 0) return { total: 0, sources: [] };
+  const sources = parts
+    .filter(p => p.points > 0)
+    .map(({ rule, points }): RankSource => ({
+      key: rule.key,
+      label: rule.source,
+      points,
+      count: Math.round(points / rule.value),
+      rate: rule.value,
+      share: points / total,
+      color: rule.color,
+    }))
+    // Array.prototype.sort is stable, so equal sources keep the order the rules list them in.
+    .sort((a, b) => b.points - a.points);
+  return { total, sources };
+}
+
+/** A week of streak days to light up: all seven once you pass a week. Null with no streak, as the old badge hid itself. */
+export const STREAK_WEEK = 7;
+export function streakWeek(streakDays: number): { days: number; lit: number; tomorrow: number } | null {
+  if (!Number.isFinite(streakDays) || streakDays < 1) return null;
+  const days = Math.floor(streakDays);
+  return { days, lit: Math.min(days, STREAK_WEEK), tomorrow: days + 1 };
 }
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
