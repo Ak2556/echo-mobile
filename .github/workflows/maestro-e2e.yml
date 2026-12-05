@@ -15,9 +15,10 @@ name: Android E2E Tests (Maestro)
 #      needs no account.
 #
 #   3. It pointed at .maestro/smoke-test.yaml, which was fiction: it declared
-#      appId com.echo.app (the real id is com.ak2556.echo, so the app could
-#      never launch) and drove a password login screen that does not exist —
-#      Echo signs in with a one-time code. That file has been deleted.
+#      appId com.echo.app, which was never the app's id (it was com.ak2556.echo
+#      then; it is com.downloadecho.echo now, as in every flow), so the app
+#      could never launch) and drove a password login screen that does not
+#      exist — Echo signs in with a one-time code. That file has been deleted.
 #
 #   4. It built the debug variant. With expo-dev-client installed, a debug APK
 #      boots into the dev launcher and waits for Metro, so in CI the app never
