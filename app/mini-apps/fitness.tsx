@@ -25,13 +25,14 @@ import {
   FitnessSettings, FitnessGoals, Sex, ActivityLevel, GoalType, ACTIVITY_LABELS, computeTargets,
   loadFitness, saveFitness, todayMealTotals, todayWaterMl, workoutVolume, isSameDay,
   liftHistory, est1RM, weeklySummaries, monthlySummaries, exerciseFromSets, describeSets, weeklyVolumeSeries, type LiftPoint,
+  formatDuration, workoutDurationSec, type SetEntry,
   thisWeekWorkoutCount, weeklyStreak, detectPRs, DEFAULT_GOALS, DEFAULT_SETTINGS,
 } from '../../lib/mini-apps/fitness';
 import { localDayKey } from '../../lib/core/localDate';
 import { syncFitnessReminders } from '../../lib/mini-apps/fitnessReminders';
 import { WorkoutSession } from '../../components/mini-apps/WorkoutSession';
 import { ACTION_AFTER_CLOSE_MS } from '../../components/common/ActionSheet';
-import { EXERCISES, EXERCISE_CATALOG, MUSCLE_GROUPS, MuscleGroup, searchExercises } from '../../lib/mini-apps/exerciseLibrary';
+import { EXERCISES, EXERCISE_CATALOG, MUSCLE_GROUPS, MuscleGroup, catalogExercise, searchExercises } from '../../lib/mini-apps/exerciseLibrary';
 import { FoodItem, FOOD_GROUPS, FoodGroupId, foodsForGroup, searchFoods, foodById } from '../../lib/mini-apps/foodDatabase';
 import { searchOnlineFoods } from '../../lib/mini-apps/foodApi';
 import { ttx } from '../../lib/i18n/i18n';
@@ -669,13 +670,43 @@ function SettingsModal({ doc, weightKg, onSave, onClose }: {
 
 // ── Add workout ──────────────────────────────────────────────────────────────
 
-interface DraftSet { reps: string; weight: string }
+interface DraftSet { reps: string; weight: string; minutes: string; km: string }
 interface DraftExercise {
   name: string; sets: string; reps: string; weight: string;
   /** Logging a session: one row per set, each with its own weight. */
   setRows: DraftSet[];
+  /** Done against a clock (a run, a plank): minutes, and kilometres if you like, are asked for instead of reps and weight. */
+  timed: boolean;
+  /** The person picked Reps or Time themselves, so typing a name no longer changes it. */
+  timedTouched: boolean;
+  /** A routine plans one timed block: its minutes and kilometres. */
+  minutes: string; km: string;
 }
-const emptyDraft = (): DraftExercise => ({ name: '', sets: '3', reps: '10', weight: '', setRows: [{ reps: '10', weight: '' }] });
+const emptyDraft = (): DraftExercise => ({
+  name: '', sets: '3', reps: '10', weight: '', setRows: [{ reps: '10', weight: '', minutes: '', km: '' }],
+  timed: false, timedTouched: false, minutes: '', km: '',
+});
+
+/** Minutes as the person types them: 12.5, not 750 seconds. */
+const minutesText = (sec: number) => (sec > 0 ? String(Math.round((sec / 60) * 10) / 10) : '');
+
+/** A saved exercise back into the sheet, for editing a routine. */
+function draftFromExercise(e: WorkoutExercise): DraftExercise {
+  if (e.timed) {
+    const first = e.setLog?.[0];
+    const minutes = minutesText(first?.durationSec ?? 0);
+    const km = first?.distanceKm && first.distanceKm > 0 ? String(first.distanceKm) : '';
+    return { ...emptyDraft(), name: e.name, timed: true, timedTouched: true, minutes, km, setRows: [{ reps: '10', weight: '', minutes, km }] };
+  }
+  const weight = e.weight > 0 ? String(e.weight) : '';
+  return { ...emptyDraft(), name: e.name, sets: String(e.sets), reps: String(e.reps), weight, setRows: [{ reps: String(e.reps), weight, minutes: '', km: '' }] };
+}
+
+/** One timed set from what the sheet holds: seconds on the clock, and kilometres when entered. */
+function timedSet(minutes: string, km: string): SetEntry {
+  const distance = num(km);
+  return { reps: 0, weight: 0, durationSec: Math.round(num(minutes) * 60), ...(distance > 0 ? { distanceKm: distance } : {}) };
+}
 
 const REST_OPTIONS = [60, 90, 120, 180];
 
@@ -692,7 +723,7 @@ function AddWorkoutModal({ mode = 'log', initial, onAdd, onSaveRoutine, onStartL
   const [title, setTitle] = useState(initial?.title ?? '');
   const [rows, setRows] = useState<DraftExercise[]>(() =>
     initial?.exercises.length
-      ? initial.exercises.map(e => ({ name: e.name, sets: String(e.sets), reps: String(e.reps), weight: e.weight > 0 ? String(e.weight) : '', setRows: [{ reps: String(e.reps), weight: e.weight > 0 ? String(e.weight) : '' }] }))
+      ? initial.exercises.map(draftFromExercise)
       : [emptyDraft()],
   );
   const [restSec, setRestSec] = useState(initial?.restSec ?? 90);
@@ -707,20 +738,26 @@ function AddWorkoutModal({ mode = 'log', initial, onAdd, onSaveRoutine, onStartL
     setRow(i, { setRows: rows[i].setRows.map((r, j) => (j === k ? { ...r, ...patch } : r)) });
   // A new set starts as a copy of the last one: most sets repeat or step the weight a little.
   const addSetRow = (i: number) => {
-    const last = rows[i].setRows[rows[i].setRows.length - 1] ?? { reps: '10', weight: '' };
+    const last = rows[i].setRows[rows[i].setRows.length - 1] ?? { reps: '10', weight: '', minutes: '', km: '' };
     setRow(i, { setRows: [...rows[i].setRows, { ...last }] });
   };
 
   const buildExercises = (): WorkoutExercise[] => rows
     .filter(r => r.name.trim())
-    .map(r => mode === 'routine'
-      ? { name: r.name.trim(), sets: Math.max(1, Math.round(num(r.sets))), reps: Math.max(1, Math.round(num(r.reps))), weight: num(r.weight) }
-      : exerciseFromSets(r.name.trim(), r.setRows.map(set => ({ reps: Math.round(num(set.reps)), weight: num(set.weight) }))))
+    .map(r => {
+      const name = r.name.trim();
+      // A timed exercise is minutes (and kilometres), never reps and weight. A routine plans one block of it.
+      if (r.timed) return exerciseFromSets(name, mode === 'routine' ? [timedSet(r.minutes, r.km)] : r.setRows.map(set => timedSet(set.minutes, set.km)));
+      return mode === 'routine'
+        ? { name, sets: Math.max(1, Math.round(num(r.sets))), reps: Math.max(1, Math.round(num(r.reps))), weight: num(r.weight) }
+        : exerciseFromSets(name, r.setRows.map(set => ({ reps: Math.round(num(set.reps)), weight: num(set.weight) })));
+    })
     .filter(e => e.sets > 0);
 
   // The same rows as a routine, to run live. Each set's weight is carried as the planned weight of the first.
   const startLive = () => {
-    const exercises = buildExercises().map(e => ({ name: e.name, sets: e.sets, reps: e.reps, weight: e.weight }));
+    // A timed exercise keeps its planned minutes (the live session runs a clock for it); the rest is just sets, reps and weight.
+    const exercises = buildExercises().map(e => (e.timed ? e : { name: e.name, sets: e.sets, reps: e.reps, weight: e.weight }));
     if (exercises.length === 0) { showToast('Add at least one exercise', 'Required'); return; }
     onStartLive?.({ id: Date.now().toString(), title: title.trim() || 'Workout', exercises, restSec });
     onClose();
@@ -754,7 +791,12 @@ function AddWorkoutModal({ mode = 'log', initial, onAdd, onSaveRoutine, onStartL
                   <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption, fontWeight: '700', letterSpacing: 0.8, marginBottom: 6 }}>{`EXERCISE ${i + 1}`}</Text>
                   <TextInput
                     value={row.name}
-                    onChangeText={v => { setRow(i, { name: v }); setSuggestFor(i); }}
+                    onChangeText={v => {
+                      // Typing a catalog name sets Reps or Time for it, unless the person already chose.
+                      const hit = catalogExercise(v);
+                      setRow(i, { name: v, ...(hit && !row.timedTouched ? { timed: hit.timed === true } : {}) });
+                      setSuggestFor(i);
+                    }}
                     onFocus={() => setSuggestFor(i)}
                     placeholder={ttx("Search 100+ exercises…")}
                     placeholderTextColor={colors.textMuted}
@@ -770,7 +812,7 @@ function AddWorkoutModal({ mode = 'log', initial, onAdd, onSaveRoutine, onStartL
               {suggestFor === i && suggestions.length > 0 && !suggestions.some(s => s.name === row.name) && (
                 <View>
                   {suggestions.map(s => (
-                    <Pressable key={s.id} onPress={() => { setRow(i, { name: s.name }); setSuggestFor(null); }}>
+                    <Pressable key={s.id} onPress={() => { setRow(i, { name: s.name, timed: s.timed === true, timedTouched: false }); setSuggestFor(null); }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.glassBorder }}>
                         <Text style={{ color: colors.text, fontSize: fontSizes.label, fontWeight: '600', flex: 1 }}>{s.name}</Text>
                         <Text style={{ color: colors.textMuted, fontSize: 11.5 }}>{s.muscle} · {s.equipment}</Text>
@@ -779,19 +821,50 @@ function AddWorkoutModal({ mode = 'log', initial, onAdd, onSaveRoutine, onStartL
                   ))}
                 </View>
               )}
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {([['Reps & weight', false], ['Time', true]] as const).map(([label, timed]) => (
+                  <Pressable
+                    key={label}
+                    onPress={() => setRow(i, { timed, timedTouched: true })}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: row.timed === timed }}
+                    accessibilityLabel={ttx(label)}
+                  >
+                    <View style={{ paddingVertical: 7, paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: row.timed === timed ? colors.accent : colors.surfaceHover, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.glassBorder }}>
+                      <Text style={{ color: row.timed === timed ? colors.bgPure : colors.text, fontWeight: '700', fontSize: fontSizes.small }}>{ttx(label)}</Text>
+                    </View>
+                  </Pressable>
+                ))}
+              </View>
               {mode === 'routine' ? (
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <Field label={ttx("SETS")} value={row.sets} onChange={v => setRow(i, { sets: v })} keyboard="decimal-pad" />
-                  <Field label={ttx("REPS")} value={row.reps} onChange={v => setRow(i, { reps: v })} keyboard="decimal-pad" />
-                  <Field label={ttx("KG")} value={row.weight} onChange={v => setRow(i, { weight: v })} placeholder={ttx("0 = body")} keyboard="decimal-pad" />
-                </View>
+                row.timed ? (
+                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                    <Field label={ttx("MIN")} value={row.minutes} onChange={v => setRow(i, { minutes: v })} keyboard="decimal-pad" />
+                    <Field label={ttx("KM")} value={row.km} onChange={v => setRow(i, { km: v })} placeholder={ttx("optional")} keyboard="decimal-pad" />
+                  </View>
+                ) : (
+                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                    <Field label={ttx("SETS")} value={row.sets} onChange={v => setRow(i, { sets: v })} keyboard="decimal-pad" />
+                    <Field label={ttx("REPS")} value={row.reps} onChange={v => setRow(i, { reps: v })} keyboard="decimal-pad" />
+                    <Field label={ttx("KG")} value={row.weight} onChange={v => setRow(i, { weight: v })} placeholder={ttx("0 = body")} keyboard="decimal-pad" />
+                  </View>
+                )
               ) : (
                 <View style={{ gap: 8 }}>
                   {row.setRows.map((set, k) => (
                     <View key={k} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
                       <Text style={{ color: colors.textMuted, fontSize: 13, fontWeight: '700', width: 44, paddingBottom: 14 }}>{ttx("Set")} {k + 1}</Text>
-                      <Field label={ttx("KG")} value={set.weight} onChange={v => setSetRow(i, k, { weight: v })} placeholder={ttx("0 = body")} keyboard="decimal-pad" />
-                      <Field label={ttx("REPS")} value={set.reps} onChange={v => setSetRow(i, k, { reps: v })} keyboard="decimal-pad" />
+                      {row.timed ? (
+                        <>
+                          <Field label={ttx("MIN")} value={set.minutes} onChange={v => setSetRow(i, k, { minutes: v })} keyboard="decimal-pad" />
+                          <Field label={ttx("KM")} value={set.km} onChange={v => setSetRow(i, k, { km: v })} placeholder={ttx("optional")} keyboard="decimal-pad" />
+                        </>
+                      ) : (
+                        <>
+                          <Field label={ttx("KG")} value={set.weight} onChange={v => setSetRow(i, k, { weight: v })} placeholder={ttx("0 = body")} keyboard="decimal-pad" />
+                          <Field label={ttx("REPS")} value={set.reps} onChange={v => setSetRow(i, k, { reps: v })} keyboard="decimal-pad" />
+                        </>
+                      )}
                       {row.setRows.length > 1 && (
                         <AnimatedPressable onPress={() => setRow(i, { setRows: row.setRows.filter((_, j) => j !== k) })} scaleValue={0.85} haptic="light" style={{ paddingBottom: 12 }} accessibilityRole="button" accessibilityLabel={`Remove set ${k + 1}`}>
                           <X color={colors.textMuted} size={ICON_SIZE.sm} />
@@ -799,8 +872,8 @@ function AddWorkoutModal({ mode = 'log', initial, onAdd, onSaveRoutine, onStartL
                       )}
                     </View>
                   ))}
-                  <Pressable onPress={() => addSetRow(i)} hitSlop={6} accessibilityRole="button" accessibilityLabel={ttx("Add set")}>
-                    <Text style={{ color: colors.accent, fontSize: 13, fontWeight: '700', paddingVertical: 4 }}>+ {ttx("Add set")}</Text>
+                  <Pressable onPress={() => addSetRow(i)} hitSlop={6} accessibilityRole="button" accessibilityLabel={ttx(row.timed ? "Add interval" : "Add set")}>
+                    <Text style={{ color: colors.accent, fontSize: 13, fontWeight: '700', paddingVertical: 4 }}>+ {ttx(row.timed ? "Add interval" : "Add set")}</Text>
                   </Pressable>
                 </View>
               )}
@@ -1362,7 +1435,11 @@ export default function FitnessApp() {
                       {isSameDay(w.date) ? ' · Today' : ''}
                     </Text>
                   </View>
-                  <Text style={{ color: colors.accent, fontSize: fontSizes.label, fontWeight: '800' }}>{Math.round(workoutVolume(w)).toLocaleString()} {ttx("kg")}</Text>
+                  <Text style={{ color: colors.accent, fontSize: fontSizes.label, fontWeight: '800' }}>
+                    {workoutVolume(w) <= 0 && workoutDurationSec(w) > 0
+                      ? formatDuration(workoutDurationSec(w))
+                      : `${Math.round(workoutVolume(w)).toLocaleString()} ${ttx("kg")}`}
+                  </Text>
                   <AnimatedPressable onPress={() => removeItem('workout', () => ({ ...doc, workouts: doc.workouts.filter(x => x.id !== w.id) }))} scaleValue={0.85} haptic="light" style={{ marginLeft: 12 }} accessibilityRole="button" accessibilityLabel={`Delete workout ${w.title}`}>
                     <Trash color={colors.textMuted} size={ICON_SIZE.sm} />
                   </AnimatedPressable>

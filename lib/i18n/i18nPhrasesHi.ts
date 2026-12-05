@@ -1560,4 +1560,15 @@ export const HI_BULK: Record<string, string> = {
   'Video echo': 'वीडियो echo',
   'Untitled echo': 'बिना शीर्षक का echo',
   'Opens this echo': 'यह echo खोलता है',
+  // Fitness: timed exercises (a run, a plank) ask for minutes, not weight and reps
+  'Reps & weight': 'रेप्स और वज़न',
+  'Time': 'समय',
+  'MIN': 'मिनट',
+  'KM': 'किमी',
+  'optional': 'वैकल्पिक',
+  'Add interval': 'इंटरवल जोड़ें',
+  'Target': 'लक्ष्य',
+  'Pause': 'रोकें',
+  'Resume': 'फिर शुरू करें',
+  'Start timer': 'टाइमर शुरू करें',
 };
