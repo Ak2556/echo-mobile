@@ -11,8 +11,11 @@
 // on the AsyncStorage path, exactly as before, but mirrors every write into MMKV.
 // Once AsyncStorage has been read, everything is copied across and a marker is
 // set. From the next launch MMKV is read synchronously and AsyncStorage is not
-// touched. AsyncStorage keeps its (current) copy, so a rollback loses nothing it
-// had before the move.
+// touched, apart from one thing: the copy the move left behind is removed (see
+// purgeLegacyCopy). Left in place it would outlive sign-out and "clear all data",
+// which now reach MMKV only, and a cleared MMKV would fall back to reading it.
+// The cost is that a rollback to a build without MMKV, after that launch, starts
+// from empty saved state.
 
 interface SyncStorage {
   getString: (key: string) => string | undefined;
@@ -38,6 +41,8 @@ interface AsyncBackedStorage extends SyncStorage {
 const ASYNC_PREFIX = 'echo:';
 /** Set in MMKV once every saved value has been copied over from AsyncStorage. */
 const MIGRATED_KEY = '__echo_async_migrated__';
+/** Set in MMKV once the AsyncStorage copy the move left behind has been removed. */
+const LEGACY_PURGED_KEY = '__echo_legacy_purged__';
 
 interface AsyncKV {
   setItem: (k: string, v: string) => Promise<void>;
@@ -106,11 +111,59 @@ export function createPersist(deps: PersistDeps) {
     };
   }
 
+  /**
+   * Remove the AsyncStorage copy the move left behind. Once MMKV is the source of
+   * truth nothing reads it and nothing clears it, so sign-out and "clear all data"
+   * would leave the last account's saved state on disk. Only our own key prefix is
+   * touched (other modules keep their own AsyncStorage keys). Runs once: the flag
+   * is set only after the removal worked, so a failure is retried next launch.
+   * Only ever called when MMKV is the source of truth, so the data it removes has
+   * already been copied across.
+   */
+  let legacyPurge: Promise<void> | null = null;
+  function purgeLegacyCopy(): Promise<void> {
+    if (!mmkv || mmkv.getString(LEGACY_PURGED_KEY) === '1') return Promise.resolve();
+    if (!legacyPurge) {
+      legacyPurge = (async () => {
+        const AS = getAsync();
+        if (!AS) return;
+        try {
+          const keys = (await AS.getAllKeys()).filter((k) => k.startsWith(ASYNC_PREFIX));
+          if (keys.length > 0) await AS.multiRemove(keys);
+          mmkv.set(LEGACY_PURGED_KEY, '1');
+        } catch {
+          legacyPurge = null; // not marked: the next launch tries again
+        }
+      })();
+    }
+    return legacyPurge;
+  }
+
   const asyncBacked = useMMKV ? null : makeAsyncBackedStorage(mmkv);
-  const storage: SyncStorage = useMMKV ? (mmkv as SyncStorage) : (asyncBacked as SyncStorage);
+
+  // Under MMKV, "clear all data" also has to keep the move marked as done and drop
+  // the old copy. clearAll wipes the markers along with everything else; without
+  // this the next launch would take the AsyncStorage path and read the old copy back.
+  const mmkvStorage: SyncStorage | null = mmkv && useMMKV
+    ? {
+        ...mmkv,
+        clearAll: () => {
+          mmkv.clearAll();
+          try {
+            mmkv.set(MIGRATED_KEY, '1');
+            legacyPurge = null;
+            void purgeLegacyCopy();
+          } catch { /* clearing must not fail because the bookkeeping did */ }
+        },
+      }
+    : null;
+  const storage: SyncStorage = useMMKV ? (mmkvStorage as SyncStorage) : (asyncBacked as SyncStorage);
 
   /** True while running on the AsyncStorage path (first launch after the move, or MMKV unavailable). */
   const storageIsAsyncFallback = !useMMKV;
+
+  // The first launch that finds the move already done removes the old copy.
+  if (useMMKV) void purgeLegacyCopy();
 
   /** Everything the cache holds goes into MMKV, then the marker says it is safe to switch. */
   function completeMigration(): void {
@@ -167,7 +220,7 @@ export function createPersist(deps: PersistDeps) {
     storage.delete(key);
   }
 
-  return { storage, storageIsAsyncFallback, storageHydrate, persistGet, persistSet, persistDelete };
+  return { storage, storageIsAsyncFallback, storageHydrate, purgeLegacyCopy, persistGet, persistSet, persistDelete };
 }
 
 function loadMMKV(): MMKVInstance | null {
