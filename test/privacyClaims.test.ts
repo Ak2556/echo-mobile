@@ -36,12 +36,14 @@ describe('the AI switch', () => {
 
   it('every client call that sends post text to the translator is described in the policy', () => {
     // Feed translation sends the text of posts to i18n-translate, with no AI consent check.
+    // translateFeedItems hands the work to lib/feed/feedTranslation.ts, which makes the call.
     const api = read('lib/supabaseEchoApi.ts');
     const start = api.indexOf('async function translateFeedItems');
     expect(start).toBeGreaterThan(-1);
-    const feedTranslation = api.slice(start, start + 2500);
-    expect(feedTranslation).toMatch(/functions\.invoke\('i18n-translate'/);
-    expect(feedTranslation).not.toMatch(/AiConsent/);
+    const entry = api.slice(start, start + 2500);
+    const feedTranslation = read('lib/feed/feedTranslation.ts');
+    expect(entry + feedTranslation).toMatch(/functions\.invoke\('i18n-translate'/);
+    expect(entry + feedTranslation).not.toMatch(/AiConsent/);
     expect(policy).toMatch(/feed translation/i);
   });
 });
