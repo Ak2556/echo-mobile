@@ -11,7 +11,7 @@ import { ExerciseDemo } from './ExerciseDemo';
 import { EXERCISES, EXERCISE_CATALOG } from '../../lib/mini-apps/exerciseLibrary';
 import {
   Routine, SetEntry, Workout, WorkoutExercise,
-  bestLiftFor, detectPRs, exerciseFromSets, lastLiftFor, workoutVolume,
+  bestLiftFor, describeSets, detectPRs, exerciseFromSets, formatDuration, isTimedSet, lastLiftFor, workoutDurationSec, workoutVolume,
 } from '../../lib/mini-apps/fitness';
 import { ttx } from '../../lib/i18n/i18n';
 import { confirmAction } from '../../lib/ui/confirm';
@@ -25,6 +25,10 @@ interface ExerciseState {
   log: SetEntry[];
   /** Planned sets; "Add set" raises it so a workout is not capped at what was planned. */
   planned: number;
+  /** A timed exercise: seconds already on the clock while paused. */
+  timerBase: number;
+  /** A timed exercise: when the clock was last started, or null while it is paused or not started. */
+  timerStartedAt: number | null;
 }
 
 function fmtClock(totalSec: number): string {
@@ -58,6 +62,8 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
         reps: String(last?.reps ?? e.reps ?? 10),
         log: [],
         planned: Math.max(1, e.sets),
+        timerBase: 0,
+        timerStartedAt: null,
       };
     }),
   );
@@ -91,6 +97,12 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
   const isLastExercise = exIndex === routine.exercises.length - 1;
   const setsDone = state.log.length;
   const allSetsDone = setsDone >= state.planned;
+  // A timed exercise runs a clock instead of asking for weight and reps. The session re-renders every second,
+  // so the clock is read from timestamps and a backgrounded phone does not lose time.
+  const timed = exercise.timed === true;
+  const timerRunning = state.timerStartedAt !== null;
+  const timerSec = state.timerBase + (state.timerStartedAt !== null ? Math.floor((Date.now() - state.timerStartedAt) / 1000) : 0);
+  const targetSec = timed ? Math.max(0, exercise.setLog?.[0]?.durationSec ?? 0) : 0;
 
   const stopRest = () => {
     if (restTimerRef.current) { clearInterval(restTimerRef.current); restTimerRef.current = null; }
@@ -121,14 +133,19 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
 
   const completeSet = () => {
     if (allSetsDone) return;
+    // A timed set is what the clock shows, or the planned time when the clock was never started.
+    const seconds = timed ? (timerSec > 0 ? timerSec : targetSec) : 0;
+    if (timed && seconds <= 0) { tap('light'); return; }
     tap('medium');
     // The weight and reps in the fields are this set's: change them between sets and each is kept as done.
-    const entry: SetEntry = {
-      reps: Math.max(1, Math.round(parseAmount(state.reps) || exercise.reps)),
-      weight: Math.max(0, parseAmount(state.weight)),
-    };
+    const entry: SetEntry = timed
+      ? { reps: 0, weight: 0, durationSec: seconds }
+      : {
+        reps: Math.max(1, Math.round(parseAmount(state.reps) || exercise.reps)),
+        weight: Math.max(0, parseAmount(state.weight)),
+      };
     const nextDone = setsDone + 1;
-    setStates(prev => prev.map((s, i) => (i === exIndex ? { ...s, log: [...s.log, entry] } : s)));
+    setStates(prev => prev.map((s, i) => (i === exIndex ? { ...s, log: [...s.log, entry], ...(timed ? { timerBase: 0, timerStartedAt: null } : {}) } : s)));
     const lastSetOfLastExercise = isLastExercise && nextDone >= state.planned;
     if (!lastSetOfLastExercise) startRest();
   };
@@ -137,10 +154,21 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
     if (setsDone === 0) return;
     stopRest();
     const gone = state.log[setsDone - 1];
-    setState({ log: state.log.slice(0, -1), weight: String(gone.weight), reps: String(gone.reps) });
+    setState(isTimedSet(gone)
+      ? { log: state.log.slice(0, -1), timerBase: gone.durationSec ?? 0, timerStartedAt: null }
+      : { log: state.log.slice(0, -1), weight: String(gone.weight), reps: String(gone.reps) });
   };
 
   const addSet = () => setState({ planned: state.planned + 1 });
+
+  /** Start, pause or resume the clock of a timed exercise. */
+  const toggleTimer = () => {
+    tap('light');
+    setState(state.timerStartedAt === null
+      ? { timerStartedAt: Date.now() }
+      : { timerBase: timerSec, timerStartedAt: null });
+  };
+  const resetTimer = () => setState({ timerBase: 0, timerStartedAt: null });
 
   /** Rest shorter or longer than planned: the countdown and the "rest over" alert both move. */
   const adjustRest = (delta: number) => {
@@ -193,6 +221,7 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
   // ── Completion summary ──────────────────────────────────────────────────
   if (summary) {
     const vol = Math.round(workoutVolume(summary.workout));
+    const activeSec = workoutDurationSec(summary.workout);
     const totalSets = summary.workout.exercises.reduce((s, e) => s + e.sets, 0);
     return (
       <Modal animationType="fade" onRequestClose={() => onFinish(summary.workout, summary.prs)}>
@@ -211,7 +240,10 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
               {[
                 { label: 'TIME', value: fmtClock(elapsed) },
                 { label: 'SETS', value: String(totalSets) },
-                { label: 'VOLUME', value: `${vol.toLocaleString()} kg` },
+                // Nothing lifted but time on the clock (a run, a plank): show that, not 0 kg.
+                vol <= 0 && activeSec > 0
+                  ? { label: 'ACTIVE', value: formatDuration(activeSec) }
+                  : { label: 'VOLUME', value: `${vol.toLocaleString()} kg` },
               ].map(stat => (
                 <View key={stat.label} style={{ flex: 1, backgroundColor: TEAL + '14', borderRadius: radius.lg, padding: 12, borderWidth: 1, borderColor: TEAL + '2A' }}>
                   <Text style={{ color: TEAL, fontSize: 10.5, fontWeight: '700', letterSpacing: 0.8 }}>{stat.label}</Text>
@@ -286,14 +318,39 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
 
             {(last || best) && (
               <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 12 }}>
-                {last ? `Last time ${last.sets}×${last.reps}${last.weight > 0 ? ` @ ${last.weight} kg` : ''}` : ''}
+                {last ? (last.timed ? `Last time ${describeSets(last)}` : `Last time ${last.sets}×${last.reps}${last.weight > 0 ? ` @ ${last.weight} kg` : ''}`) : ''}
                 {last && best ? '  ·  ' : ''}
                 {best ? `Best ${best.weight} kg × ${best.reps}` : ''}
               </Text>
             )}
 
+            {/* A timed exercise: a clock, not weight and reps */}
+            {timed && (
+              <View style={{ alignItems: 'center', gap: 8, marginTop: 14 }}>
+                <Text style={{ color: colors.textMuted, fontSize: 10.5, fontWeight: '700', letterSpacing: 0.8 }}>{ttx("TIME")}</Text>
+                <Text accessibilityLabel={formatDuration(timerSec)} style={{ color: colors.text, fontSize: 52, ...font.displayBlack, fontVariant: ['tabular-nums'] }}>
+                  {fmtClock(timerSec)}
+                </Text>
+                {targetSec > 0 && (
+                  <Text style={{ color: colors.textSecondary, fontSize: 13 }}>{ttx("Target")} {fmtClock(targetSec)}</Text>
+                )}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 26 }}>
+                  <Pressable onPress={toggleTimer} hitSlop={8} accessibilityRole="button" accessibilityLabel={timerRunning ? ttx("Pause") : timerSec > 0 ? ttx("Resume") : ttx("Start timer")}>
+                    <Text style={{ color: TEAL, fontSize: 16, fontWeight: '800' }}>
+                      {timerRunning ? ttx("Pause") : timerSec > 0 ? ttx("Resume") : ttx("Start timer")}
+                    </Text>
+                  </Pressable>
+                  {timerSec > 0 && (
+                    <Pressable onPress={resetTimer} hitSlop={8} accessibilityRole="button" accessibilityLabel={ttx("Reset")}>
+                      <Text style={{ color: colors.textMuted, fontSize: 16, fontWeight: '700' }}>{ttx("Reset")}</Text>
+                    </Pressable>
+                  )}
+                </View>
+              </View>
+            )}
+
             {/* Weight / reps */}
-            <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+            {!timed && <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
               {([['WEIGHT (KG)', 'weight'], ['REPS', 'reps']] as const).map(([label, key]) => (
                 <View key={key} style={{ flex: 1 }}>
                   <Text style={{ color: colors.textMuted, fontSize: 10.5, fontWeight: '700', letterSpacing: 0.8, marginBottom: 6 }}>{label}</Text>
@@ -310,7 +367,7 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
                   />
                 </View>
               ))}
-            </View>
+            </View>}
 
             {/* Sets: each finished one with the weight and reps it was done at */}
             {state.log.length > 0 && (
@@ -322,7 +379,9 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
                     </View>
                     <Text style={{ color: colors.textMuted, fontSize: 13, fontWeight: '700', width: 46 }}>{ttx("Set")} {i + 1}</Text>
                     <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700', flex: 1, fontVariant: ['tabular-nums'] }}>
-                      {entry.weight > 0 ? `${entry.weight} kg × ${entry.reps}` : `${entry.reps} ${ttx("reps")}`}
+                      {isTimedSet(entry)
+                        ? formatDuration(entry.durationSec ?? 0)
+                        : entry.weight > 0 ? `${entry.weight} kg × ${entry.reps}` : `${entry.reps} ${ttx("reps")}`}
                     </Text>
                   </View>
                 ))}
@@ -341,8 +400,8 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
               })}
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 22, marginTop: 10 }}>
-              <Pressable onPress={addSet} hitSlop={8} accessibilityRole="button" accessibilityLabel={ttx("Add set")}>
-                <Text style={{ color: TEAL, fontSize: 13, fontWeight: '700' }}>+ {ttx("Add set")}</Text>
+              <Pressable onPress={addSet} hitSlop={8} accessibilityRole="button" accessibilityLabel={ttx(timed ? "Add interval" : "Add set")}>
+                <Text style={{ color: TEAL, fontSize: 13, fontWeight: '700' }}>+ {ttx(timed ? "Add interval" : "Add set")}</Text>
               </Pressable>
               {setsDone > 0 && (
                 <Pressable onPress={undoSet} hitSlop={8} accessibilityRole="button" accessibilityLabel={ttx("Undo last set")}>
@@ -381,7 +440,7 @@ export function WorkoutSession({ routine, history, onFinish, onClose }: {
               <Text style={{ color: colors.bgPure, fontWeight: '800', fontSize: 17 }}>
                 {allSetsDone
                   ? (isLastExercise ? 'Finish workout' : 'Next exercise')
-                  : `Complete set ${setsDone + 1}`}
+                  : timed ? `Complete interval ${setsDone + 1}` : `Complete set ${setsDone + 1}`}
               </Text>
             </AnimatedPressable>
           )}
