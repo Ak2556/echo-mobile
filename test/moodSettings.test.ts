@@ -23,9 +23,9 @@ describe('mood tone sharing switch', () => {
 describe('privacy policy discloses the mood tone', () => {
   const policy = src('constants/legal/privacyPolicy.ts');
 
-  it('is version 3.4 so everyone is asked to agree again to the new processing', () => {
-    expect(policy).toMatch(/PRIVACY_VERSION = '3\.4'/);
-    expect(policy).toMatch(/PRIVACY_UPDATED = 'December 4, 2026'/);
+  it('is version 3.5, so everyone who accepted 3.4 is asked to agree again', () => {
+    expect(policy).toMatch(/PRIVACY_VERSION = '3\.5'/);
+    expect(policy).toMatch(/PRIVACY_UPDATED = 'December 5, 2026'/);
   });
 
   it('says what is sent, for how long, and where to turn it off', () => {

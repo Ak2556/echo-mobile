@@ -59,8 +59,8 @@ import {
 } from './entity';
 import { MINIMUM_AGE, ADULT_AGE } from './ageGate';
 
-export const PRIVACY_UPDATED = 'December 4, 2026';
-export const PRIVACY_VERSION = '3.4';
+export const PRIVACY_UPDATED = 'December 5, 2026';
+export const PRIVACY_VERSION = '3.5';
 
 export const PRIVACY_POLICY_MD = `# Privacy Policy
 
