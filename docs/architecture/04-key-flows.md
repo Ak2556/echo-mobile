@@ -183,6 +183,21 @@ The in-app inbox is complete regardless of push, so dropping a stale or failed p
 A tap, from a push or from the inbox, goes through one resolver
 ([`lib/notifications/tapTarget.ts`](../../lib/notifications/tapTarget.ts)).
 
+Before the send, the recipient's preferences and the daily cap are applied
+([`deliver.ts`](../../supabase/functions/push-fanout/deliver.ts)). The cap is six pushes a UTC day (the
+day starts at 05:30 in India), of which at most three are friend posts; messages and account decisions
+bypass it. It counts pushes it let through, not notification rows, so rows that were held back or muted
+do not use up the day. Within a day pushes only add up, so the answer needs just the first six rows that
+are not friend posts and the first three friend posts ([`capDecision`](../../lib/notifications/routing.ts)):
+two small queries, nine rows at most, however busy the day. A rolling 24 hours cannot be worked out that
+way, which is why it is a calendar day. Each push the server decides not to send writes one `push_skip`
+log line with the reason (see the [runbook](../runbook/monitoring.md#a-person-says-they-get-no-notifications)).
+Every kind is sent at high priority.
+
+The device end is [`registerForPush`](../../lib/notifications/push.ts), which says which step failed
+(permission, token, saving it) rather than only "granted or not". The app calls it at launch and when it
+comes back to the front, and retries a failure that could clear (30 s, 2 min, 10 min).
+
 ## 5. Sending a direct message
 
 One-to-one text is end-to-end encrypted: the server only stores ciphertext.

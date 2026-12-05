@@ -18,6 +18,7 @@ import { ReflectiveNavIcon } from '../../components/ui/ReflectiveNavIcon';
 import { showToast } from '../../components/ui/Toast';
 import { tap } from '../../lib/ui/haptics';
 import { clearPushToken, registerForPush } from '../../lib/notifications/push';
+import { toggleOutcome } from '../../lib/notifications/pushRegistration';
 import { tabPillMetrics, tabRailMetrics, useResponsiveLayout } from '../../lib/ui/responsive';
 import { isCheckinPending } from '../../lib/ai/proactiveCheckin';
 import { getRecentTools, recordToolOpen } from '../../lib/mini-apps/miniAppRecents';
@@ -392,9 +393,9 @@ function FloatingTabBar(props: BottomTabBarProps) {
       return;
     }
 
-    const result = await registerForPush();
-    setNotificationsEnabled(result.granted);
-    showToast(result.granted ? 'Push notifications enabled' : 'Notifications permission denied', result.granted ? 'Done' : '');
+    const outcome = toggleOutcome(await registerForPush());
+    setNotificationsEnabled(outcome.enabled);
+    showToast(outcome.message, outcome.action);
   };
 
   const longPressActions = (routeName: string): ActionItem[] | null => {

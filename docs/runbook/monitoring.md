@@ -102,6 +102,70 @@ select pgmq.purge_queue('dlq');
 received and others refused); read them, then purge. Pushes older than six
 hours are dropped rather than re-sent: the in-app inbox already has them.
 
+## A person says they get no notifications
+
+Two places can say why, and neither needs the person's account.
+
+**1. The server's decision.** Each push the server decides not to send writes one
+line to the edge logs (Dashboard, Edge Functions, `worker`, Logs; `push-fanout` for
+manual sends): `push_skip {"reason":"...","kind":"...","notification_id":"...", ...}`.
+It names the notification and never the recipient. Search for the id, or for
+`push_skip` and read the reasons:
+
+| `reason` | Meaning | What to do |
+|---|---|---|
+| `no profile` | The account has no profile row. | Nothing: a deleted or half-made account. |
+| `no token` | No device the server may use. `stored` is how many rows the account has in `push_tokens`, `ios` how many of those are iOS. A token kept only in the older `profiles.push_token` column is not counted. | `stored` 0: the account never registered, or Expo reported its token dead and it was pruned; either way the person has to open the app with notifications allowed. `stored` above 0 and equal to `ios`: only iOS devices, and iOS is skipped until the function secret `IOS_PUSH_ENABLED` is exactly `true` (and Expo holds APNs credentials). `stored` above `ios`: the server ruled the other tokens out, see `deviceTokens` in `_shared/expoTickets.ts`. |
+| `muted by user preference` | They switched that kind off in Notification Preferences. | Nothing. The inbox still has it. |
+| `daily cap` | Six pushes (three friend posts) had already gone out that UTC day. `sent` is how many, `replayed` how many rows that was worked out from, `limited_by` is `total` or `kind`. | Nothing, unless the numbers look wrong. |
+
+During a big fan-out a worker writes at most 30 of these lines in each ten seconds,
+then one `push_skip_suppressed {"count":n}` for the rest, because Supabase drops log
+lines past a rate limit. Three other ends are not skips and look different: a push
+dropped as stale writes a `[worker:push] dropping a push older than the age limit`
+warning with the notification id, one for a row that has gone writes nothing, and one
+that Expo refuses is a letter in the dead-letter queue (above).
+
+The daily cap is six pushes a UTC day, three of them friend posts at most; the day
+starts at 00:00 UTC, which is 05:30 in India. It counts the pushes it let through, not
+notification rows, so rows that were held back or muted do not use up the day, and
+messages and account decisions bypass it. It works from the first six rows of the day
+that are not friend posts and the first three friend posts (`capDecision` in
+`lib/notifications/routing.ts`), so it reads nine rows however busy the day. It is
+approximate in three ways: a push it let through that then found no device still
+counts; a person's *current* preferences decide which of the day's rows were muted;
+and the limit is per UTC day, so up to twelve can arrive either side of midnight. If
+the day cannot be read the push is sent and `daily cap check failed` is logged. The
+exact version needs a `pushed_at` column the worker stamps.
+
+**2. The phone's registration.** The app registers its token at launch and again
+when it comes back to the front (at most every ten minutes, and not for someone who
+switched notifications off in the app), and retries a failure after 30 s, 2 min and
+10 min. A failure is reported once per run and per cause with the tags
+`source:push_register` (`stage:` `permission`, `permission_status`, `no_project`,
+`token`, `guard`, `unexpected`), `source:push_token_save` (`stage: upsert`, `code:` the
+database's error) or `source:push_token_save_legacy`. A connection that is simply
+down is not reported. `42501` is the row policy refusing the write; `P0001` is the
+limit of 60 token writes an hour per account.
+
+Counts only, no personal data:
+
+```sql
+-- which platforms have a token
+select coalesce(platform, '(null)') as platform, count(*) from public.push_tokens group by 1 order by 2 desc;
+-- people with a notification row this week and no row in push_tokens
+-- (a token kept only in the older profiles.push_token column is not counted)
+select count(*) filter (where t.user_id is null) as without_token, count(*) as recipients
+  from (select distinct user_id from public.notifications where created_at > now() - interval '7 days') n
+  left join (select distinct user_id from public.push_tokens) t using (user_id);
+```
+
+Every kind is sent at high priority, so a late push is not Android holding it back
+for Doze. If there is no `push_skip` line and no dead letter, the server handed the
+push to Expo. It does not log a success or read Expo's receipts, so past that point
+only the phone can say (battery optimisation, the app's channel switched off in the
+system settings).
+
 ---
 
 ## When an alert fires

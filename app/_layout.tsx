@@ -49,7 +49,7 @@ import { parseEchoUniversalLink } from '../lib/routing/urlSafety';
 import { handleNotificationReply } from '../lib/notifications/handleReplyResponse';
 import { INBOX, inputFromPush, resolveTapRoute } from '../lib/notifications/tapTarget';
 import { echoIsVideo } from '../lib/notifications/echoIsVideo';
-import { initNotificationSurface, registerPushAndStoreToken } from '../lib/notifications/push';
+import { cancelPushRetry, initNotificationSurface, registerPushAndStoreToken } from '../lib/notifications/push';
 import { PomodoroRuntimeHost } from '../lib/mini-apps/pomodoroRuntime';
 import { FloatingMiniApp } from '../components/mini-apps/FloatingMiniApp';
 import { VoiceControl } from '../components/voice/VoiceControl';
@@ -160,17 +160,6 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
   return <AppErrorBoundary {...props} />;
 }
 
-/**
- * Refresh this device's push token whenever a session becomes active.
- *
- * Expo push tokens rotate — on reinstall, on restore to a new device, and at
- * the OS's discretion. Nothing ran at launch to notice, so a rotated token left
- * the account pointing at an address that no longer resolved and notifications
- * simply stopped, with no error anywhere to say so.
- *
- * registerPushAndStoreToken only proceeds when permission is already granted,
- * so this can never surprise anyone with a permission dialog on startup.
- */
 function AppearanceSync() {
   const appearance = useAppStore(s => s.appearance);
   useEffect(() => {
@@ -188,14 +177,44 @@ function ThemedStatusBar() {
   return <StatusBar style={statusBarStyleFor(colors.isDark)} />;
 }
 
+/**
+ * Refresh this device's push token whenever a session becomes active, and again
+ * whenever the app comes back to the front.
+ *
+ * Expo push tokens rotate — on reinstall, on restore to a new device, and at
+ * the OS's discretion. Nothing ran at launch to notice, so a rotated token left
+ * the account pointing at an address that no longer resolved and notifications
+ * simply stopped, with no error anywhere to say so.
+ *
+ * Launch alone was not enough. A registration that failed (no signal, the push
+ * service unreachable, a write refused) was not tried again until the next cold
+ * start, and neither was a permission switched on in the system settings while
+ * the app sat in the background. Coming back to the front picks both up; how
+ * often is registerPushAndStoreToken's to decide, and it stays quiet for someone
+ * who turned notifications off in the app.
+ *
+ * registerPushAndStoreToken only proceeds when permission is already granted,
+ * so this can never surprise anyone with a permission dialog on startup.
+ */
 function PushTokenRefresh() {
   const { status, session } = useAuth();
   const userId = session?.user?.id;
   useEffect(() => {
     // 'ready' is the only status with a usable session; 'needs-onboarding'
     // still has no profile row to hang a token off.
-    if (Platform.OS === 'web' || status !== 'ready') return;
-    void registerPushAndStoreToken(userId);
+    if (Platform.OS === 'web' || status !== 'ready' || !userId) return;
+    void registerPushAndStoreToken(userId, 'launch');
+    const sub = AppState.addEventListener('change', next => {
+      if (next !== 'active') return;
+      // Read now, not when the effect ran: the switch may have been flipped since.
+      void registerPushAndStoreToken(userId, 'foreground', {
+        notificationsEnabled: useAppStore.getState().notificationsEnabled,
+      });
+    });
+    return () => {
+      sub.remove();
+      cancelPushRetry();
+    };
   }, [status, userId]);
   return null;
 }
