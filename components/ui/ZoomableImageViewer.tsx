@@ -4,7 +4,7 @@ import { Modal, Pressable, Text, View, useWindowDimensions } from 'react-native'
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CaretLeft, CaretRight, DownloadSimple, X } from 'phosphor-react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { saveMediaToDevice } from '../../lib/media/mediaDownload';
 import { showToast } from './Toast';
@@ -64,8 +64,11 @@ export function ZoomableImageViewer({
   return (
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       {/* Solid: at 0.97 the screen under it showed through, so "Edit Profile"
-          sat beside the viewer's own title and the form showed under the photo. */}
-      <View style={{ flex: 1, backgroundColor: '#000000' }}>
+          sat beside the viewer's own title and the form showed under the photo.
+          A GestureHandlerRootView, not a View: on Android a Modal is its own native window, so the app's
+          root view does not reach inside it and every gesture in here (pinch, drag, double-tap) was dead.
+          iOS shares one hierarchy, which is why it only showed on Android. */}
+      <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#000000' }}>
         <View style={{
           position: 'absolute',
           top: insets.top + 10,
@@ -149,7 +152,7 @@ export function ZoomableImageViewer({
             </View>
           </>
         ) : null}
-      </View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
