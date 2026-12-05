@@ -49,7 +49,6 @@ vi.mock('./VideoTile', async () => {
 
 import { MediaGrid, isTabletPortrait } from './MediaGrid';
 import { MEDIA_FADE_MS, mediaPlaceholderTint } from './mediaPlaceholder';
-import { PHOTO_CROP_POSITION } from '../../lib/media/mediaFrame';
 
 const uris = (n: number) => Array.from({ length: n }, (_, i) => `https://cdn.invalid/p${i}.jpg`);
 
@@ -84,7 +83,8 @@ describe('MediaGrid image loading', () => {
 
       // Unchanged from before; asserted so the rewrite cannot drop it.
       expect(img.getAttribute('data-cache-policy')).toBe('memory-disk');
-      expect(img.getAttribute('data-content-fit')).toBe('cover');
+      // The whole photo, never cut to the frame (contain, not cover).
+      expect(img.getAttribute('data-content-fit')).toBe('contain');
     }
   });
 
@@ -180,22 +180,31 @@ describe('MediaGrid image loading', () => {
     });
   });
 
-  // expo-image puts a percentage `top` at that share of the free space,
-  // container minus content. A carousel page whose photo is a different shape
-  // from the first one's frame has free space of either sign, and the upper-third
-  // bias pushed such a page down, leaving a band of placeholder tint along its top
-  // (iPhone, 2026-12-02). A single photo takes its own shape, so it keeps the bias.
-  it('crops carousel pages from the centre, so no page is pushed off its frame', () => {
-    const { container } = render(<MediaGrid uris={uris(4)} />);
-    expect(imagesIn(container).length).toBeGreaterThan(0);
-    for (const img of imagesIn(container)) {
-      expect(img.getAttribute('data-content-position')).toBeNull();
+  // Photos show in the shape they were uploaded. `cover` cut a carousel page to the first photo's
+  // frame and a 9:16 or panoramic shot to the clamp; `contain` keeps all of it. A position would
+  // also be wrong now: expo-image puts a percentage `top` at that share of the free space, which for
+  // a photo sitting inside its frame pushes it off-centre, so none is passed.
+  it('never crops a photo: every page and a single photo are fitted whole, centred', () => {
+    for (const n of [1, 4]) {
+      const { container, unmount } = render(<MediaGrid uris={uris(n)} />);
+      expect(imagesIn(container).length).toBeGreaterThan(0);
+      for (const img of imagesIn(container)) {
+        expect(img.getAttribute('data-content-fit')).toBe('contain');
+        expect(img.getAttribute('data-content-position')).toBeNull();
+      }
+      unmount();
     }
   });
 
-  it('keeps the upper-third crop for a single photo', () => {
-    const { container } = render(<MediaGrid uris={uris(1)} />);
-    expect(imagesIn(container)[0].getAttribute('data-content-position')).toBe(JSON.stringify(PHOTO_CROP_POSITION));
+  it('draws what a photo does not cover in black once it is in, and the tint while it loads', () => {
+    const [first] = uris(2);
+    const { container } = render(<MediaGrid uris={uris(2)} />);
+    const img = () => imagesIn(container).find(i => i.getAttribute('data-image-source') === first) as HTMLElement;
+    const tint = getComputedStyle(img()).backgroundColor;
+    expect(tint).not.toBe('rgb(0, 0, 0)');
+    // A tall 9:16 shot is 0.5625; the frame stops at 3:4, so the photo sits inside it with black sides.
+    act(() => imageStub.load(first, 1080, 1920));
+    expect(getComputedStyle(img()).backgroundColor).toBe('rgb(0, 0, 0)');
   });
 
   it('scrolls sideways rather than laying photos out as a fixed collage', () => {
